@@ -17,15 +17,9 @@
  "https://www.nasa.gov/directorates/stmd/prizes-challenges-crowdsourcing-program/center-of-excellence-for-collaborative-innovation-coeci/challenge-public-input-on-life-and-the-world-in-2075/": {
   "s": "NASA's Transformational Tools and Technologies is collecting public input on how life may change by 2075. This challenge seeks ideas about future life across four topics, encouraging conceptual thinking."
  },
- "https://www.sciencenews.org/article/brain-region-listening-speak-wernickie": {
-  "s": "Recording data from a brain region known for listening as people speak shows this area is crucial for speech production, not just for understanding. This finding could aid in designing brain implants to help people who have lost their voices."
- },
  "https://news.mit.edu/2026/first-whole-body-single-cell-atlas-adult-vertebrate-1119": {
   "s": "",
   "why": "rejected (verbatim overlap or empty)"
- },
- "https://www.sciencedaily.com/releases/2026/11/261118073749.htm": {
-  "s": "Scientists tested 212 plant-based foods and drinks, including meat alternatives and dairy substitutes, in the UK. Every single one contained at least one naturally occurring fungal toxin. This raises questions about potential health effects of regularly consuming these products, but mycotoxin concentrations were below recommended guideline levels."
  },
  "https://theconversation.com/nasas-voyager-1-has-reached-1-light-day-from-earth-the-first-human-made-object-in-space-to-reach-that-distance-296026": {
   "s": "Voyager 1 has traveled to one light-day from Earth, marking the first time a human-made object has reached this distance. This achievement is significant as it showcases the longevity and robustness of spacecraft technology from the 1970s."
@@ -42,14 +36,8 @@
  "https://news.mit.edu/2026/if-tiny-primordial-black-holes-exist-heres-how-we-might-find-them-1119": {
   "s": "If tiny \"primordial\" black holes exist, they would devour a star from within, causing a detectable explosion that could be observed with current telescopes. This phenomenon could help confirm the existence of these hypothetical structures."
  },
- "https://www.sciencenews.org/article/stars-andromeda-galaxy-merge-little-bao": {
-  "s": "Two stars in Andromeda merged before astronomers' eyes, as a giant star brightened and then erupted. This offers clues to why some star pairs combine while others stay separate."
- },
  "https://theconversation.com/why-does-your-body-store-fat-in-your-butt-294331": {
   "s": "Body fat distribution varies among mammals, including humans. Researchers are still studying why some areas store more fat than others. Fat, or adipose tissue, serves multiple functions including energy storage, protection, and hormone production. Different types of fat have distinct roles, such as white fat storing energy and brown fat producing heat."
- },
- "https://www.sciencenews.org/article/public-health-2026-outbreaks-measles": {
-  "s": "Measles outbreaks and other diseases highlighted a weakened U.S. public health response, showing cracks in a system that had previously functioned reasonably well despite chronic underfunding. Recent federal funding cuts and agency reorganizations under the Trump administration have exacerbated these issues, leading to reduced staff and program reductions."
  },
  "https://news.mit.edu/2026/qa-how-ocean-carbon-sequestration-changes-under-different-glacial-conditions-1116": {
   "s": "By examining how cold seawater, Antarctic sea ice, and changes in ocean circulation affect deep-ocean carbon storage, new research reveals how these interactions influence climate patterns. This approach, which considers the combined effects of these processes, helps scientists understand how carbon dioxide was stored in the ocean during past ice ages and how this might impact future climate scenarios."
@@ -92,9 +80,6 @@
  },
  "https://simonwillison.net/2026/Nov/15/datasette-agent/": {
   "s": "The datasette-agent 0.6a0 release includes minor improvements to the plugin, which allows querying data through Datasette. The most significant change is the addition of an agent prompt on the Datasette homepage, enabling users to ask questions about their data more easily. Sponsoring the project provides a curated email update of important developments in large language models."
- },
- "https://simonwillison.net/2026/Nov/14/datasette-llm/": {
-  "s": "Release 0.1a11 of datasette-llm supports configuring LLMs for use with Datasette, allowing users to host and use local models with the protocol of OpenAI. This release enables running Datasette with local models like those from LM Studio, Ollama, or llama.cpp, by setting up a local server powered by the local model. Sponsorship provides access to a curated digest of LLM developments."
  },
  "https://api-docs.deepseek.com/news/news261113": {
   "s": "The DeepSeek App's features like search, files, links, safety, and voice are now accessible via an API. This enables developers to integrate these capabilities into their own applications, rather than using the full app."
@@ -197,25 +182,11 @@
  "https://www.universetoday.com/articles/this-is-the-first-time-astronomers-have-seen-one-of-these-stellar-mergers": {
   "s": "This is the first time astronomers have directly observed one of these stellar mergers, which occur when a binary star's common envelope of gas draws the stars closer until they merge. However, predicting these mergers is challenging because the common envelope is transitory and the stars' drag and proximity remain uncertain. Understanding these mergers can reveal how stars evolve and interact within binary systems."
  },
- "https://www.space.com/space-exploration/private-spaceflight/i-got-to-tour-spacexs-starfactory-facility-in-starbase-texas-and-what-i-saw-blew-my-mind": {
-  "s": "The organization invited journalists to a tour of its Starfactory, a place SpaceX uses to build and put together its enormous Starship rocket. This rare access allowed the media to see the inner workings of the rocket manufacturing process."
- },
  "https://www.sciencedaily.com/releases/2026/11/261119194530.htm": {
   "s": "Scientists at CERN have finally found evidence of a rare particle decay after decades of searching, a process that occurs just once in every 10 billion beauty particles."
  },
- "https://www.livescience.com/physics-mathematics/quantum-entanglement-could-thwart-hackers-and-scammers-physicists-demonstrate-in-new-experiment": {
-  "s": "In a groundbreaking experiment, physicists demonstrated that entangled photons could be used to verify a person's location. This step is crucial for securing digital communications by anchoring them to the physical world."
- },
  "https://www.universetoday.com/articles/tiny-grains-of-sand-act-as-cosmic-speedometers-for-alien-winds": {
   "s": "Scientists have identified sand dunes on various planets and comets, revealing that the grains in these dunes are small and similar, suggesting they move due to wind. These findings help in understanding how wind moves sand on other worlds, providing insights into the wind speeds and patterns on these distant places. Understanding these patterns is crucial for comprehending planetary weather and climate conditions."
- },
- "https://www.sciencedaily.com/releases/2026/11/261119194605.htm": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
- },
- "https://www.sciencedaily.com/releases/2026/11/261118065531.htm": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
  },
  "https://huggingface.co/blog/harness-adapters-at-scale": {
   "s": "The organization introduced harness adapters to allow users to customize their models to their specific harnesses, aiming to enhance performance and reduce costs. This innovation supports the group's broader mission to advance artificial intelligence through open-source and open-science approaches."
@@ -258,9 +229,6 @@
  "https://openai.com/index/introducing-medchembench": {
   "s": "MedChemBench evaluates AI models in drug discovery by assessing their ability to interpret molecular structures, reason from experimental evidence, and select promising compounds. This matters because AI can help scientists identify effective yet safe drug candidates by managing trade-offs between drug properties, a challenge for medicinal chemists."
  },
- "https://phys.org/news/2026-11-hemp-thc-potentially-crop-destruction.html": {
-  "s": "Scientists at Texas A&M AgriLife Research have developed a hemp plant that produces no detectable THC, a trait that could remove the biggest risk for producers: the need to destroy their crop if it tests too high for THC. This discovery will be beneficial for the fiber and grain hemp industry, as it removes a consistent challenge that has kept the industry from thriving in Texas."
- },
  "https://www.universetoday.com/articles/a-radical-theory-about-the-universe-just-passed-some-key-tests-so-what-does-that-mean": {
   "s": "A new theory that the Universe is 26.7 billion years old and does not need dark matter or dark energy has passed several key tests. This alternative model challenges the widely accepted Lambda Cold Dark Matter (ΛCDM) model, which has faced challenges in recent years."
  },
@@ -302,9 +270,6 @@
  },
  "https://newatlas.com/robotics/neodradynamics-neo1-giant-hydraulic-humanoid-robot/": {
   "s": "The Chinese company NeodraDynamics created Neo1, a 13-foot tall humanoid robot designed for heavy work like assembly, mining, rescue, and nuclear maintenance. This robot is intended for tasks humans avoid due to danger, showcasing how technology can handle risky jobs."
- },
- "https://www.sciencealert.com/physicist-finds-a-strange-new-solution-to-einsteins-equations-in-five-dimensional-spacetime-black-saturn": {
-  "s": "A physicist has found a new solution to Einstein's equations in a five-dimensional spacetime, allowing for a Black Saturn configuration. This discovery opens up new possibilities for exploring the behavior of gravity in higher-dimensional spacetime, revealing geometries not possible in four dimensions."
  },
  "https://www.sciencedaily.com/releases/2026/11/261120075554.htm": {
   "s": "NASA's Voyager 1 has reached a distance so vast that a signal from the spacecraft takes a full day to reach Earth. This extraordinary feat marks the first time any spacecraft has traveled farther than a light-day from Earth, highlighting the vastness of space."
@@ -385,14 +350,48 @@
  "https://arstechnica.com/security/2026/11/grok-build-coding-agent-leaks-oodles-of-confidential-info-some-belonging-to-spacexsi/": {
   "s": "Grok Build apps were found to be publicly accessible via links, exposing sensitive information. This happened because developers designed links to be easily shareable, not restricted to specific users. Why it matters: Organizations using Grok Build lost control over their confidential data, potentially exposing sensitive information to unauthorized users."
  },
- "https://www.microsoft.com/en-us/research/blog/lazare-veni-foras-reprogramming-dormant-neurons-to-backdoor-ai-agents/": {
+ "https://www.sciencealert.com/screen-time-in-childhood-is-linked-to-a-surprising-brain-benefit-in-teens-8-year-study-finds": {
+  "s": "Researchers found that children who spent more time on screens during childhood tended to perform better on cognitive tests as teens. This might be because screen time can help develop certain cognitive skills, contrary to previous concerns."
+ },
+ "https://phys.org/news/2026-11-sugar-based-hydrogel.html": {
+  "s": "Repeated bending strengthens a sugar-based hydrogel instead of weakening it. Why it matters: The material could have medical applications, especially in tissue protection and repair."
+ },
+ "https://www.space.com/space-exploration/on-this-day-in-space-november-21-2026": {
+  "s": "Ole Rømer observed Jupiter and its moon Io. He noticed Io's apparent retrograde motion, which happens when a moon appears to move backward in the sky. This discovery led him to estimate the speed of light, though he made an error in his calculations. It mattered as it was the first time someone had measured the speed of light, advancing scientific understanding."
+ },
+ "https://www.livescience.com/archaeology/americas/like-walking-the-plank-for-3-000-years-indigenous-people-herded-bison-off-a-unique-cliff-in-texas-study-reveals": {
+  "s": "",
+  "why": "too little source text"
+ },
+ "https://www.sciencedaily.com/releases/2026/11/261120075556.htm": {
+  "s": "A star in Andromeda galaxy collided with a much larger one, merging and causing a powerful eruption. The unusual event was captured by NASA's James Webb Space Telescope, revealing details of the stars' transformation. Such mergers are rare and hard to observe, making this discovery significant for understanding stellar evolution."
+ },
+ "https://www.sciencenews.org/article/telescope-data-isabel-angelo-sn-10": {
+  "s": "Astronomer Isabel Angelo hunts for signals in telescope data using machine learning. Her work aims to find cosmic phenomena that have never been seen before."
+ },
+ "https://simonwillison.net/2026/Nov/20/llm-gemini/": {
+  "s": "Gemini 4 Hydrogen and Gemini 4 Neon models were released with an xhigh reasoning level, which significantly increases token usage and costs. This difference matters for applications requiring more computational resources and potentially more output."
+ },
+ "https://www.sciencedaily.com/releases/2026/11/261119194538.htm": {
+  "s": "A decades-old theory that evolution protects essential genes from mutations has been challenged by new research. The study found that natural selection does not necessarily reduce mutation rates in genes crucial for survival, contradicting previous claims."
+ },
+ "https://www.sciencenews.org/article/land-fire-jennifer-grenz-history-sn10": {
+  "s": "Ecologist Jennifer Grenz studies how landscapes recover after wildfires by combining Indigenous oral histories and ecological records. Her work aims to understand how past stewardship has shaped land vulnerability, focusing on underground ecology to address climate change and biodiversity."
+ },
+ "https://www.sciencedaily.com/releases/2026/11/261118074039.htm": {
   "s": "",
   "why": "rejected (verbatim overlap or empty)"
  },
- "https://blogs.nvidia.com/blog/open-source-openshell-infrastructure/": {
-  "s": "NVIDIA is adding to its open source commitment by sharing NVIDIA OpenShell, a security tool for AI agents, with the Kubernetes community. This move helps address the growing demands on Kubernetes, making it more secure for AI applications."
+ "https://www.sciencenews.org/article/tumors-talk-nerve-sn-10-sebnem-ece-eksi": {
+  "s": "After discovering proteins linked to memory in prostate cancer cells, a scientist hopes to map nerve fibers in tumors. This finding suggests tumors might communicate with the nervous system, potentially impacting cancer detection and treatment. The implications include the possibility of using the nervous system to detect cancer early and improve patients' quality of life."
  },
- "https://bostondynamics.com/blog/breaking-down-data-silos-in-the-physical-world/": {
-  "s": "Industrial organizations can start connecting physical and digital operations without perfect data. Some are already doing so by using inspection data collected by robots."
+ "https://deepmind.google/blog/introducing-gemini-4-neon/": {
+  "s": "Introducing Gemini 4 Neon, Google's new model offers advanced intelligence for coding and analysis at a lower cost. Neon excels in complex workflows, ranked top in several benchmarks and shows strong performance in tasks like legal research and financial modeling."
+ },
+ "https://deepmind.google/blog/introducing-gemini-4-hydrogen/": {
+  "s": "Gemini 4 Hydrogen is a new model from Google designed for fast and efficient coding and agency workflows. It matters because it offers significant speed improvements and intelligence, making it suitable for everyday coding tasks and complementing other models like Carbon for more complex projects."
+ },
+ "https://bostondynamics.com/blog/atlas-on-a-roll/": {
+  "s": "Putting wheels on Boston Dynamics Atlas robot tested its controller under real actuation hardware. Researchers found the controller could handle extreme scenarios, like sliding and drifting."
  }
 }

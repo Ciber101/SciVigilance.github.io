@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-21T15:11:07.336Z",
+ "updated": "2026-11-21T21:19:08.483Z",
  "accounts": [
   {
    "handle": "adcock_brett",
@@ -10,7 +10,7 @@
      "id": "2123844175619846289",
      "text": "F.03’s at F1 Las Vegas",
      "date": "2026-11-20T18:21:25.000Z",
-     "quoted": true,
+     "quoted": false,
      "image": null,
      "video": null,
      "url": "https://x.com/adcock_brett/status/2123844175619846289"
@@ -19,7 +19,7 @@
      "id": "2123080663909978394",
      "text": "My podcast with Peter and David is now live. We talked about the global race in robotics and overall AI progress\n\nWe recorded at Figure HQ, we now have more humanoids on campus than humans",
      "date": "2026-11-18T15:47:29.000Z",
-     "quoted": true,
+     "quoted": false,
      "image": null,
      "video": null,
      "url": "https://x.com/adcock_brett/status/2123080663909978394"
@@ -44,19 +44,19 @@
      "id": "2113292884200010101",
      "text": "Today we're sharing Figures internal All Hands publicly",
      "date": "2026-10-22T15:34:21.000Z",
-     "quoted": true,
+     "quoted": false,
      "image": null,
      "video": null,
      "url": "https://x.com/Figure_robot/status/2113292884200010101"
     },
     {
-     "id": "2105316680251650555",
-     "text": "F.02 Decommission",
-     "date": "2026-09-30T15:19:46.000Z",
+     "id": "2105317708539830678",
+     "text": "It’s worth being clear: we really trained robots to jump autonomously, shipped them to Finland, and had them leap into a vat of molten steel\n\nHere's some behind the scenes",
+     "date": "2026-09-30T15:23:51.000Z",
      "quoted": false,
-     "image": "https://pbs.twimg.com/amplify_video_thumb/2105310982994382848/img/qENCF-Ie4xhbp5iR.jpg",
-     "video": "https://video.twimg.com/amplify_video/2105310982994382848/vid/avc1/3840x2160/kb0RuVDHLGIdFKxz.mp4",
-     "url": "https://x.com/Figure_robot/status/2105316680251650555"
+     "image": "https://pbs.twimg.com/amplify_video_thumb/2105317596686090240/img/qgfd5oqJDBuPgeBw.jpg",
+     "video": "https://video.twimg.com/amplify_video/2105317596686090240/vid/avc1/1920x1080/flP7gmFJbzMUFyVK.mp4",
+     "url": "https://x.com/Figure_robot/status/2105317708539830678"
     }
    ]
   },
@@ -162,7 +162,7 @@
      "id": "2117996574584574130",
      "text": "Excited to support RoboColosseum, one of the largest in-the-wild real-world robotics benchmark project!  Great to see Unitree G1s being used as the primary embodiment used in the humanoid benchmark category on RoboColosseum.",
      "date": "2026-11-04T15:05:08.000Z",
-     "quoted": false,
+     "quoted": true,
      "image": null,
      "video": null,
      "url": "https://x.com/UnitreeRobotics/status/2117996574584574130"
@@ -261,10 +261,19 @@
    "avatar": "img/x-robots-nvidiarobotics.jpg",
    "posts": [
     {
-     "id": "2123886653244924052",
-     "text": "🤖 Scaling physical AI with human experience.\n\nNVIDIA brings 1M hours of human demonstrations to the robotics community, with 100K hours open sourced, featuring egocentric video, head and hand tracking, and language annotations.\n\nExplore the dataset on @HuggingFace and start building. 👇",
-     "date": "2026-11-20T21:10:12.000Z",
+     "id": "2124186808388821121",
+     "text": "Robot learning in action at the @UW. 👏\n\nMore than 60 researchers joined us for NVIDIA Robotics Day this week to explore NVIDIA Cosmos, Isaac GR00T, Isaac Lab, along with the Newton physics engine. \n\nThey also heard from NVIDIA researchers and got hands-on experience training",
+     "date": "2026-11-21T17:02:55.000Z",
      "quoted": false,
+     "image": "https://pbs.twimg.com/media/HXqgpQlXwAADOa1.jpg",
+     "video": null,
+     "url": "https://x.com/NVIDIARobotics/status/2124186808388821121"
+    },
+    {
+     "id": "2123886653244924052",
+     "text": "🤖 Scaling physical AI with human experience.\n\nNVIDIA brings 1M hours of human demonstrations to the robotics community, with 100K hours open sourced, featuring egocentric video, head and hand tracking, and language annotations.\n\nExplore the dataset on @HuggingFace and start",
+     "date": "2026-11-20T21:10:12.000Z",
+     "quoted": true,
      "image": null,
      "video": null,
      "url": "https://x.com/NVIDIARobotics/status/2123886653244924052"
@@ -277,15 +286,6 @@
      "image": "https://pbs.twimg.com/amplify_video_thumb/2123562364129693696/img/3b9v-3DnFrZ5w7Jd.jpg",
      "video": "https://video.twimg.com/amplify_video/2123562364129693696/vid/avc1/576x1024/Q6kLXw7OIV8tvg9r.mp4?tag=16",
      "url": "https://x.com/NVIDIARobotics/status/2123566020271251657"
-    },
-    {
-     "id": "2123491860421255324",
-     "text": "Build Training-Ready Datasets in Two Prompts Featuring Encord and Voxel51 | Cosmos Labs",
-     "date": "2026-11-19T19:01:26.000Z",
-     "quoted": false,
-     "image": null,
-     "video": null,
-     "url": "https://x.com/NVIDIARobotics/status/2123491860421255324"
     }
    ]
   }
