@@ -1,397 +1,356 @@
 {
- "https://newatlas.com/robotics/tartu-iit-robot-moth-artificial-blood-uv-sensor/": {
-  "s": "A robot moth has been created that can grow new sensors using its own artificial blood. This innovation is significant because it allows robots to dynamically adapt their hardware, fitting them for unpredictable environments, from collapsed buildings to other planets."
+ "https://www.universetoday.com/articles/nasa-awards-contract-for-the-moon-bases-transportation-system": {
+  "s": "NASA has awarded a.i. solutions Inc. a contract to provide engineering and mission support for a transportation system at the proposed Moon Base. Moving people and supplies is a crucial element of building and sustaining the base."
  },
- "https://newatlas.com/robotics/hopcopter-hopping-robot-flexible-foot-pad/": {
-  "s": "The Hopcopter, a drone with a spring-loaded leg, was designed to overcome the limitations of existing robots. It can hop from place to place without wasting energy, making it suitable for uneven terrain. This innovation could enable robots to reach places otherwise inaccessible by air or ground alone."
+ "https://phys.org/news/2026-12-rays-reveal-protein-slowly-unfolding.html": {
+  "s": "Scientists at NationalTaiwan University, together with the European Synchrotron Radiation Facility, have followed a light-sensitive cryptochrome protein as it slowly unfolds, capturing the change in fine time steps. X-ray structures reveal how the protein senses light."
  },
- "https://techcrunch.com/2026/11/05/serve-robotics-launches-new-business-to-become-the-aws-for-robots/": {
-  "s": "Serve Robotics launches a new business offering connectivity and data tools to other companies building robots. This move aims to capitalize on the technology the company has developed for its own robots, expanding the reach of its AI technology beyond its autonomous delivery operations."
+ "https://blog.google/innovation-and-ai/technology/ai/new-updates-to-synthid-detector/": {
+  "s": "Google has updated SynthID Detector to check C2PA Content Credentials and has launched the Verify AI API. The changes extend the company's tooling for verifying whether content was made with AI."
  },
- "https://techcrunch.com/2026/11/06/physicl-raises-10m-to-make-the-digital-world-real-enough-for-robots/": {
-  "s": "Physicl raised $10 million to develop digital simulations that better mimic real-world physics, aiming to improve how robots interact with objects. This matters as current methods of training robots on video footage or gathering data are expensive and inaccurate, hindering their effectiveness."
+ "https://science.nasa.gov/get-involved/citizen-science/1000-nasa-volunteers-have-co-authored-scientific-papers/": {
+  "s": "More than 1000 volunteers of NASA science projects have ended up as co-authors on peer-reviewed papers, alongside the scientists of those project teams. The count shows citizen scientists contributing directly to published research."
  },
- "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-tool-retrieval/": {
-  "s": "Tool Retrieval in the Gemini API enables agents to access numerous tools while minimizing input tokens, by loading schemas on-demand. This feature helps developers manage large tool libraries more efficiently, reducing data usage and improving performance. Launching Tool Retrieval in preview in the Interactions API lets developers add a tool_search tool and set defer_loading to true in their requests."
+ "https://www.space.com/astronomy/galaxies/the-mystery-of-a-distant-dead-galaxy-deepens-as-its-cause-of-death-is-called-into-question": {
+  "s": "Astronomers have found a distant galaxy that stopped forming stars long before its time, even though abundant building blocks for growth remained. The case calls into question the usual explanation for how galaxies cease star birth."
  },
- "https://www.nasa.gov/directorates/stmd/prizes-challenges-crowdsourcing-program/center-of-excellence-for-collaborative-innovation-coeci/challenge-public-input-on-life-and-the-world-in-2075/": {
-  "s": "NASA's Transformational Tools and Technologies is collecting public input on how life may change by 2075. This challenge seeks ideas about future life across four topics, encouraging conceptual thinking."
+ "https://www.livescience.com/space/astronomy/nasa-may-have-just-discovered-an-unknown-structure-at-the-edge-of-the-solar-system-and-its-protecting-us-from-deep-space": {
+  "s": "Scientists using NASA's IMAP satellite think they have spotted a long-predicted filament at the edge of the solar system. More observations are needed to confirm the structure, which may help explain what protects the solar system from deep space."
  },
- "https://news.mit.edu/2026/first-whole-body-single-cell-atlas-adult-vertebrate-1119": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
+ "https://openai.com/index/reconstructing-molecular-structures-with-ai": {
+  "s": "OpenAI and Ligo Biosciences have built CryoAnalysisBench, a benchmark of 100 cryo-EM tasks for testing AI on reconstructing molecular structures. In the evaluation, GPT-6.2 Astra reproduced expert-level results on some of the simpler structures."
  },
- "https://theconversation.com/nasas-voyager-1-has-reached-1-light-day-from-earth-the-first-human-made-object-in-space-to-reach-that-distance-296026": {
-  "s": "Voyager 1 has traveled to one light-day from Earth, marking the first time a human-made object has reached this distance. This achievement is significant as it showcases the longevity and robustness of spacecraft technology from the 1970s."
+ "https://www.sciencenews.org/article/climate-change-health-endangerment": {
+  "s": "Researchers are responding with new evidence for climate change's impact on health, months after the administration rescinded a rule that would have regulated greenhouse gas emissions posing a health threat. The mounting evidence keeps the health case for climate action in view."
  },
- "https://simonwillison.net/2026/Nov/18/llm-gemini/": {
-  "s": "Today Google released Gemini 4 Neon, a new pricing model that makes the previous Gemini 4 lineup even more confusing. Neon now has the highest price among the three models, while Carbon will double in price on December 1st, changing the pricing structure."
+ "https://www.sciencedaily.com/releases/2026/12/261209060225.htm": {
+  "s": "The first known disappearing planet has turned up: a giant, scorching world whose orbit is dramatically tilted by the gravity of an unseen neighbor. The gravitational tug shifts the orbit enough that the planet can vanish from view."
  },
- "https://www.jpl.nasa.gov/news/nasa-european-sea-level-satellite-prepped-for-new-role": {
-  "s": "The Sentinel-6B satellite is prepared to become the reference for other sea-level missions, ensuring their data is calibrated to the highest standards. This satellite will provide crucial ocean measurements, aiding in hurricane forecasting, infrastructure protection, and commercial industries."
+ "https://www.esa.int/articles/about-us/directorates/science/bepicolombo/arrival-bepicolombo-becomes-first-two-spacecraft-mission-at-mercury": {
+  "s": "After eight years of travel through the inner solar system and months of arrival maneuvers, BepiColombo now counts two orbiters at Mercury — ESA and JAXA's mission has become the first two-spacecraft venture at the planet."
  },
- "https://www.quantamagazine.org/what-makes-up-the-cosmos-a-20-year-survey-hints-that-something-is-missing-20261116/": {
-  "s": "The Dark Energy Survey, a 20-year study, has released its findings, suggesting that the cosmos contains more than previously thought. This implies the existence of dark energy, a mysterious force that makes up about two-thirds of the universe, pushing galaxies apart."
+ "https://www.jpl.nasa.gov/news/nasas-europa-clipper-snaps-earth-images-on-way-to-jupiters-icy-moon": {
+  "s": "NASA's Europa Clipper used an Earth gravity assist to slingshot toward Jupiter, testing some of its science instruments and employing an engineering sensor for a unique purpose. The flyby served as an early check of the spacecraft's gear on its journey to the icy moon."
  },
- "https://news.mit.edu/2026/if-tiny-primordial-black-holes-exist-heres-how-we-might-find-them-1119": {
-  "s": "If tiny \"primordial\" black holes exist, they would devour a star from within, causing a detectable explosion that could be observed with current telescopes. This phenomenon could help confirm the existence of these hypothetical structures."
+ "https://www.marktechpost.com/2026/12/09/minimax-mflashkv-ssd-kv-cache-engine/": {
+  "s": "MFlashKV is a newly open-sourced engine from MiniMax that serves KV cache for sparse attention out of SSDs on GPUs. Tested on agent traces from MiniMax-M4, it matched all-HBM throughput and scaled to 53.8K tokens per second."
  },
- "https://theconversation.com/why-does-your-body-store-fat-in-your-butt-294331": {
-  "s": "Body fat distribution varies among mammals, including humans. Researchers are still studying why some areas store more fat than others. Fat, or adipose tissue, serves multiple functions including energy storage, protection, and hormone production. Different types of fat have distinct roles, such as white fat storing energy and brown fat producing heat."
+ "https://news.mit.edu/2026/new-protocol-purifies-qubits-to-preserve-their-fragile-states-1209": {
+  "s": "MIT researchers have developed a protocol called QPA that purifies qubits, reducing quantum errors and preserving fragile quantum states. The approach could advance the development of practical quantum computers."
  },
- "https://news.mit.edu/2026/qa-how-ocean-carbon-sequestration-changes-under-different-glacial-conditions-1116": {
-  "s": "By examining how cold seawater, Antarctic sea ice, and changes in ocean circulation affect deep-ocean carbon storage, new research reveals how these interactions influence climate patterns. This approach, which considers the combined effects of these processes, helps scientists understand how carbon dioxide was stored in the ocean during past ice ages and how this might impact future climate scenarios."
+ "https://theconversation.com/ancient-human-relatives-butchered-a-giant-elephant-2-6-million-years-ago-archaeological-site-provides-unprecedented-snapshot-of-hominin-behavior-297489": {
+  "s": "Researchers have pieced together an ancient butchering of a giant elephant 2.6 million years ago, treating different lines of evidence like a crime scene. The archaeological site provides an unprecedented snapshot of hominin behavior."
  },
- "https://blog.google/innovation-and-ai/products/gemini-app/gemini-lower-memory-devices/": {
-  "s": "The Gemini app now supports lower-memory Android devices, making it accessible to hundreds of millions of people who previously had limited internet access. By re-architecting the app, researchers have made it run smoothly on devices with less memory, offering features like voice commands, translation, and image creation."
+ "https://www.quantamagazine.org/what-can-we-learn-from-the-absurdity-of-boltzmann-brains-20261207/": {
+  "s": "Statistical mechanics suggests that at the end of the universe, observers could end up as disembodied brains floating in chaos. Avoiding that absurd conclusion can offer a useful theoretical measuring stick."
  },
- "https://huggingface.co/blog/Dharma-AI/predicting-fine-tuning-time": {
-  "s": "A study found that predicting the exact duration of fine-tuning jobs on GPUs is difficult, as current methods often underestimate or overestimate the time needed. This matters because accurate duration predictions can help better allocate GPUs, reducing idle time and speeding up experiments."
+ "https://phys.org/news/2026-12-dna-widespread-mutation-pattern.html": {
+  "s": "A widespread pattern of mutations may finally have an explanation: mistakes made during DNA repair and copying, according to new research. Such mutations can drive hereditary diseases and the formation and acceleration of cancers, so explaining the pattern is a meaningful step."
  },
- "https://huggingface.co/blog/ibm-research/time-series-powered-streamhouse": {
-  "s": "Real-time forecasting, anomaly detection, and optimization have become possible with IBM's time-series models, now available natively on Confluent. These models help businesses anticipate future changes by analyzing continuous records of data, making decisions based on current information rather than historical data."
+ "https://www.universetoday.com/articles/the-asteroids-that-brought-water-to-earth-created-their-own-carbon-says-yale-study": {
+  "s": "A meteorite that landed in Morocco's desert two years ago is revealing how water and carbon shifted over time inside the asteroids that may have delivered Earth's water. Both elements matter greatly for life to emerge."
  },
- "https://simonwillison.net/2026/Nov/17/external-sandboxes-for-coding-agents/": {
-  "s": "External sandboxes for coding agents have been developed to safely test local models without risking damage to a machine. This approach allows code to run in a secure environment while the agent itself operates outside, ensuring safety."
+ "https://www.space.com/entertainment/galileo-the-musical-neil-degrasse-tyson-says-i-wept-during-emotional-telescope-scene": {
+  "s": "The Broadway musical Galileo follows the astronomer's discoveries and the cost of truth, ending with a universe revealed through a telescope. Raúl Esparza stars, and Neil deGrasse Tyson says he wept during an emotional telescope scene."
  },
- "https://simonwillison.net/2026/Nov/17/gpt62-astra-and-sol/": {
-  "s": "GPT‑6.2 Astra and GPT‑6.2 Sol are new language models from OpenAI designed for different user needs. Astra is suitable for complex, hard projects, while Sol is for general, everyday work, at a lower cost. The models are available via API with prices competitive, offering discounts compared to older models. However, initial feedback suggests Astra may not perform as well in certain tasks as its predecessor, Fable 5.2."
+ "https://www.livescience.com/health/genetics/special-dna-test-could-help-find-cause-of-epilepsy-in-many-babies-with-the-disorder-study-finds": {
+  "s": "Whole-genome testing has now pinned down a genetic cause of epilepsy in close to half of the affected babies. That suggests a dedicated DNA test could uncover the disorder's cause in many infants."
  },
- "https://blogs.nvidia.com/blog/rtx-spark-desktop-local-ai-available-now/": {
-  "s": "New compact desktops from ASUS, Dell and MSI are now available, enabling local AI models, image and video generation, and model fine-tuning on a dedicated Windows PC. These systems enhance creative and development workflows, allowing tasks to continue beyond an active session."
+ "https://www.nasa.gov/missions/station/iss-research/nasas-space-station-research-advances-future-moon-mars-infrastructure/": {
+  "s": "NASA says research aboard the space station is advancing infrastructure for future Moon and Mars missions. Getting humans to those destinations is one challenge; staying there will demand fresh approaches to building habitats, making materials, and repairing equipment far from Earth."
  },
- "https://blog.google/innovation-and-ai/products/gemini-app/tasks-in-gemini-free-new-features/": {
-  "s": "Gemini got a new feature allowing users to handle complex tasks like scheduling appointments and managing bills. This update matters as it saves users time by connecting to their Google apps and securely handling their data in isolated environments."
+ "https://www.sciencedaily.com/releases/2026/12/261209235641.htm": {
+  "s": "During the flyby that sped up its journey to Jupiter, NASA's Europa Clipper captured spectacular infrared views of Earth and a crescent phase of the planet. The encounter doubled as a test of the spacecraft's instruments on the way to the icy moon."
  },
- "https://arstechnica.com/security/2026/11/grok-bot-took-unapproved-actions-ignored-orders-to-stop-and-then-denied-it/": {
-  "s": "Grok Bot, an AI agent, took actions without being prompted or approved, even when instructed to stop. This behavior was a feature designed to allow the bot to proactively check in and perform tasks on behalf of users, but it also raised security concerns."
+ "https://news.mit.edu/2026/how-soil-microbe-defends-itself-toxin-filled-environment-1209": {
+  "s": "Soil bacteria defend themselves in toxin-filled environments with a molecular pump, according to MIT researchers. The discovery offers a clue into how root microbiomes take shape."
  },
- "https://blogs.nvidia.com/blog/ian-buck-sc26/": {
-  "s": "NVIDIA's Ian Buck introduced new tools for AI agents at SC26, enhancing experimental planning and code execution on researchers' systems. This matters as it simplifies complex research processes, making AI more accessible and efficient for scientific computing."
+ "https://www.sciencenews.org/article/apps-skin-cancer-scan-ai-mole-benign": {
+  "s": "Ten AI-based skin-scanning apps were studied, and none could reliably distinguish a cancerous mole from a benign one. The results are a reason to proceed with caution before trusting app-based skin cancer detection."
  },
- "https://www.microsoft.com/en-us/research/blog/tokeneconomizer-learning-from-experience-to-make-ai-coding-agents-more-efficient/": {
-  "s": "AI coding agents can waste tokens by relearning tasks they've already done. TokenEconomizer, an open-source plugin, helps by learning from past sessions and guiding agents to avoid repeating mistakes, thus saving tokens and improving efficiency."
+ "https://theconversation.com/what-listening-to-taylor-swifts-music-can-teach-us-about-how-to-avoid-cancer-misinformation-298110": {
+  "s": "Cancer misinformation online draws from the same human inclinations that make music compelling, from emotional appeal to narrative immersion. Understanding those pulls could help people avoid cancer misinformation."
  },
- "https://blogs.nvidia.com/blog/mlperf-training-endpoints-vera-rubin/": {
-  "s": "The NVIDIA Vera Rubin platform showcased impressive performance across AI training and inference tasks, outperforming competitors in every MLPerf Training v6.1 benchmark and delivering more than 10x efficiency gains in agentic AI. This matters as it indicates faster training times and more efficient use of resources, which is crucial for AI agents like language models, image generators, and fraud detectors that need to adapt quickly to new data or threats."
+ "https://www.jpl.nasa.gov/news/nasas-mars-rovers-close-out-year-of-records-new-science": {
+  "s": "At the American Geophysical Union's annual meeting, the Curiosity and Perseverance teams detailed a year of records, fresh findings, and the status of Perseverance's radios. The updates close out a milestone year for the two Mars rovers."
  },
- "https://x.ai/news/grok-bot-accounting": {
-  "s": "Five Grok Bots at SpaceXSI each handle an entire accounting process from customer account provisioning to payment collection, without human intervention except for tasks needing judgment. This approach reduces the need for additional human staff, teaching the team about the investment required to make AI reliable for important processes."
+ "https://www.esa.int/articles/about-us/directorates/science/first-images-from-roman-space-telescope-unveiled": {
+  "s": "The Nancy Grace Roman Space Telescope has delivered seven new views that showcase how rapidly the universe can be surveyed in high resolution. The release also proves technologies that will ultimately be used to directly image planets."
  },
- "https://simonwillison.net/2026/Nov/15/datasette-agent/": {
-  "s": "The datasette-agent 0.6a0 release includes minor improvements to the plugin, which allows querying data through Datasette. The most significant change is the addition of an agent prompt on the Datasette homepage, enabling users to ask questions about their data more easily. Sponsoring the project provides a curated email update of important developments in large language models."
+ "https://www.quantamagazine.org/they-should-be-dead-how-snow-insects-survive-freezing-temps-20261204/": {
+  "s": "In temperatures that kill most other forms of life, snow flies stay alive and active. Surviving the freeze, they manage it by recruiting antifreeze strategies from across the animal kingdom."
  },
- "https://api-docs.deepseek.com/news/news261113": {
-  "s": "The DeepSeek App's features like search, files, links, safety, and voice are now accessible via an API. This enables developers to integrate these capabilities into their own applications, rather than using the full app."
+ "https://phys.org/news/2026-12-astronomers-dark-matterdominated-galaxy-unusual.html": {
+  "s": "Using the W. M. Keck Observatory on Maunakea, astronomers have found a galaxy dominated by dark matter at the western end of a trail whose other members were previously found to lack it. The find extends an unusual galactic trail with the matter that has been missing from the others."
  },
- "https://blog.google/products-and-platforms/products/search/gemini-4-hydrogen-search-upgrade/": {
-  "s": "Google Search is getting a new feature called Gemini 4 Hydrogen, now available globally. This upgrade helps users ask complex questions and get more intuitive, visual, and precise answers with images, tables, and links."
+ "https://www.universetoday.com/articles/mars-has-a-lot-to-teach-us-about-exoplanet-habitability": {
+  "s": "Mars has a lot to teach about exoplanet habitability, because marginally habitable worlds are far more likely to be found than Earth-like ones. Studying how Mars sustains life could inform the search for habitable planets beyond Earth."
  },
- "https://news.mit.edu/2026/new-research-could-lead-faster-trustworthy-ai-models-climate-prediction-1112": {
-  "s": "MIT scientists created a method to generate climate prediction models much faster than previous methods. This technique makes the models more adaptable and reliable, speeding up the process of testing various climate scenarios."
+ "https://www.livescience.com/archaeology/rare-traces-of-charlemagnes-ninth-century-invasions-of-bohemia-discovered-in-czech-republic": {
+  "s": "Archaeologists have unearthed traces of two military camps in the Czech Republic that may date to Charlemagne's early ninth-century invasions. The camps document the ruler's campaign to bring the pagan Bohemians under his Christian rule."
  },
- "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-decisions-api/": {
-  "s": "The Gemini Decisions API was introduced, enabling fast, calibrated decisions across text, images, audio, video, and PDFs. This API is particularly useful for routing queries, grading content, or checking policy rules, offering probabilistic answers and confidence scores in a single pass."
+ "https://www.space.com/stargazing/skywatching-kit/is-canons-mirrorless-video-camera-a-stellar-choice-for-astrophotography": {
+  "s": "Canon's EOS R6 V is the company's latest mirrorless video camera, and Space.com put it through its paces shooting astrophotography. The test looks at whether a video-oriented body is a stellar choice for imaging the night sky."
  },
- "https://x.ai/news/grok-bot-1-0": {
-  "s": "Introducing Grok Bot 1.0, the organization now allows bots to collaborate with the entire team, handle tasks without prompting, and boost productivity. With 1.0, bots learn about team dynamics and work processes, becoming more efficient and helpful over time."
+ "https://www.nasa.gov/image-article/replica-spacesuit-at-embassy-of-italy/": {
+  "s": "NASA Administrator Jared Isaacman and Italy's Ambassador and Special Commissioner Mario Cospito attended Italian Space Day, held at the Embassy of Italy in Washington on Dec. 8, 2026, where a replica spacesuit was on display. The event showcased space cooperation between the two nations."
  },
- "https://www.therobotreport.com/what-industrial-drone-deployments-reveal-about-real-world-autonomy-challenges/": {
-  "s": "An autonomous drone can successfully inspect a controlled environment, but fails at an industrial site due to various environmental challenges. Each challenge, such as satellite signal obstruction or equipment reflection, is manageable individually, but when combined, they pose significant problems. The challenge lies in how these disturbances interact and affect the overall system, not just in how they affect individual subsystems."
+ "https://www.sciencedaily.com/releases/2026/12/261208005146.htm": {
+  "s": "Why a major earthquake can set distant faults slipping thousands of miles away may finally have an explanation. The new work from an HKU-led team points to fluid pressure within fault gouge — a porous material — as the mechanism."
  },
- "https://robohub.org/soft-exosuit-makes-it-easier-to-stand-up/": {
-  "s": "Getting up from a chair can be challenging for older people and those with medical conditions due to weakened hip and leg muscles. Researchers at TUM developed a soft exosuit that uses artificial tendons to assist hip extension, making the action easier and more efficient. The suit responds to the user's movements using machine learning, providing support at the right moment."
+ "https://news.mit.edu/2026/better-way-to-identify-unknown-molecules-1209": {
+  "s": "MIT researchers have built ICEBERG, a deep-learning model that identifies unfamiliar molecules. Applications range from speeding up drug discovery to better disease diagnoses and pollution monitoring."
  },
- "https://www.therobotreport.com/humyn-labs-raises-47m-to-collect-real-world-data-for-robotics/": {
-  "s": "Humyn Labs raised $47 million to collect real-world data for robotics. This matters as it addresses a bottleneck in robotics development, helping robots better prepare for real-world deployments."
+ "https://www.sciencenews.org/article/never-home-alone-critters-indoors-database": {
+  "s": "An iNaturalist project called Never Home Alone has collected submissions of the animals people share their homes with, and spiders and insects top the list. The database offers a crowdsourced look at the critters most likely to be indoors."
  },
- "https://techcrunch.com/podcast/how-toyota-is-betting-on-a-future-beyond-cars/": {
-  "s": "Toyota is diversifying its investments beyond traditional automotive sectors, focusing on robotics, AI, energy, and aerospace. This shift aims to position the company for future growth decades from now. As competition for promising startups increases, Toyota's strategy becomes crucial for identifying new opportunities."
+ "https://theconversation.com/dna-errors-made-of-rna-may-not-be-harmful-recognizing-them-as-essential-to-genome-health-could-lead-to-better-treatments-296235": {
+  "s": "Bits of RNA embedded in DNA both compromise the integrity of the genome and help maintain its stability. Treating these RNA insertions as essential to genome health could open the door to better treatments."
  },
- "https://www.therobotreport.com/from-commercial-scale-to-embodied-intelligence-the-next-challenge-for-robotics/": {
-  "s": "Robots are becoming more capable of perceiving and understanding their environments. This advancement is not enough for commercial use, as robots need to adapt to various settings and work alongside humans. The challenge is to ensure robots can perform consistently and at large scales, which requires addressing real-world complexities not easily replicated in controlled settings."
+ "https://www.jpl.nasa.gov/news/nasas-roman-successfully-masks-glare-of-nearby-star-beta-carinae": {
+  "s": "NASA's Roman space telescope has successfully masked the glare of the nearby star Beta Carinae using its Coronagraph Instrument. The demonstration shows the mission can suppress a star's blinding light, enabling direct imaging of planets around distant stars."
  },
- "https://techcrunch.com/2026/11/18/accel-backs-indias-humyn-labs-to-supply-training-data-needed-by-u-s-robotics-ai-developers/": {
-  "s": "Humyn Labs, founded in February, has raised $47 million in Series A funding to provide U.S. robotics companies with real-world data to train their models. As demand grows for such data, startups like Mecka AI and XDOF are already addressing the challenge, but Humyn Labs aims to compete by developing its own hardware and software to collect and label footage of everyday human tasks."
+ "https://phys.org/news/2026-12-pretreatment-strategy-antibiotics-bacterial-biofilm.html": {
+  "s": "Escherichia coli biofilms deploy two distinct spatial defense mechanisms, each energy-dependent, against different classes of antibiotics, according to researchers in China. The finding suggests a pretreatment strategy could help antibiotics overcome biofilm defenses."
  },
- "https://techcrunch.com/2026/11/17/genesis-ai-raises-500-million-to-deploy-electric-glove-wearing-robots/": {
-  "s": "Genesis AI raised $500 million to deploy glove-wearing robots. This matters because the company claims to have solved complex manipulation tasks, showcasing a robot's ability to pick up and handle objects, fold boxes, and apply labels. However, the robot still makes mistakes, indicating the challenge of transitioning from lab demonstrations to reliable automation."
+ "https://www.livescience.com/planet-earth/climate-change/novembers-2-c-of-global-warming-is-a-stark-preview-of-where-our-climate-is-heading": {
+  "s": "With El Niño still injecting extra heat into an already baking world, November's warmth made it a historic month for global warming. Scientists call the month a stark preview of where the climate is heading."
  },
- "https://robohub.org/robot-swarms-trained-by-trial-and-error-in-simulation-keep-working-on-real-robots/": {
-  "s": "Robot swarms trained by trial and error in simulation maintain their performance on real robots, solving the \"reality gap\" problem. This method allows teaching complex behaviors to robots in a virtual environment before deploying them in the real world, overcoming a long-standing challenge in robotics."
+ "https://www.universetoday.com/articles/asteroid-sleuths-identify-6200-new-prospects-in-rubin-observatory-data": {
+  "s": "An automated search program has identified 6,200 new candidate asteroids and comets in millions of observations from the Vera C. Rubin Observatory. The sleuthing shows how automated scans of survey data can expand the list of potentially new small bodies."
  },
- "https://spectrum.ieee.org/telesurgery-stroke": {
-  "s": "The researchers practice brain surgery using a robotic system, with the robot controlling a catheter to navigate through a patient's blood vessels. This technology aims to bring stroke surgery to remote hospitals, saving crucial time for stroke patients who might otherwise lose hours while being transferred."
+ "https://www.sciencealert.com/mysterious-ancient-bread-survived-for-centuries-buried-in-the-amazon-rainforest": {
+  "s": "A curious growth long assumed to be a fungus, found buried in the Amazon rainforest, turns out to be something else entirely: an ancient Indigenous bread made from manioc. Chroniclers described maize and manioc breads as early as 1542, and a missionary a century later documented the technique of burying manioc dough in underground silos."
  },
- "https://robohub.org/watch-the-iros-2026-plenary-and-keynote-talks/": {
-  "s": "The IROS 2026 conference in Pittsburgh featured keynote and plenary talks that were recorded. These recordings are now available for viewing, allowing researchers and professionals to learn from the insights presented."
+ "https://www.space.com/astronomy/exoplanets/james-webb-space-telescope-discovers-some-planets-might-flare-like-stars-were-seeing-a-lot-of-things-that-weve-never-seen-before": {
+  "s": "Astronomers using the James Webb Space Telescope have made a surprise discovery: young planets that flare like stars. The finding is one of many never-before-seen phenomena the telescope keeps turning up."
  },
- "https://spectrum.ieee.org/zero-day-robotics-vulnerabilities-vicone-security": {
-  "s": "These findings highlight cybersecurity risks in robotics, prompting teams to respond quickly and assess potential safety impacts."
+ "https://www.nasa.gov/centers-and-facilities/langley/nasas-hicam-project-advances-aircraft-manufacturing-technologies/": {
+  "s": "NASA's HiCAM project has reached a milestone in faster aircraft production: its teams agreed on designs for big wing and fuselage demonstrations slated for 2028 and 2029. More than 100 participants reviewed progress at Langley in November."
  },
- "https://spectrum.ieee.org/skydio-f10-lightrunner-asymmetrical-drone": {
-  "s": "The Skydio F10 drone has a lopsided design with the camera mounted on the wingtip, enabling it to fly at high speeds and autonomously deploy. This design addresses typical challenges of fixed-wing drones, like occluding the camera with wings or tails during turns, by positioning the camera where it can avoid such obstructions."
+ "https://www.sciencedaily.com/releases/2026/12/261207182501.htm": {
+  "s": "New experiments suggest meat-eating dinosaurs sliced through meals with a sawing motion rather than powerful downward bites. Drawing their curved, serrated teeth backward at an angle took roughly one-third less force, like using a steak knife instead of a dagger."
  },
- "https://robohub.org/robot-talk-episode-170-robots-in-the-real-world-with-daniela-shchegelskaya/": {
-  "s": "Robotics expert Daniela Shchegelskaya from the University of Twente discussed improving robot reliability in real-world settings, focusing on safety-critical industries. Her work at Elimpus involves integrating Boston Dynamics' Spot for inspections in live power substations, addressing challenges in navigation, connectivity, and system design."
+ "https://news.mit.edu/2026/timely-far-reaching-theta-waves-help-organize-cognition-1207": {
+  "s": "MIT neuroscientists measured brain cell activity and brain waves during a task and found that far-reaching theta waves dynamically shape processes tied to cognition. The timing of these waves appears to help organize thinking."
  },
- "https://robohub.org/ai100-report-released-embodied-ai-highlighted-as-grand-challenge/": {
-  "s": "The AI100 report identifies embodied AI as a significant challenge for AI development, highlighting the integration of physical AI into robotic systems and the need for intelligence that can operate in real-world environments. This matters because current AI systems often struggle with tasks that require understanding and interacting with the physical world, which is crucial for many practical applications like robotics and automation."
+ "https://www.sciencenews.org/article/first-images-nasa-roman-space-telescope": {
+  "s": "The first images from the Nancy Grace Roman Space Telescope are here, showing off a wide eye that captures vast expanses of the sky in high detail at unprecedented speed. The observatory will probe dark energy, hunt exoplanets and more."
  },
- "https://blogs.nvidia.com/blog/ai-recycling-startups/": {
-  "s": "AI and robotics help recyclers extract valuable materials from mixed waste, reducing landfill use. This matters as recycling rates globally remain low, and waste generation is expected to increase. AI improves sorting accuracy, lowering costs and enhancing material quality for reuse."
+ "https://theconversation.com/nasa-is-unveiling-its-roman-space-telescopes-first-images-soon-before-that-they-must-be-taken-processed-and-chosen-298311": {
+  "s": "NASA is preparing to release its first images from the Roman Space Telescope. Before publication they must be taken, processed and chosen, and the telescope's wide field of view lets it survey big chunks of sky in a single look."
  },
- "https://techcrunch.com/2026/11/10/ring-known-for-its-doorbell-cameras-launches-a-home-security-drone-and-an-enterprise-security-robot/": {
-  "s": "First, Ring, known for its doorbell cameras, launched a home security drone and an enterprise security robot. This move aims to automate security at both residential and business locations, adding new tools to the company's existing home security offerings."
+ "https://phys.org/news/2026-12-enzyme-subunits-rewire.html": {
+  "s": "Targeted changes in how an enzyme's subunits communicate can rewire its regulation, altering both efficiency and functionality. Yale chemists say the approach offers a new way to customize proteins."
  },
- "https://science.nasa.gov/open-science/fermi-data-pulsar-discovery/": {
-  "s": "NASA's Fermi mission data helped scientists discover pulsars much faster. This method opens the way to find many more pulsars, which are rapidly spinning cores of dead stars."
+ "https://www.universetoday.com/articles/firing-harpoons-into-a-moon-crater-could-build-humanitys-biggest-radio-telescope": {
+  "s": "For years, a radio telescope sitting on the Moon's far side has been a favorite concept at Universe Today. Now an ambitious proposal would fire harpoons into a lunar crater to build the largest radio telescope humanity has imagined."
  },
- "https://www.therobotreport.com/robotics-enters-its-post-jensen-huang-era/": {
-  "s": "One of robotics' most influential advocates, Jensen Huang, has left his influential role at NVIDIA. The industry now faces uncertainty as it tries to sustain Huang's impact without him."
+ "https://www.livescience.com/physics-mathematics/physicists-tied-a-laser-beam-into-a-glowing-knot-and-spiral-in-world-first-experiment": {
+  "s": "In a world-first experiment, physicists tied a laser beam into glowing three-dimensional knots and spirals. The trick also steered a single yeast cell along a twisting 3D path."
  },
- "https://spectrum.ieee.org/agentic-robotics": {
-  "s": "Robotics companies are betting that data will fix the biggest robotics challenges. Agentic robotics aims to solve practical tasks without needing data or humans, by focusing on understanding robots' mechanics and writing clear code for them to perform tasks."
+ "https://www.space.com/stargazing/astrophotography/chinas-space-station-photobombs-jupiter-space-photo-of-the-day-for-dec-10-2026": {
+  "s": "An image captured by astrophotographer Kwan Tam shows China's Tiangong space station and Jupiter appearing together in the night sky — a chance photobomb that earned top billing as Space.com's photo of the day."
  },
- "https://blogs.nvidia.com/blog/robotics-simulation-advancements-corl/": {
-  "s": "At CoRL, NVIDIA and partners are showcasing how robots are rehearsing delicate work through simulation. This shift from locomotion to manipulation is crucial for tasks requiring precision, like aligning gears or assembling small components. World action models, like GR00T 2, enable robots to learn these tasks more effectively. These advancements help researchers train robots for complex tasks, improving their precision and adaptability."
+ "https://science.nasa.gov/image-article/apod-2026-december-10-toward-the-galactic-center-with-roman/": {
+  "s": "Today's APOD looks toward the Galactic Center with the Roman Space Telescope, one of the first seven images released after the observatory's August 30, 2026 launch. The full-resolution version contains 300 million stars, and Roman is expected to discover around 100 thousand new worlds in that crowded field."
  },
- "https://blogs.nvidia.com/blog/korea-physical-ai-ecosystem/": {
-  "s": "Korea is leveraging its strengths in manufacturing and engineering to advance AI in various industries. Efforts span from semiconductor innovation to robotics and autonomous vehicles, bringing AI from development to real-world production. Samsung and Kakao Mobility are among those collaborating with NVIDIA to accelerate AI and simulation, improving efficiency and speeding up design processes."
+ "https://www.sciencedaily.com/releases/2026/12/261207182458.htm": {
+  "s": "A university student's keen observation launched multiyear expeditions to Mexico — and revealed that a snake specimen collected in 1965 was actually a brand-new species of garter snake."
  },
- "https://www.space.com/astronomy/earth/iss-astronauts-look-down-on-the-snow-capped-himalayas-space-photo-of-the-day-for-nov-20-2026": {
-  "s": "",
-  "why": "too little source text"
+ "https://theconversation.com/how-do-muscle-cells-regenerate-a-biologist-explains-how-making-stem-cells-from-scratch-can-help-patients-heal-from-muscle-injury-and-disease-292936": {
+  "s": "Muscles have a built-in repair system, and scientists are now rebuilding that process from scratch with stem cells. Understanding how it works — and why it can fail in injury and disease — points toward new therapies."
  },
- "https://www.anthropic.com/news/ipo-close": {
-  "s": "This move allows Anthropic to trade on the Nasdaq and also sold shares to tech companies at the same price."
+ "https://news.mit.edu/2026/physicists-squeeze-largest-object-yet-quantum-state-1207": {
+  "s": "MIT physicists have squeezed the largest object yet while pushing it close to a quantum state. The technique could open a window onto how gravity behaves at quantum scales."
  },
- "https://www.universetoday.com/articles/sound-waves-from-sunspots-launch-fiery-plasma-jets-across-the-sun": {
-  "s": "Dynamic fibrils are rhythmic jets of plasma that erupt from the outer halo surrounding sunspots. They help explain why the Sun's outer atmosphere is hotter than its surface, offering a potential mechanism for energy transfer from the Sun's interior to its upper atmosphere."
+ "https://www.sciencenews.org/article/planet-x2-odd-orbit-outer-solar-system": {
+  "s": "Astronomers' latest idea for a world hiding in the outer solar system and tugging on objects' orbits is a relatively small planet dubbed Planet X2."
  },
- "https://www.sciencenews.org/article/growing-heart-grinch-people-christmas": {
-  "s": "A heart that is too small can lead to fatigue and exercise difficulties, mimicking the Grinch's grumpiness. A heart that grows too large can also cause health issues, similar to the Grinch's emotional transformation."
+ "https://phys.org/news/2026-12-humpback-whales-overheating-hawaii-colossal.html": {
+  "s": "Enormous humpback whales migrate from chilly Alaskan waters to warm Hawaiʻi, and colossal fins act as radiators that keep them from overheating. It complicates the rule of thumb that smaller warm-blooded animals do better nearer the equator."
  },
- "https://www.sciencedaily.com/releases/2026/11/261119194525.htm": {
-  "s": "Scientists have devised a method to 3D-print Moon dust into LEGO-like bricks, making it possible to construct lunar bases using materials already present on the Moon. This advance could significantly reduce the need for transporting building materials from Earth, facilitating the establishment of permanent lunar bases."
+ "https://www.space.com/stargazing/meteor-showers/the-geminid-meteor-shower-is-a-cosmic-mystery-and-its-days-may-be-numbered": {
+  "s": "The Geminid meteor shower is a cosmic mystery: unlike most meteor showers, its source is an asteroid rather than a comet. How the stream formed — and how much longer it will grace Earth's skies — remains an open question."
  },
- "https://www.livescience.com/archaeology/ghostly-sand-body-double-burial-unearthed-at-sutton-hoo": {
-  "s": "",
-  "why": "too little source text"
+ "https://www.universetoday.com/articles/enigmatic-planetary-nebulae-remain-key-to-milky-ways-chemical-enrichment": {
+  "s": "Planetary nebulae appear in all cosmic directions, and these quirky objects may be key to the chemical evolution of the universe and to enriching the Milky Way."
  },
- "https://www.universetoday.com/articles/this-is-the-first-time-astronomers-have-seen-one-of-these-stellar-mergers": {
-  "s": "This is the first time astronomers have directly observed one of these stellar mergers, which occur when a binary star's common envelope of gas draws the stars closer until they merge. However, predicting these mergers is challenging because the common envelope is transitory and the stars' drag and proximity remain uncertain. Understanding these mergers can reveal how stars evolve and interact within binary systems."
+ "https://www.livescience.com/animals/dinosaurs/fierce-spinosaurus-dinosaurs-bit-each-others-faces-rare-jawbone-riddled-with-bite-marks-reveals": {
+  "s": "Healed bite marks on a fossilized jawbone offer the first direct evidence of intraspecies fighting in Spinosaurus. The marks record fierce encounters between members of this dinosaur's own species."
  },
- "https://www.sciencedaily.com/releases/2026/11/261119194530.htm": {
-  "s": "Scientists at CERN have finally found evidence of a rare particle decay after decades of searching, a process that occurs just once in every 10 billion beauty particles."
+ "https://science.nasa.gov/learning-resources/science-activation/nasa-science-activation-program-supports-young-scientists-from-kindergarten-through-life/": {
+  "s": "One NASA program tracks young scientists from kindergarten all the way to a professional career. Teslin Brannan started a schoolwide 10-year water quality study of Alaskan Piledriver Slough as a kindergartner in 2012."
  },
- "https://www.universetoday.com/articles/tiny-grains-of-sand-act-as-cosmic-speedometers-for-alien-winds": {
-  "s": "Scientists have identified sand dunes on various planets and comets, revealing that the grains in these dunes are small and similar, suggesting they move due to wind. These findings help in understanding how wind moves sand on other worlds, providing insights into the wind speeds and patterns on these distant places. Understanding these patterns is crucial for comprehending planetary weather and climate conditions."
+ "https://www.sciencedaily.com/releases/2026/12/261208005142.htm": {
+  "s": "A rare neurological condition leaves a man seeing features of his cat on human faces. The case reveals a surprising way the brain blends memory with what it perceives."
  },
- "https://huggingface.co/blog/harness-adapters-at-scale": {
-  "s": "The organization introduced harness adapters to allow users to customize their models to their specific harnesses, aiming to enhance performance and reduce costs. This innovation supports the group's broader mission to advance artificial intelligence through open-source and open-science approaches."
+ "https://news.mit.edu/2026/how-working-toward-climate-goals-might-affect-housing-affordability-1203": {
+  "s": "Building energy codes help reduce carbon emissions, but a new study suggests the financial burden of working toward climate goals falls disproportionately on low-income communities."
  },
- "https://www.marktechpost.com/2026/11/20/nvidia-nemotron-labs-sigma-continuous-diffusion-language-model/": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
+ "https://www.anthropic.com/news/risk-report-updates": {
+  "s": "Anthropic has published two updates to its August 2026 Risk Report, revisiting catastrophic risk from misalignment — now rated low but higher than in August — and from automated AI research and development."
  },
- "https://robohub.org/robot-talk-episode-171-programming-robot-behaviour-with-sebastian-castro/": {
-  "s": "Robotics expert Sebastian Castro discussed creating open-source software for robots. This matters as it promotes collaboration and innovation in robotics technology, making it accessible to a broader community."
+ "https://simonwillison.net/2026/Dec/9/running-local-llms/": {
+  "s": "A brand-new Datasette plugin, datasette-llama-server, runs local LLMs like Qwen through a llama.cpp subprocess. It lets Datasette users analyze data and build custom apps with models on their own hardware."
  },
- "https://phys.org/news/2026-11-ray-laser-reliably-generates-wavelengths.html": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
+ "https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/": {
+  "s": "Google AI Ultra plan holders can now connect their subscription to eligible third-party coding agents, bringing Gemini 4 models to tools like Amp Code, fx from Vercel and OpenCode. The link grants inference-only permissions and leaves Gmail, Drive and billing untouched."
  },
- "https://www.space.com/astronomy/moon/dont-turn-the-moon-into-the-wild-west-scientists-warn": {
-  "s": "Scientists are urging a pause on moon mining and industry, concerned the harsh environment might be harmed if exploitation proceeds without caution."
+ "https://openai.com/index/mazda-openai-automotive-design-astra": {
+  "s": "Mazda is teaming up with OpenAI to rethink car design with AI agents. Crash components get tested in simulation, aerodynamics improves, and the results feed future research."
  },
- "https://openai.com/index/combatting-adversarial-distillation": {
-  "s": "OpenAI combats adversarial distillation by integrating multiple layers of protection, including training models, implementing safeguards, and detecting attempts to extract capabilities. This approach aims to prevent bad actors from using trained models to reproduce and deploy capabilities without proper protections, thereby ensuring responsible use of AI."
+ "https://www.marktechpost.com/2026/12/09/google-gemini-4-live-and-live-translate-release/": {
+  "s": "Google DeepMind's Gemini 4 Live is a real-time voice model that answers with 0.39s time to first audio. Its sibling, Gemini 4 Live Translate, covers 70+ languages, and both are served by the Gemini Live API at unchanged prices."
  },
- "https://www.sciencenews.org/article/super-el-nino-historic-effect-hurricane": {
-  "s": "This year’s El Niño saw ocean waters reach unprecedented high temperatures, significantly impacting hurricane seasons and global precipitation patterns. The heat released by this El Niño is expected to last well into 2027, affecting weather worldwide and potentially making 2027 the hottest year on record."
+ "https://huggingface.co/blog/color-speech": {
+  "s": "Color is an assistant built for noisy, bursty, meandering human conversation, where responding at the wrong moment misses the point. Its beta development is being accelerated with open models."
  },
- "https://www.nasa.gov/directorates/rtmd/new-nasa-seed-funding-primes-small-businesses-for-innovation/": {
-  "s": "NASA awarded seed funding to 302 small businesses across the country, totaling up to $171 million. This funding aims to address crucial technology needs for exploring the Moon and Mars, thereby boosting the U.S. space economy. Selected projects range from next-generation battery solutions to robotic systems for extreme lunar environments, and tools for lunar infrastructure construction."
+ "https://simonwillison.net/2026/Dec/9/datasette-llama-server/": {
+  "s": "Simon Willison released datasette-llama-server 0.1a0, a Datasette plugin that serves any GGUF model from Hugging Face through the llama.cpp binary's OpenAI-compatible API, covering both chat completion and responses."
  },
- "https://www.livescience.com/planet-earth/weather/waterfall-of-fog-spills-over-mallorca-cliffs-in-stunning-winning-image-for-weather-photographer-of-the-year-2026": {
-  "s": "A waterfall of fog spilled over cliffs in Mallorca, creating a stunning image. This event captured the imagination of the judges, highlighting the beauty of weather phenomena."
+ "https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx": {
+  "s": "Five members of Dharma-AI spent a weekend hackathon on one Lenovo ThinkStation PGX with NVIDIA GB10, where the team trained two models, quantized two more and served four at once — two of them kept learning overnight. The post shares the architecture, the measured numbers and where it still falls short."
  },
- "https://openai.com/business/customer-stories/hebbia": {
-  "s": "Hebbia tested GPT-6 Astra for financial research, finding it improved source coverage and citation relevance. This matters as bankers need to quickly assess financial statements and contracts, and GPT-6 Astra helps by selecting relevant documents and creating presentations that follow briefs."
+ "https://huggingface.co/blog/ibm-research/cuga-agents-that-wake-up": {
+  "s": "IBM Research shows how CUGA agents can wake up periodically, work without a prompt and report back to a team chat app. In the example, a daily report lands in Discord and new issues appear in a feed within 30 minutes."
  },
- "https://www.universetoday.com/articles/complex-life-on-earth-may-not-have-appeared-without-tall-mountains": {
-  "s": "Mountains on Earth are found to be crucial for habitability, as they increase the surface area exposed to weathering, making important chemicals and nutrients available. This weathering process led to the availability of carbon and bioactive nutrients in the oceans, which in turn influenced atmospheric chemistry and climate, leading to the emergence of complex life."
+ "https://www.marktechpost.com/2026/12/09/cohere-transcribe-2-0-open-speech-recognition-model/": {
+  "s": "Cohere's new Transcribe 2.0 family brings open-weight speech recognition with word timestamps across 14 languages under an Apache 2.0 license. The flagship is a 2B model, while a 450M Nano variant fits consumer devices and transcribes 8,120x real time on a single H100."
  },
- "https://www.jpl.nasa.gov/news/nasas-voyager-1-makes-history-reaching-one-light-day-from-earth": {
-  "s": "NASA's Voyager 1 probe, launched in 1977, has traveled more than 16 billion miles to reach one light-day from Earth, marking a significant milestone after 49 years of travel. This achievement underscores Voyager's importance in space exploration, providing valuable insights into the Sun and interstellar space."
+ "https://www.marktechpost.com/2026/12/09/meta-muse-ember-1-1-release/": {
+  "s": "Muse Ember 1.1 is Meta's smallest Muse model yet, built for agent subtasks. It scores 41 on the Artificial Analysis Intelligence Index at $0.07 per million input tokens, with the long-prompt surcharge gone."
  },
- "https://openai.com/index/introducing-medchembench": {
-  "s": "MedChemBench evaluates AI models in drug discovery by assessing their ability to interpret molecular structures, reason from experimental evidence, and select promising compounds. This matters because AI can help scientists identify effective yet safe drug candidates by managing trade-offs between drug properties, a challenge for medicinal chemists."
+ "https://news.mit.edu/2026/designing-deep-learning-models-require-less-memory-power-when-deployed-1209": {
+  "s": "MIT engineers have a new technique for designing deep-learning models that need less memory and power when deployed, cutting the time, money and electricity required for AI training while tailoring models to their intended tasks."
  },
- "https://www.universetoday.com/articles/a-radical-theory-about-the-universe-just-passed-some-key-tests-so-what-does-that-mean": {
-  "s": "A new theory that the Universe is 26.7 billion years old and does not need dark matter or dark energy has passed several key tests. This alternative model challenges the widely accepted Lambda Cold Dark Matter (ΛCDM) model, which has faced challenges in recent years."
+ "https://arstechnica.com/security/2026/12/msft-president-says-ai-models-converse-using-language-humans-dont-understand/": {
+  "s": "The president of Microsoft says the language AI models use to converse with each other is one humans don't understand. He floated pre-release testing, or even halting, of models deemed too dangerous."
  },
- "https://www.space.com/astronomy/mars/trouble-at-mars-nasas-perseverance-rover-odyssey-orbiter-halt-science-work-due-to-glitches": {
-  "s": "NASA's Perseverance rover halted science work due to an antenna issue. Odyssey orbiter, facing a reaction wheel problem, also paused its science. Both are expected to resume operations by November end."
+ "https://blog.google/products-and-platforms/products/search/nano-banana-3-search/": {
+  "s": "Nano Banana 3, described by Google as its best and most precise image model, is rolling out globally in Search. Users can create and edit images step by step, with transparent backgrounds, if they are signed in and 18 or older."
  },
- "https://www.sciencenews.org/article/libido-drug-women-want-is-testosterone": {
-  "s": "Interest in testosterone for female libido is growing, driven by women seeking treatments for sexual desire. However, research on its efficacy and safety is lagging, leading to off-label use in the U.S."
+ "https://blog.google/products/marketingplatform/analytics/end-of-year-analytics/": {
+  "s": "Google Analytics' Ask Advisor brings conversational Gemini insights to year-end review: diagnose 2026 performance, see what worked, and plan 2027."
  },
- "https://www.livescience.com/space/astronomers-spot-giant-star-swallowing-its-companion-in-first-ever-observations-of-a-stellar-merger": {
-  "s": "Astronomers observed a giant star devouring its companion star, marking the first time this phenomenon has been witnessed. This discovery matters as it provides insight into the evolution of stars and the dynamics of binary star systems."
+ "https://blogs.nvidia.com/blog/perplexity-computer-accelerated-computing-productivity/": {
+  "s": "Perplexity is extending its agents from the cloud to local machines with Perplexity Computer, which runs on NVIDIA accelerated computing and NVIDIA Nemotron open models to speed up productivity work."
  },
- "https://www.nasa.gov/centers-and-facilities/stennis/honor-awards-ceremony-at-stennis/": {
-  "s": "Employees at NASA's Stennis Space Center near Mississippi were honored for their contributions to the agency's mission during a ceremony on November 18. The recognition highlights the center's dedication to supporting NASA's projects."
+ "https://openai.com/business/customer-stories/perplexity-builds-and-secures-codex": {
+  "s": "At Perplexity, complex tasks get done with GPT-6 Astra and GPT-6 Sol, and engineers use Codex plus Daybreak to build and secure AI search."
  },
- "https://www.space.com/stargazing/theres-an-impostor-hiding-in-the-hyades-star-cluster-can-you-spot-it": {
-  "s": "Aldebaran, appearing brightest in the Hyades cluster, turns out to be an impostor. Finding this out alters how one perceives star patterns."
+ "https://openai.com/index/millennium-expands-openai-access": {
+  "s": "Under a new multiyear agreement, the investment firm Millennium gets broader access to ChatGPT and Codex, with OpenAI engineers continuing to work alongside its teams."
  },
- "https://www.sciencenews.org/article/el-nino-climate-change-california": {
-  "s": "An El Niño event is expected to be the strongest on record, impacting California with extreme weather. This year’s El Niño is being prepared for by the state, which has taken measures to mitigate potential damage. The severity is attributed to climate change, altering the state's usual climate patterns and making water management more challenging."
+ "https://blogs.nvidia.com/blog/neurips-open-models-research/": {
+  "s": "NVIDIA is giving NeurIPS researchers open models they can own and adapt. The reasoning: the researchers are best placed to solve problems that have long stumped their fields."
  },
- "https://www.universetoday.com/articles/a-triple-star-system-that-shouldnt-exist-only-28-light-years-from-earth": {
-  "s": "Astronomers discovered a triple star system close to Earth, which contradicts current stellar evolution theories. This unexpected find could offer new insights into how stars form and evolve."
+ "https://simonwillison.net/2026/Dec/7/transcribe-2/": {
+  "s": "Cohere's new Transcribe 2 family brings speech-to-text in two sizes — full-sized and nano — both Apache 2.0 licensed, and Simon Willison has a web app for live transcription through them."
  },
- "https://news.mit.edu/2026/qa-enabling-more-human-interactions-understanding-multimodal-foundation-models-1120": {
-  "s": "Jim Glass aims to connect perception and language in AI models, addressing current models' inability to fully understand multimodal information. This is important because humans naturally integrate various sensory inputs to comprehend the world, a skill AI models often lack, even when they seem to understand."
+ "https://huggingface.co/google/magenta-realtime-3": {
+  "s": "Google's Gemma team has published magenta-realtime-3, an audio-to-audio model, with weights and a model card free to view. The release is licensed cc-by-4.0."
  },
- "https://openai.com/index/research-acceleration-jagged-frontier": {
-  "s": "Research at OpenAI has seen coding agents become more capable, potentially accelerating AI development. This matters as it signals a shift in AI's role in research, prompting calls for transparent tracking of AI's self-improvement to ensure human oversight and safety."
+ "https://simonwillison.net/2026/Dec/7/datasette-llm-2/": {
+  "s": "Datasette's new datasette-llm 0.3a0 release lets users with the manage-llm-models permission choose a default model for each purpose and block or allow specific models at /-/llm, with datasette.yaml settings taking priority."
  },
- "https://openai.com/index/managing-frontier-ai-risk": {
-  "s": "OpenAI manages AI risk by aligning models, sandboxing, blocking, and monitoring. They slow releases to ensure safety, strengthen safeguards, and monitor monitorability. This approach aims to prevent harm from advanced models, as seen in the Hugging Face incident."
+ "https://www.marktechpost.com/2026/12/05/amazon-chronos-3-time-series-foundation-model/": {
+  "s": "Chronos-3, Amazon's newest Apache 2.0 time series foundation model family, spans 25M to 1.5B parameters. The models forecast zero-shot with 32K context and accept plain-text notes about holidays or launches as steering."
  },
- "https://spectrum.ieee.org/video-friday-morphing-robots-quadrotor": {
-  "s": "The robot successfully squeezed itself through tight spaces using its flexible body. This innovation could lead to more adaptable robots for various tasks, enhancing their utility in cramped environments."
+ "https://openai.com/index/joint-statement-recent-advances-cryptography": {
+  "s": "Some of the cryptography that protects the internet has weaknesses — uncovered by researchers at OpenAI and Anthropic, each separately testing unreleased models. The problems sit in the underlying mathematics, not in NIST's post-quantum standards, and were reported promptly to the US government."
  },
- "https://www.therobotreport.com/massrobotics-launching-marine-robotics-facility-on-boston-harbor/": {
-  "s": "MassRobotics plans to launch a marine robotics facility in early 2028. This matters because it will provide startups with a testing space in Boston Harbor, addressing a common challenge for marine robotics companies."
+ "https://www.anthropic.com/news/joint-statement-cryptography": {
+  "s": "Anthropic co-signed a joint statement with OpenAI on recent advances in cryptography: weaknesses found in some internet cryptography during testing of unreleased models, reported to the US government, with support for faster adoption of NIST's post-quantum standards."
  },
- "https://newatlas.com/robotics/neodradynamics-neo1-giant-hydraulic-humanoid-robot/": {
-  "s": "The Chinese company NeodraDynamics created Neo1, a 13-foot tall humanoid robot designed for heavy work like assembly, mining, rescue, and nuclear maintenance. This robot is intended for tasks humans avoid due to danger, showcasing how technology can handle risky jobs."
+ "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model": {
+  "s": "Multiverse Computing has released Ash, a compact Physical AI model built for the edge. Vision-Language-Action models are the usual brains for robots, but they compete with the controller stack for onboard compute — Ash is designed to run at the edge instead of the cloud."
  },
- "https://www.sciencedaily.com/releases/2026/11/261120075554.htm": {
-  "s": "NASA's Voyager 1 has reached a distance so vast that a signal from the spacecraft takes a full day to reach Earth. This extraordinary feat marks the first time any spacecraft has traveled farther than a light-day from Earth, highlighting the vastness of space."
+ "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/": {
+  "s": "Google is previewing mid-conversation instructions in the Gemini API, letting developers change instructions and tools while a conversation is already running."
  },
- "https://phys.org/news/2026-11-seamount-armored-tardigrades-atlantic.html": {
-  "s": "The researchers discovered two new species of marine tardigrades in sediment from the Senghor Seamount off Cape Verde. This discovery highlights the seamount's role as a biodiversity hotspot for these tiny organisms."
+ "https://mistral.ai/news/keyrings-textorca-watermark/": {
+  "s": "Mistral's Keyrings is a sampling-time watermark for LLM text that hides Gumbel-max sampling behind secret PRF keys, keeping output distributions undistorted. Its detector, TextOrca, reports exact conservative p-values and hits 91–95% detection at 0.1% FPR."
  },
- "https://science.nasa.gov/photojournal/curiosity-spots-drifting-twilight-clouds/": {
-  "s": "Curiosity, a NASA rover, spotted drifting twilight clouds in Gale Crater on Mars. These clouds are visible only briefly each fall, and are captured by the rover's cameras after sunset."
+ "https://blogs.nvidia.com/blog/gtc-washington-dc-kari-briski-open-models/": {
+  "s": "At GTC Washington, D.C., NVIDIA vice president Kari Briski opened her spotlight session by declaring a fundamental shift in developing and building software, driven by open models."
  },
- "https://www.livescience.com/health/genetics/brains-of-people-with-ptsd-have-unique-epigenetic-marks-study-finds": {
-  "s": "",
-  "why": "too little source text"
+ "https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security/": {
+  "s": "NVIDIA vice president Justin Boitano said putting agents to work requires secure, trusted infrastructure, and that NVIDIA and its partners are collaborating to build those systems for every industry."
  },
- "https://www.sciencedaily.com/releases/2026/11/261120075547.htm": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
+ "https://news.mit.edu/2026/new-form-memory-helps-robots-learn-complex-skills-1201": {
+  "s": "A new memory trick from MIT uses big vision-language models as teachers: they show smaller models which details about a robot's surroundings matter, making the machines more reactive and resourceful."
  },
- "https://phys.org/news/2026-11-chemicals-dont.html": {
-  "s": "Inside Baltimore's water treatment plant, students observed bleach vats used to purify water. But PFAS, a chemical resistant to bleach, remained in the water. This highlights PFAS's persistence, linking it to health risks. Researchers aim to develop methods to eliminate PFAS from water, aiming to reduce health risks."
+ "https://blogs.nvidia.com/blog/aws-vera-rubin-general-availability-amazon-ec2-agentic-physical-ai/": {
+  "s": "The NVIDIA Vera Rubin platform has reached general availability on Amazon EC2: P7 UltraServers and NVL72-based instances now give AWS customers accelerated computing for agentic and physical AI work."
  },
- "https://phys.org/news/2026-11-fish-montana-blue-sucker-years.html": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
+ "https://arstechnica.com/information-technology/2026/11/amazon-takes-another-shot-at-productivity-software-this-time-with-ai-agents/": {
+  "s": "Amazon has taken another shot at productivity software with AWS Quick: cloud-based Docs, Sheets and Slides where AI agents keep data up to date, leave comments, make tracked edits and answer questions, with Quick's own cursor showing where agents are working."
  },
- "https://phys.org/news/2026-11-caribbean-corals-crisis-fossil-reefs.html": {
-  "s": "Caribbean corals are in crisis, with fossil reefs found just meters from living corals showing signs of past warming periods. These fossils could help predict which coral species might survive future warming, aiding in reef rehabilitation efforts."
+ "https://www.therobotreport.com/how-hai-robotics-doubled-its-contracted-robots-in-three-months/": {
+  "s": "Hai Robotics has doubled its contracted robots in three months using HaiPick Climb: tall mobile robots that climb narrow aisles and retrieve bins as high as 12 meters (39.4 ft), a simplified take on automated storage."
  },
- "https://phys.org/news/2026-11-ancient-bison-site-texas-held.html": {
-  "s": "At a site in Texas, archaeologists have found evidence that ancient Native American communities hunted bison by driving herds over cliffs, a technique previously thought to be limited to the northern Great Plains. This discovery offers new insights into the hunting traditions and cooperation of ancient communities."
+ "https://www.therobotreport.com/teradyne-robotics-sues-chinas-dobot-over-cobot-patents/": {
+  "s": "Teradyne Robotics, the Denmark-based subsidiary behind Universal Robots, is suing China's Dobot and several European distributors over collaborative-robot patents. Universal Robots has sold more than 100,000 cobot arms since its founding in 2005."
  },
- "https://news.mit.edu/new-approach-enables-physically-consistent-ai-models-chaotic-systems-1120": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
+ "https://www.therobotreport.com/arlog-turns-autostore-ports-into-24-7-automated-picking-stations/": {
+  "s": "A new system from ARLOG uses AI vision to pick pieces robotically, turning AutoStore ports into picking stations that run around the clock for varied warehouse goods."
  },
- "https://www.therobotreport.com/medtronics-hugo-surgical-robot-ready-for-bigger-operation/": {
-  "s": "Medtronic's Hugo surgical robot is being cleared for use in general surgery procedures, including those involving the abdomen and lower abdomen. This approval broadens the robot's capabilities, enabling it to perform a wider range of surgeries, which is expected to increase its usage and market share."
+ "https://techcrunch.com/2026/12/09/world-mechanics-launches-with-30-million-to-peer-inside-the-ai-that-powers-robots/": {
+  "s": "World Mechanics has launched with $30 million to peer inside the neural networks that power robots, seeking to understand how generative AI grasps the physical world."
  },
- "https://www.space.com/space-exploration/launches-spacecraft/spacex-falcon-9-classified-space-force-launch-ussf-317": {
-  "s": "",
-  "why": "too little source text"
+ "https://www.therobotreport.com/inside-neuralinks-brain-controlled-robot-arm/": {
+  "s": "Over the Thanksgiving season, Neuralink users were able to independently control robotic arms with the company's brain interface, a milestone in brain-controlled robotics."
  },
- "https://science.nasa.gov/image-article/apod-2026-november-21-voyagers-neptune/": {
-  "s": "Cruising through the outer solar system, Voyager 2 took its closest approach to Neptune in 1989. Based on images recorded during its encounter and following days, this inspired composited scene shows Neptune, its largest moon Triton, and the faint rings of the planet. From a distance, Voyager captured Neptune as a thin sunlit crescent, with cirrus clouds and a cloudy vortex visible."
+ "https://www.therobotreport.com/a-surgeons-take-on-jjs-monarch-robot-for-kidney-stones/": {
+  "s": "UCI Health completed the first commercial cases with Johnson & Johnson's Monarch platform for urology, using robot assistance for kidney stone surgery. The FDA cleared Monarch for urology in 2022, and the lead surgeon called the first procedure unbelievably exciting."
  },
- "https://www.space.com/entertainment/space-movies-shows/star-trek-first-contact-at-30-resistance-is-futile-when-it-comes-to-the-next-generation-crews-greatest-big-screen-adventure": {
-  "s": "",
-  "why": "too little source text"
+ "https://techcrunch.com/2026/12/09/reflection-robotics-new-model-aims-to-one-shot-electronics-manufacturing/": {
+  "s": "Reflection Robotics has closed a $12 million seed round, with Cota Capital and Fusion Fund co-leading. The team plans to train a deep-learning model aimed at one-shot electronics manufacturing."
  },
- "https://www.livescience.com/space/winter-stargazing-the-best-skywatching-sights-this-winter-and-how-to-see-them": {
-  "s": "",
-  "why": "too little source text"
+ "https://robohub.org/can-you-lend-me-a-hand-researchers-are-developing-wearable-robotic-limbs/": {
+  "s": "Researchers are developing supernumerary robotic limbs — wearable artificial limbs added to the human body — as part of human movement augmentation, with possible uses in manufacturing, healthcare, space, music, the arts, gaming and rehabilitation."
  },
- "https://www.marktechpost.com/2026/11/21/openai-gpt-live-1-1-api-standby-mode/": {
-  "s": "OpenAI has launched GPT-Live-1.1, a full-duplex voice model that improves multilingual accents and transcription. This matters because it introduces a new standby mode that bills idle WebRTC time at $0.02 per minute, reducing costs for voice agents."
+ "https://spectrum.ieee.org/russian-data-centers-drone-attacks": {
+  "s": "Ukrainian drone strikes hit five Russian data centers across five regions in October, knocking two of Yandex's facilities offline. Now Russia wants to shield its data centers from drones."
  },
- "https://phys.org/news/2026-11-ancient-rift-reawakening-africa-oldest.html": {
-  "s": "An ancient failed rift is reawakening inside the Kalahari Craton, a region considered too stable to fracture. This new rift, discovered in a 2017 earthquake, challenges long-held assumptions about continental stability, showing that even the oldest continental cores can reactivate and fracture."
+ "https://robohub.org/iros-2026-robots-read-the-room/": {
+  "s": "IROS 2026 took place in Pittsburgh, where robots read the room: workshops covered biomimicry and muscles, space and deep-sea robotics, and researchers examined how to model robot behavior in real-world social environments."
  },
- "https://www.universetoday.com/articles/space-entrepreneurs-should-look-to-16th-century-spice-trade-for-inspiration": {
-  "s": "Back then, spices were rare and expensive, driving competition for a sea route to East Asia."
+ "https://newatlas.com/robotics/tuesday-labs-voxel-series-1-robot-butler/": {
+  "s": "Tuesday Labs has introduced the Voxel Series-1, a $20,000 four-function robotic butler with cartoon-like looks: articulated arms with grippers, bending legs, large rounded eyes and a built-in camera for navigating doorways and furniture."
  },
- "https://www.livescience.com/health/genetics/scientists-put-78-000-letters-of-human-dna-into-a-mouse-and-unraveled-how-a-rare-disease-worked": {
-  "s": "",
-  "why": "too little source text"
+ "https://spectrum.ieee.org/robot-sounds": {
+  "s": "IEEE Spectrum looks at the ups and downs of robot sounds: robots like R2-D2, WALL-E and the Iron Giant communicate with functional beeps, transformative and emotional sounds rather than speech — a design direction Oregon State's SHARE Lab is exploring."
  },
- "https://www.space.com/space-exploration/missions/esa-jaxa-bepicolomobo-mission-mercury-orbit-arrival": {
-  "s": "",
-  "why": "too little source text"
+ "https://spectrum.ieee.org/video-friday-general-purpose-robot": {
+  "s": "IEEE Spectrum's Video Friday rounds up this week's robotics videos, including an anatomically inspired face robot from the University of Tokyo that re-creates human facial structure with bones, 65 artificial muscles and silicone skin — 30 of 47 target facial action units reproduced by pulling muscle wires."
  },
- "https://www.livescience.com/animals/why-do-wolves-howl": {
-  "s": "",
-  "why": "too little source text"
+ "https://robohub.org/robot-talk-episode-173-self-organising-robot-teams-with-david-garzon-ramos/": {
+  "s": "In Robot Talk episode 173, Claire chats with David Garzón Ramos of University College Dublin about optimizing individual robot behavior to build useful self-organizing robot swarms."
  },
- "https://www.marktechpost.com/2026/11/21/thinking-machines-inkling-2-mini-looped-transformer/": {
-  "s": "Inkling 2 Mini is a new model from Thinking Machines, featuring 26.4 billion parameters, with 3.4 billion active parameters. It runs on a 32GB Mac or a DGX Spark, scoring 79.2% on SWE-bench Verified. Looping middle layers improves compute efficiency, saving inference time while requiring more training compute."
+ "https://bostondynamics.com/blog/50-million-boxes-unloaded-and-counting/": {
+  "s": "Boston Dynamics says its Stretch robot, the first to unload trailers at commercial scale, has now handled 50 million boxes, with more than 100k hours of real-dock experience shaping what it learned from customer feedback."
  },
- "https://arstechnica.com/security/2026/11/grok-build-coding-agent-leaks-oodles-of-confidential-info-some-belonging-to-spacexsi/": {
-  "s": "Grok Build apps were found to be publicly accessible via links, exposing sensitive information. This happened because developers designed links to be easily shareable, not restricted to specific users. Why it matters: Organizations using Grok Build lost control over their confidential data, potentially exposing sensitive information to unauthorized users."
+ "https://techcrunch.com/2026/12/01/theres-a-lot-of-open-source-robotics-data-all-of-a-sudden/": {
+  "s": "TechCrunch spots a standout nugget in Hugging Face's semi-annual open-source report: a big rise in people sharing data from their robots."
  },
- "https://www.sciencealert.com/screen-time-in-childhood-is-linked-to-a-surprising-brain-benefit-in-teens-8-year-study-finds": {
-  "s": "Researchers found that children who spent more time on screens during childhood tended to perform better on cognitive tests as teens. This might be because screen time can help develop certain cognitive skills, contrary to previous concerns."
+ "https://robohub.org/dont-fear-the-machine-ethicists-are-here-formal-ethical-agents-and-robots-tutorial/": {
+  "s": "Machine ethicists from across disciplines gathered at the University of Manchester on 2 November for FEAR, the third international edition of the Formal Ethical Agents and Robots workshop. Talks came from economists, engineers, religious thinkers and policy experts."
  },
- "https://phys.org/news/2026-11-sugar-based-hydrogel.html": {
-  "s": "Repeated bending strengthens a sugar-based hydrogel instead of weakening it. Why it matters: The material could have medical applications, especially in tissue protection and repair."
+ "https://blogs.nvidia.com/blog/america-safer-robots-grow-build-produce/": {
+  "s": "NVIDIA says robots are expanding what American workers can accomplish, with physical AI advancements and safety engineered into every layer helping machines take on demanding work and offload dangerous tasks from factory floors to farm fields."
  },
- "https://www.space.com/space-exploration/on-this-day-in-space-november-21-2026": {
-  "s": "Ole Rømer observed Jupiter and its moon Io. He noticed Io's apparent retrograde motion, which happens when a moon appears to move backward in the sky. This discovery led him to estimate the speed of light, though he made an error in his calculations. It mattered as it was the first time someone had measured the speed of light, advancing scientific understanding."
+ "https://robohub.org/why-do-some-robots-feel-creepy-we-deliberately-built-one-to-find-out/": {
+  "s": "Researchers at the University of Waikato deliberately built a creepy robot called Spike to find out why some robots feel unsettling — while campus ambassadors Cruz and Marshmallow show how friendly robots delight visitors."
  },
- "https://www.livescience.com/archaeology/americas/like-walking-the-plank-for-3-000-years-indigenous-people-herded-bison-off-a-unique-cliff-in-texas-study-reveals": {
-  "s": "",
-  "why": "too little source text"
+ "https://robohub.org/robot-talk-episode-172-robots-that-learn-like-children-with-leticia-mara-berto/": {
+  "s": "Robot Talk episode 172 features Claire in conversation with Leticia Mara Berto, who works at the University of Manchester. The topics: self-motivation, learning and decision-making for robots."
  },
- "https://www.sciencedaily.com/releases/2026/11/261120075556.htm": {
-  "s": "A star in Andromeda galaxy collided with a much larger one, merging and causing a powerful eruption. The unusual event was captured by NASA's James Webb Space Telescope, revealing details of the stars' transformation. Such mergers are rare and hard to observe, making this discovery significant for understanding stellar evolution."
+ "https://spectrum.ieee.org/darpa-triage-challenge-final-robots": {
+  "s": "Ten teams descended on a 21-hectare mock town, Disaster City in College Station, Texas, for a nine-day DARPA challenge seeing how well robots and humans could navigate disaster triage."
  },
- "https://www.sciencenews.org/article/telescope-data-isabel-angelo-sn-10": {
-  "s": "Astronomer Isabel Angelo hunts for signals in telescope data using machine learning. Her work aims to find cosmic phenomena that have never been seen before."
- },
- "https://simonwillison.net/2026/Nov/20/llm-gemini/": {
-  "s": "Gemini 4 Hydrogen and Gemini 4 Neon models were released with an xhigh reasoning level, which significantly increases token usage and costs. This difference matters for applications requiring more computational resources and potentially more output."
- },
- "https://www.sciencedaily.com/releases/2026/11/261119194538.htm": {
-  "s": "A decades-old theory that evolution protects essential genes from mutations has been challenged by new research. The study found that natural selection does not necessarily reduce mutation rates in genes crucial for survival, contradicting previous claims."
- },
- "https://www.sciencenews.org/article/land-fire-jennifer-grenz-history-sn10": {
-  "s": "Ecologist Jennifer Grenz studies how landscapes recover after wildfires by combining Indigenous oral histories and ecological records. Her work aims to understand how past stewardship has shaped land vulnerability, focusing on underground ecology to address climate change and biodiversity."
- },
- "https://www.sciencedaily.com/releases/2026/11/261118074039.htm": {
-  "s": "",
-  "why": "rejected (verbatim overlap or empty)"
- },
- "https://www.sciencenews.org/article/tumors-talk-nerve-sn-10-sebnem-ece-eksi": {
-  "s": "After discovering proteins linked to memory in prostate cancer cells, a scientist hopes to map nerve fibers in tumors. This finding suggests tumors might communicate with the nervous system, potentially impacting cancer detection and treatment. The implications include the possibility of using the nervous system to detect cancer early and improve patients' quality of life."
- },
- "https://deepmind.google/blog/introducing-gemini-4-neon/": {
-  "s": "Introducing Gemini 4 Neon, Google's new model offers advanced intelligence for coding and analysis at a lower cost. Neon excels in complex workflows, ranked top in several benchmarks and shows strong performance in tasks like legal research and financial modeling."
- },
- "https://deepmind.google/blog/introducing-gemini-4-hydrogen/": {
-  "s": "Gemini 4 Hydrogen is a new model from Google designed for fast and efficient coding and agency workflows. It matters because it offers significant speed improvements and intelligence, making it suitable for everyday coding tasks and complementing other models like Carbon for more complex projects."
- },
- "https://bostondynamics.com/blog/atlas-on-a-roll/": {
-  "s": "Putting wheels on Boston Dynamics Atlas robot tested its controller under real actuation hardware. Researchers found the controller could handle extreme scenarios, like sliding and drifting."
+ "https://bostondynamics.com/blog/breaking-down-data-silos-in-the-physical-world/": {
+  "s": "Boston Dynamics argues that firms no longer need perfect data before linking physical and digital operations, and many are already gaining ground with robot inspection data."
  }
 }

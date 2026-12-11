@@ -1,77 +1,78 @@
 {
-  "updated": "2026-11-21T02:40:00-08:00",
-  "updated_pt": "Nov 21, 2026, 2:40 AM PT",
-  "stories": [
+ "updated": "2026-12-11T00:20:00-08:00",
+ "updated_pt": "Dec 11, 2026, 12:20 AM PT",
+ "stories": [
+  {
+   "title": "Neuralink says its brain-computer interface users can now control a robot arm with seven degrees of freedom",
+   "tag": "Robots",
+   "date": "2026-12-09",
+   "paragraphs": [
+    "Neuralink announced this week that users of its N1 brain-computer interface implant can independently control robot arms. The company recently received FDA approval to start the LINK Pivotal Study, investigating independent robotic arm use with an implantable BCI. The current hardware approved for the study is a robotic arm with seven joints and a gripper: participants control seven degrees of freedom (DoF) at once — six to position and orient the hand in 3D space and a seventh to open and close the gripper — letting them complete everyday tasks without switching modes, The Robot Report reports.",
+    "According to The Robot Report, Neuralink worked with clinical trial participants for the past two years through virtual and in-person sessions, and has highlighted three key advancements in recent months: a compound calibration task enabling simultaneous control of multiple degrees of freedom instead of one at a time; nonlinear velocity mapping and low-speed independent-use data to reduce stick-slip motion; and continuous learning to filter and auto-classify independent-use data to expand dynamic range.",
+    "Typical interfaces for controlling robotic arms require users to move in one or two axes at a time, toggling between modes, but natural reaching happens all at once. Neuralink found that neural activity during compound movement formed a distinct representation in its foundation model's latent space rather than a simple superposition of isolated movements, and built naturalistic compound calibration tasks in response. The combination of multi-axis and single-axis calibration has resulted in visibly more natural movement and reduced eating cycle times by over 40%, The Robot Report reports.",
+    "Noland Arbaugh, the world's first human Neuralink user, spoke about his experiences at the 2026 Robotics Summit & Expo, an event produced by The Robot Report, and gave a live demonstration of the BCI by playing a virtual game of chess against an audience member. One study participant told Neuralink: “This was the first Thanksgiving in nine years that I was able to feed myself, and my mom was able to sit down next to me and eat her own meal as opposed to feeding me… I already can't imagine my life without the BCI and without this arm.” Neuralink says seven DoF is only the starting point, with next steps including full decoding of hands, fingers and arms (over 27 DoF on each side), stimulation feedback for sensation and proprioception, foundation modeling, shared autonomy, and ultimately abilities beyond those of able-bodied humans."
+   ],
+   "sources": [
     {
-      "title": "Figure brings its F.03 humanoid robots to the Formula 1 Las Vegas Grand Prix with T-Mobile",
-      "tag": "Robots",
-      "date": "2026-11-20",
-      "paragraphs": [
-        "Figure said on X on Nov. 20, 2026, that it is partnering with T-Mobile to bring its F.03 humanoid robots to the Formula 1 Las Vegas Grand Prix \"this weekend.\" HumanoidMegaHub notes the race weekend runs Nov. 19 to 21, and reports that Figure has not said what the robots will do there, how many will attend, or whether they will interact directly with fans.",
-        "According to HumanoidMegaHub, the appearance builds on an existing relationship between the two companies. The outlet reports that T-Mobile announced in April 2026 that Figure's F.03 robots were being designed to connect to its 5G Advanced network, and that T-Mobile CTO John Saw wrote in October that the work \"began with connectivity: eSIM service for Figure AI's humanoid robots.\"",
-        "HumanoidMegaHub reports that T-Mobile and Figure are now evaluating whether parts of Figure's Helix S1 and S2 AI models could run on computing at the network edge instead of entirely on the robot. The outlet adds that neither company has confirmed the Las Vegas appearance will involve testing edge AI or other advanced network features, and that Figure has already deployed F.03 robots in industrial settings, including BMW manufacturing operations."
-      ],
-      "sources": [
-        {
-          "name": "Figure on X",
-          "url": "https://x.com/Figure_robot/status/2123837601379721637",
-          "date": "2026-11-20"
-        },
-        {
-          "name": "HumanoidMegaHub",
-          "url": "https://www.humanoidmegahub.com/news/figure-humanoid-robots-formula-1",
-          "date": "2026-11-20"
-        }
-      ],
-      "image": {
-        "url": "https://imagedelivery.net/RYrif9D5lPV8BgWmux8A9Q/82ccf2f1-2465-4540-1a7a-1d5527c7c200/public",
-        "credit": "Figure, via HumanoidMegaHub",
-        "alt": "A Figure 03 humanoid robot waving on the Las Vegas Grand Prix track at night"
-      }
-    },
-    {
-      "title": "FDA clears Medtronic's Hugo surgical robot for general surgery in the U.S.",
-      "tag": "Robots",
-      "date": "2026-11-20",
-      "paragraphs": [
-        "Medtronic announced this week that the U.S. Food and Drug Administration has cleared its Hugo robotic-assisted surgery system for general surgery, The Robot Report reports. The clearance covers all upper abdominal general surgery procedures, including gallbladder removal, Roux-en-Y gastric bypass, ventral hernia repair and small bowel resection, plus inguinal hernia repair and appendix removal. Medtronic says these procedures add up to about 3.5 million surgeries a year in the U.S.",
-        "Hugo is a modular, cart-based system that lets surgeons use only the robotic arms a procedure needs. According to The Robot Report, it gained FDA approval for urology in December 2025 and received CE marking for general surgery in Europe in 2022. Medtronic says Hugo is on track to pass 50,000 procedures worldwide by the end of its fiscal year.",
-        "Rajit Kamal, Medtronic's general manager of robotic surgical technologies, told The Robot Report the company combined a U.S. clinical trial with data from outside the U.S. to win a broader set of general surgery uses. Medtronic is also running a U.S. study of Hugo for hysterectomies, and in September it invested $700 million in Cornerstone Robotics, the outlet reports."
-      ],
-      "sources": [
-        {
-          "name": "The Robot Report",
-          "url": "https://www.therobotreport.com/medtronics-hugo-surgical-robot-ready-for-bigger-operation/",
-          "date": "2026-11-20"
-        }
-      ],
-      "image": {
-        "url": "https://www.therobotreport.com/wp-content/uploads/2026/11/Medtronic-Hugo-RAS-System-FDA-clearance-featured.jpg",
-        "credit": "Medtronic, via The Robot Report",
-        "alt": "Medtronic's Hugo robotic-assisted surgery system"
-      }
-    },
-    {
-      "title": "MassRobotics is building a marine robot testing site on Boston Harbor",
-      "tag": "Robots",
-      "date": "2026-11-20",
-      "paragraphs": [
-        "MassRobotics is developing a marine robotics facility at the Boston Fish Pier, where startups will be able to build, launch and test robots in Boston Harbor, The Robot Report reports. Construction is underway in partnership with the Massachusetts Port Authority. Programs are planned to start during 2027, and the facility is set to open in early 2028.",
-        "According to the report, the site will have a water tank, a float next to the pier for testing directly in the water, and lifting and launch equipment for moving vehicles in and out of the harbor. MassRobotics supports more than 100 resident startups.",
-        "\"Marine startups tell us that finding a place to test is one of their biggest hurdles,\" MassRobotics executive director Tom Ryden said. One of its marine startups, CRABI Robotics, makes an underwater robot that cleans ship hulls."
-      ],
-      "sources": [
-        {
-          "name": "The Robot Report",
-          "url": "https://www.therobotreport.com/massrobotics-launching-marine-robotics-facility-on-boston-harbor/",
-          "date": "2026-11-20"
-        }
-      ],
-      "image": {
-        "url": "https://www.therobotreport.com/wp-content/uploads/2026/11/crabi-on-ship-featured.jpg",
-        "credit": "MassRobotics, via The Robot Report",
-        "alt": "CRABI Robotics hull-cleaning robot on a ship"
-      }
+     "name": "The Robot Report",
+     "url": "https://www.therobotreport.com/inside-neuralinks-brain-controlled-robot-arm/",
+     "date": "2026-12-09"
     }
-  ]
+   ],
+   "image": {
+    "url": "https://www.therobotreport.com/wp-content/uploads/2026/12/neuralink-study-featured.jpg",
+    "credit": "Neuralink via The Robot Report",
+    "alt": "A Neuralink study participant beside a white robotic arm controlled with the N1 brain-computer interface"
+   }
+  },
+  {
+   "title": "Teradyne Robotics sues China's Dobot over cobot patents at Europe's Unified Patent Court",
+   "tag": "Robots",
+   "date": "2026-12-10",
+   "paragraphs": [
+    "Teradyne Robotics A/S, the Denmark-based subsidiary of Teradyne that owns Universal Robots, is suing Chinese collaborative robot arm maker Dobot and several of its European distributors, alleging infringement of patents related to Universal Robots' technology. The case is before the Unified Patent Court's local division in Copenhagen, where Teradyne brought a similar patent case against JAKA Robotics in August 2026. The new suit names Shenzhen Dobot and its German subsidiary Dobot Europe, as well as distributors Diatom, LW Learningwellsw and Dobotnu, The Robot Report reports.",
+    "According to The Robot Report, patent tracker IPverse lists Nov. 18 as the filing date and identifies two European patents: EP1996376, concerning a programmable robot and its user interface, and EP3530420, concerning a robot joint. Both trace back to a Universal Robots application filed in 2007. Teradyne also asserted both patents in its August suit against JAKA's German subsidiary, along with a third, EP3045273. Teradyne Robotics president Jean-Pierre Hathout said: “Protecting our intellectual property means addressing every link in the chain that brings infringing products to market.”",
+    "Teradyne said it filed in Copenhagen because some of the alleged infringement took place in Denmark, and that a ruling would cover 17 of the 18 EU member states participating in the UPC, with Romania excluded; the company says its infringement claim also covers the United Kingdom, Spain, Poland and Switzerland, outside the UPC system. Dobot posted a statement on its social media channels on Dec. 10, 2026. The suit is Teradyne Robotics' second patent case of 2026; the company settled a copyright dispute in Germany against Elite Robots on confidential terms on Oct. 1. Universal Robots launched its Gen 7 cobot platform in September 2026, with three new g-Series arms and a redesigned controller, teach pendant and tool flange."
+   ],
+   "sources": [
+    {
+     "name": "The Robot Report",
+     "url": "https://www.therobotreport.com/teradyne-robotics-sues-chinas-dobot-over-cobot-patents/",
+     "date": "2026-12-10"
+    }
+   ],
+   "image": {
+    "url": "https://www.therobotreport.com/wp-content/uploads/2026-09-09_2026_Gen-7_Jake_Images-08-featured.jpg",
+    "credit": "Universal Robots via The Robot Report",
+    "alt": "The UR17g-1300 collaborative robot arm with a Weiss Robotics Intrapal end effector"
+   }
+  },
+  {
+   "title": "Reflection Robotics emerges from stealth with RM-1, a robot foundation model for existing factory arms",
+   "tag": "Robots",
+   "date": "2026-12-09",
+   "paragraphs": [
+    "Reflection Robotics has revealed RM-1, its first foundation model, intended to be compatible with millions of existing factory robot arms. The startup was co-founded in 2025 by Arsalan Mousavian, Clemens Eppner and Christopher Xie; Mousavian and Eppner worked together at Nvidia on robotic manipulation research, while Xie focused on computer vision at Meta. The team closed a $12 million seed round in July, co-led by Cota Capital and Fusion Fund, with plans to train a deep-learning model that could be quickly taught precise tasks.",
+    "According to SiliconANGLE, Mousavian says the transformer-based model can reliably learn tasks like sorting and fastening after just a brief demonstration, and he considers RM-1 a “new category of robot foundation model,” distinct from vision-language-action and world-action models. It is trained on a comparatively sparse dataset of tens of thousands of hours of video. The company also designed a special camera system that attaches to robotic arms, enabling what Mousavian calls “sub-millimeter precision” for tasks like screwing in fasteners or flipping a tricky switch.",
+    "SiliconANGLE reports that Reflection is working with several large manufacturers to get RM-1 operating on production lines, eschewing vertical integration in favor of working across existing robot brands and custom end effectors. Mousavian says existing automation takes six to twelve months to install at a cost of millions of dollars, and speeding that process is key. Dieter Fox, who leads a robotics lab at the Allen Institute for AI and supervised Xie's PhD thesis, said industrial placement tasks “turn out to be much more difficult than one would often think,” and that adding generative AI's ability to perceive context can help robot arms deal with the messiness of the real world."
+   ],
+   "sources": [
+    {
+     "name": "SiliconANGLE",
+     "url": "https://siliconangle.com/2026-12-09/reflection-robotics-launches-with-new-model-to-revolutionize-electronics-manufacturing",
+     "date": "2026-12-09"
+    },
+    {
+     "name": "AI.info",
+     "url": "https://ai.info/news/reflection-robotics-rm-1-factory-robots",
+     "date": "2026-12-09"
+    }
+   ],
+   "image": {
+    "url": "https://ai.info/.netlify/images?url=%2Fmedia%2Fai-generated-images%2Fauto%2Faa98c9d1-33aa-4720-8fc6-746a5372f98f.jpg&w=1200&h=630&fit=cover&fm=jpg&q=85",
+    "credit": "AI.info",
+    "alt": "An industrial robot arm fastening components on a circuit board inside a metal enclosure"
+   }
+  }
+ ]
 }
