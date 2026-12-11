@@ -1,8 +1,17 @@
 {
  "rotation": "hourly_utc",
- "updated": "2026-12-11T03:10+00:00",
- "count": 182,
+ "updated": "2026-12-11T18:43+00:00",
+ "count": 231,
  "images": [
+  {
+   "id": "esahubble_ST-ECF-Newsletters-Banner",
+   "file": "img/backgrounds/esahubble_ST-ECF-Newsletters-Banner.jpg",
+   "title": "ST-ECF Newsletters",
+   "credit": "ST-ECF Newsletters — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/ST-ECF-Newsletters-Banner/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
   {
    "id": "esahubble_heic0701a",
    "file": "img/backgrounds/esahubble_heic0701a.jpg",
@@ -114,10 +123,10 @@
   {
    "id": "esahubble_heic2610a",
    "file": "img/backgrounds/esahubble_heic2610a.jpg",
-   "title": "esahubble_heic2610a",
-   "credit": "Space observatory image",
-   "credit_url": "",
-   "license": "",
+   "title": "Omega Centauri context image",
+   "credit": "Omega Centauri context image — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/heic2610a/",
+   "license": "ESA/Hubble CC BY 4.0",
    "source": "esahubble"
   },
   {
@@ -144,6 +153,60 @@
    "title": "Hubble Spectrum of White Dwarf HS 0209+0832",
    "credit": "Hubble Spectrum of White Dwarf HS 0209+0832 — ESA/Hubble (CC BY 4.0)",
    "credit_url": "https://esahubble.org/images/heic2613b/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
+  {
+   "id": "esahubble_heic2614a",
+   "file": "img/backgrounds/esahubble_heic2614a.jpg",
+   "title": "Cat’s Head Nebula (Hubble WFC3, Webb NIRCam, and Webb MIRI images)",
+   "credit": "Cat’s Head Nebula (Hubble WFC3, Webb NIRCam, and Webb MIRI images) — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/heic2614a/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
+  {
+   "id": "esahubble_heic2614b",
+   "file": "img/backgrounds/esahubble_heic2614b.jpg",
+   "title": "Cat’s Head Nebula (Hubble WFC3 image)",
+   "credit": "Cat’s Head Nebula (Hubble WFC3 image) — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/heic2614b/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
+  {
+   "id": "esahubble_heic2614c",
+   "file": "img/backgrounds/esahubble_heic2614c.jpg",
+   "title": "Cat’s Head Nebula (Webb NIRCam image)",
+   "credit": "Cat’s Head Nebula (Webb NIRCam image) — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/heic2614c/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
+  {
+   "id": "esahubble_heic2614d",
+   "file": "img/backgrounds/esahubble_heic2614d.jpg",
+   "title": "Cat’s Head Nebula (Webb MIRI)",
+   "credit": "Cat’s Head Nebula (Webb MIRI) — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/heic2614d/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
+  {
+   "id": "esahubble_heic2614e",
+   "file": "img/backgrounds/esahubble_heic2614e.jpg",
+   "title": "Cat’s Head Nebula (Webb NIRCam image)",
+   "credit": "Cat’s Head Nebula (Webb NIRCam image) — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/heic2614e/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
+  {
+   "id": "esahubble_heic2614f",
+   "file": "img/backgrounds/esahubble_heic2614f.jpg",
+   "title": "Cat’s Head Nebula (Webb NIRCam image)",
+   "credit": "Cat’s Head Nebula (Webb NIRCam image) — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/heic2614f/",
    "license": "ESA/Hubble CC BY 4.0",
    "source": "esahubble"
   },
@@ -211,6 +274,24 @@
    "source": "esahubble"
   },
   {
+   "id": "esahubble_potm2610a",
+   "file": "img/backgrounds/esahubble_potm2610a.jpg",
+   "title": "Lessons from a stellar instructor",
+   "credit": "Lessons from a stellar instructor — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/potm2610a/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
+  {
+   "id": "esahubble_potm2611a",
+   "file": "img/backgrounds/esahubble_potm2611a.jpg",
+   "title": "New view of NGC 4394 raises the bar",
+   "credit": "New view of NGC 4394 raises the bar — ESA/Hubble (CC BY 4.0)",
+   "credit_url": "https://esahubble.org/images/potm2611a/",
+   "license": "ESA/Hubble CC BY 4.0",
+   "source": "esahubble"
+  },
+  {
    "id": "esahubble_potw1345a",
    "file": "img/backgrounds/esahubble_potw1345a.jpg",
    "title": "Butterfly Nebula",
@@ -247,6 +328,15 @@
    "source": "esahubble"
   },
   {
+   "id": "esawebb_AT2025abao",
+   "file": "img/backgrounds/esawebb_AT2025abao.jpg",
+   "title": "AT 2025abao in the Andromeda Galaxy",
+   "credit": "AT 2025abao in the Andromeda Galaxy — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/AT2025abao/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
    "id": "esawebb_potm2608a",
    "file": "img/backgrounds/esawebb_potm2608a.jpg",
    "title": "Striking star clusters and irregular clumps",
@@ -279,6 +369,69 @@
    "title": "Galaxies in a cosmic house of mirrors",
    "credit": "Galaxies in a cosmic house of mirrors — ESA/Webb (CC BY 4.0)",
    "credit_url": "https://esawebb.org/images/potm2609a/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_potm2610a",
+   "file": "img/backgrounds/esawebb_potm2610a.jpg",
+   "title": "Stars brewing in a nebulous cauldron",
+   "credit": "Stars brewing in a nebulous cauldron — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/potm2610a/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_potm2610b",
+   "file": "img/backgrounds/esawebb_potm2610b.jpg",
+   "title": "N159 (wide view)",
+   "credit": "N159 (wide view) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/potm2610b/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_potm2611a",
+   "file": "img/backgrounds/esawebb_potm2611a.jpg",
+   "title": "Heavyweight stars at the heart of the Carina Nebula",
+   "credit": "Heavyweight stars at the heart of the Carina Nebula — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/potm2611a/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_potm2611b",
+   "file": "img/backgrounds/esawebb_potm2611b.jpg",
+   "title": "Planetary nebula in the Carina Nebula",
+   "credit": "Planetary nebula in the Carina Nebula — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/potm2611b/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_potm2611c",
+   "file": "img/backgrounds/esawebb_potm2611c.jpg",
+   "title": "Protostar shining out from its gaseous cocoon",
+   "credit": "Protostar shining out from its gaseous cocoon — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/potm2611c/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_potm2611d",
+   "file": "img/backgrounds/esawebb_potm2611d.jpg",
+   "title": "Young stellar object in a dark gas globule",
+   "credit": "Young stellar object in a dark gas globule — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/potm2611d/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_potm2611e",
+   "file": "img/backgrounds/esawebb_potm2611e.jpg",
+   "title": "Pillars of gas protecting protostars",
+   "credit": "Pillars of gas protecting protostars — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/potm2611e/",
    "license": "ESA/Webb CC BY 4.0",
    "source": "esawebb"
   },
@@ -522,6 +675,78 @@
    "title": "FRB 20240304B (NIRCam clean image)",
    "credit": "FRB 20240304B (NIRCam clean image) — ESA/Webb (CC BY 4.0)",
    "credit_url": "https://esawebb.org/images/weic2621d/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_weic2622a",
+   "file": "img/backgrounds/esawebb_weic2622a.jpg",
+   "title": "Cat’s Head Nebula (Hubble WFC3, Webb NIRCam, and Webb MIRI images)",
+   "credit": "Cat’s Head Nebula (Hubble WFC3, Webb NIRCam, and Webb MIRI images) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/weic2622a/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_weic2622b",
+   "file": "img/backgrounds/esawebb_weic2622b.jpg",
+   "title": "Cat’s Head Nebula (Hubble WFC3 image)",
+   "credit": "Cat’s Head Nebula (Hubble WFC3 image) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/weic2622b/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_weic2622c",
+   "file": "img/backgrounds/esawebb_weic2622c.jpg",
+   "title": "Cat’s Head Nebula (Webb NIRCam image)",
+   "credit": "Cat’s Head Nebula (Webb NIRCam image) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/weic2622c/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_weic2622d",
+   "file": "img/backgrounds/esawebb_weic2622d.jpg",
+   "title": "Cat’s Head Nebula (Webb MIRI)",
+   "credit": "Cat’s Head Nebula (Webb MIRI) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/weic2622d/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_weic2622e",
+   "file": "img/backgrounds/esawebb_weic2622e.jpg",
+   "title": "Cat’s Head Nebula (Webb NIRCam image)",
+   "credit": "Cat’s Head Nebula (Webb NIRCam image) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/weic2622e/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_weic2622f",
+   "file": "img/backgrounds/esawebb_weic2622f.jpg",
+   "title": "Cat’s Head Nebula (Webb NIRCam image)",
+   "credit": "Cat’s Head Nebula (Webb NIRCam image) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/weic2622f/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_weic2624a",
+   "file": "img/backgrounds/esawebb_weic2624a.jpg",
+   "title": "Cassiopeia A (MIRI image)",
+   "credit": "Cassiopeia A (MIRI image) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/weic2624a/",
+   "license": "ESA/Webb CC BY 4.0",
+   "source": "esawebb"
+  },
+  {
+   "id": "esawebb_weic2624c",
+   "file": "img/backgrounds/esawebb_weic2624c.jpg",
+   "title": "Cassiopeia A (Spitzer and Webb image)",
+   "credit": "Cassiopeia A (Spitzer and Webb image) — ESA/Webb (CC BY 4.0)",
+   "credit_url": "https://esawebb.org/images/weic2624c/",
    "license": "ESA/Webb CC BY 4.0",
    "source": "esawebb"
   },
@@ -1489,9 +1714,225 @@
    "source": "noirlab"
   },
   {
+   "id": "noirlab_IMG_0204-CC",
+   "file": "img/backgrounds/noirlab_IMG_0204-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0204-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0207-CC",
+   "file": "img/backgrounds/noirlab_IMG_0207-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0207-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0213-CC",
+   "file": "img/backgrounds/noirlab_IMG_0213-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0213-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0222-CC",
+   "file": "img/backgrounds/noirlab_IMG_0222-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0222-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_02311-CC",
+   "file": "img/backgrounds/noirlab_IMG_02311-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_02311-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0262-CC",
+   "file": "img/backgrounds/noirlab_IMG_0262-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0262-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0280-CC",
+   "file": "img/backgrounds/noirlab_IMG_0280-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0280-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0286-CC",
+   "file": "img/backgrounds/noirlab_IMG_0286-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0286-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0296-CC",
+   "file": "img/backgrounds/noirlab_IMG_0296-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0296-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0302-CC",
+   "file": "img/backgrounds/noirlab_IMG_0302-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0302-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0317-CC",
+   "file": "img/backgrounds/noirlab_IMG_0317-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0317-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_03231-CC",
+   "file": "img/backgrounds/noirlab_IMG_03231-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_03231-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0337-CC",
+   "file": "img/backgrounds/noirlab_IMG_0337-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0337-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0351-CC",
+   "file": "img/backgrounds/noirlab_IMG_0351-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0351-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0378-CC",
+   "file": "img/backgrounds/noirlab_IMG_0378-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0378-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0389-CC",
+   "file": "img/backgrounds/noirlab_IMG_0389-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0389-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0406-CC",
+   "file": "img/backgrounds/noirlab_IMG_0406-CC.jpg",
+   "title": "noirlab_IMG_0406-CC",
+   "credit": "Space observatory image",
+   "credit_url": "",
+   "license": "",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0413-CC",
+   "file": "img/backgrounds/noirlab_IMG_0413-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0413-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_04171-CC",
+   "file": "img/backgrounds/noirlab_IMG_04171-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_04171-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_IMG_0424-CC",
+   "file": "img/backgrounds/noirlab_IMG_0424-CC.jpg",
+   "title": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System",
+   "credit": "Construction Underway on NOIRLab's Cerro Pachón Photovoltaic and Battery Energy Storage System — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/IMG_0424-CC/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_andre-nicolas-chene-hres",
+   "file": "img/backgrounds/noirlab_andre-nicolas-chene-hres.jpg",
+   "title": "André-Nicolas Chené",
+   "credit": "André-Nicolas Chené — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/andre-nicolas-chene-hres/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_ann26023a",
+   "file": "img/backgrounds/noirlab_ann26023a.jpg",
+   "title": "Rubin Inauguration livestream banner",
+   "credit": "Rubin Inauguration livestream banner — NOIRLab / NSF / AURA (CC BY 4.0)",
+   "credit_url": "http://noirlab.edu/public/images/ann26023a/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_gaia-dr4-rgb-cartesian-cc",
+   "file": "img/backgrounds/noirlab_gaia-dr4-rgb-cartesian-cc.jpg",
+   "title": "noirlab_gaia-dr4-rgb-cartesian-cc",
+   "credit": "Space observatory image",
+   "credit_url": "",
+   "license": "",
+   "source": "noirlab"
+  },
+  {
    "id": "noirlab_iotw2641e",
    "file": "img/backgrounds/noirlab_iotw2641e.jpg",
    "title": "noirlab_iotw2641e",
+   "credit": "Space observatory image",
+   "credit_url": "",
+   "license": "",
+   "source": "noirlab"
+  },
+  {
+   "id": "noirlab_iotw2649a",
+   "file": "img/backgrounds/noirlab_iotw2649a.jpg",
+   "title": "noirlab_iotw2649a",
    "credit": "Space observatory image",
    "credit_url": "",
    "license": "",
@@ -1509,10 +1950,10 @@
   {
    "id": "noirlab_noirlab2519a",
    "file": "img/backgrounds/noirlab_noirlab2519a.jpg",
-   "title": "noirlab_noirlab2519a",
-   "credit": "Space observatory image",
-   "credit_url": "",
-   "license": "",
+   "title": "Trifid and Lagoon Nebulae (Rubin)",
+   "credit": "Trifid and Lagoon Nebulae — NSF–DOE Vera C. Rubin Observatory / NOIRLab (CC BY 4.0)",
+   "credit_url": "https://noirlab.edu/public/images/noirlab2519a/",
+   "license": "NOIRLab/NSF/AURA CC BY 4.0",
    "source": "noirlab"
   },
   {

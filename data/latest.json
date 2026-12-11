@@ -1,6 +1,20 @@
 {
  "robots": [
   {
+   "id": "rb-robot-talk-episode-174-resilient-aquatic-robots-with-nin",
+   "title": "Robot Talk Episode 174 – Resilient aquatic robots, with Nina Mahmoudian",
+   "summary": "Claire chatted to Nina Mahmoudian from Purdue University about enhancing resilience and endurance for robots on long-term missions. Nina Mahmoudian is a Professor of Mechanical Engineering at Purdue University.",
+   "url": "https://robohub.org/robot-talk-episode-174-resilient-aquatic-robots-with-nina-mahmoudian/",
+   "source": "Robohub",
+   "image": "https://robohub.org/wp-content/uploads/2026/12/Nina-Mahmoudian_preferred-340x425.jpg",
+   "tags": [
+    "Robots"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T13:52:24+00:00",
+   "rank": 1
+  },
+  {
    "id": "rb-how-hrb-robotics-doubled-its-contracted-robots-in-three",
    "title": "How Hai Robotics doubled its contracted robots in three months",
    "summary": "HaiPick Climb is a simplified ASRS that uses tall, mobile robots which navigate narrow aisles to pick bins up to 12 meters high (39.4 ft).",
@@ -281,20 +295,6 @@
    "rank": 1
   },
   {
-   "id": "rb-robot-talk-episode-172-robots-that-learn-like-children-w",
-   "title": "Robot Talk Episode 172 – Robots that learn like children, with Leticia Mara Berto",
-   "summary": "Claire chatted to Leticia Mara Berto from the University of Manchester about self-motivation, learning and decision-making for robots.",
-   "url": "https://robohub.org/robot-talk-episode-172-robots-that-learn-like-children-with-leticia-mara-berto/",
-   "source": "Robohub",
-   "image": "https://robohub.org/wp-content/uploads/2026/11/Leticia-Mara-Berto-425x425.jpg",
-   "tags": [
-    "Robots"
-   ],
-   "date": "2026-11-27",
-   "ts": "2026-11-27T13:33:28+00:00",
-   "rank": 1
-  },
-  {
    "id": "rb-how-darpa-challenged-teams-to-bring-robots-into-disaster",
    "title": "How DARPA Challenged Teams to Bring Robots Into Disaster Triage",
    "summary": "On 5 November, 10 teams descended upon a 21-hectare mock town in College Station, Texas, called Disaster City . They were there for a nine-day competition to see how well teams of robots and humans could navigate…",
@@ -323,35 +323,101 @@
    "rank": 1
   }
  ],
- "date": "2026-12-10",
- "updated": "2026-12-11T03:10+00:00",
+ "date": "2026-12-11",
+ "updated": "2026-12-11T18:43+00:00",
  "tagline": "63 real discoveries in biology, chemistry, physics, astronomy and earth science, each linked to its source.",
  "articles": [
   {
-   "id": "nasa-awards-contract-for-the-moon-base-s-transportation-syst",
-   "title": "NASA Awards Contract for the Moon Base's Transportation System",
-   "summary": "NASA has selected a.i. solutions Inc. to provide the engineering and mission support for the Moon Base Transportation system, a crucial element for building and sustaining the proposed Moon Base.",
-   "url": "https://www.universetoday.com/articles/nasa-awards-contract-for-the-moon-bases-transportation-system",
-   "source": "Universe Today",
-   "image": "https://www.universetoday.com/article_images/moon-base-v-1-1-5-22-26_20261210_224433.jpg",
+   "id": "first-estimates-reveal-how-much-warming-could-push-antarctic",
+   "title": "First estimates reveal how much warming could push Antarctica's largest ice shelves past tipping points",
+   "summary": "New research reveals how much climate change could trigger dramatic changes beneath Antarctica's two largest ice shelves, highlighting the urgent need to cut carbon emissions to prevent long-term sea level rise.",
+   "url": "https://phys.org/news/2026-12-reveal-antarctica-largest-ice-shelves.html",
+   "source": "Phys.org",
+   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/first-estimates-reveal.jpg",
+   "tags": [
+    "Earth"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T18:40:01+00:00"
+  },
+  {
+   "id": "watch-the-geminid-meteor-shower-peak-online-with-these-free",
+   "title": "Watch the Geminid meteor shower peak online with these free livestreams",
+   "summary": "Tens of shooting stars could be visible each hour as the Geminid meteor shower hits peak activity overnight on Dec. 13-14. Here's how to watch all the action online.",
+   "url": "https://www.space.com/stargazing/meteor-showers/watch-the-geminid-meteor-shower-peak-online-with-these-free-livestreams",
+   "source": "Space.com",
+   "image": "https://cdn.mos.cms.futurecdn.net/aQy3RRbgQB8JBafJZey9bK-1920-80.jpg",
    "tags": [
     "Space"
    ],
    "date": "2026-12-11",
-   "ts": "2026-12-11T01:39:54+00:00"
+   "ts": "2026-12-11T18:00:00+00:00"
   },
   {
-   "id": "x-rays-reveal-how-a-protein-senses-light-by-slowly-unfolding",
-   "title": "X-rays reveal how a protein senses light by slowly unfolding",
-   "summary": "In an international collaboration, scientists from National Taiwan University and the European Synchrotron Radiation Facility have followed, in fine time steps, how a cryptochrome, a type of light-sensitive protein…",
-   "url": "https://phys.org/news/2026-12-rays-reveal-protein-slowly-unfolding.html",
-   "source": "Phys.org",
-   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/x-rays-reveal-how-a-pr-1.jpg",
+   "id": "ai-how-mozilla-used-gpt-6-cyber-to-find-146-firefox-bugs",
+   "title": "How Mozilla used GPT-6 Cyber to find 146 Firefox bugs",
+   "summary": "Mozilla reported finding 146 Firefox bugs in about three weeks of testing with GPT-6 Cyber. Its browser engineers assess the findings and review fixes before they reach users.",
+   "url": "https://openai.com/business/customer-stories/mozilla-firefox-security",
+   "source": "OpenAI",
+   "image": "https://images.ctfassets.net/kftzwdyauwt9/5OH75rfTFeORS6gHNTNelA/4082d4baf7c39f79525de0e9857f0970/Mozilla_SEO.png?w=1600&h=900&fit=fill",
+   "tags": [
+    "AI"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T00:00:00+00:00",
+   "rank": 0
+  },
+  {
+   "id": "a-part-of-strawberries-we-don-t-eat-may-help-prevent-parkins",
+   "title": "A Part of Strawberries We Don't Eat May Help Prevent Parkinson's Disease, Study Suggests",
+   "summary": "It was there all along. ScienceAlert stories are written, fact-checked, and edited by humans, never generated by AI. Don't miss a story, subscribe here.",
+   "url": "https://www.sciencealert.com/a-part-of-strawberries-we-dont-eat-may-help-prevent-parkinsons-disease-study-suggests",
+   "source": "ScienceAlert",
+   "image": "https://www.sciencealert.com/images/2026/12/PalmOfHandWithStrawberry-1200x675.png",
+   "tags": [
+    "Health"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T18:00:00+00:00"
+  },
+  {
+   "id": "largest-ever-search-for-alien-life-ends-on-hopeful-note-ther",
+   "title": "Largest-ever search for alien life ends on hopeful note: 'There's no reason to stop.'",
+   "summary": "Astronomers searched 2 trillion stars in thousands of galaxies for signs of alien intelligence in the largest-ever SETI survey of its kind. Despite a null result, the survey left researchers hopeful.",
+   "url": "https://www.livescience.com/space/extraterrestrial-life/2-trillion-stars-and-no-one-home-largest-ever-search-for-alien-intelligence-turns-up-empty-but-leaves-astronomers-hopeful",
+   "source": "Live Science",
+   "image": "https://cdn.mos.cms.futurecdn.net/wkgNuPjx9sgvaJGKL5tice-1920-80.jpg",
+   "tags": [
+    "Space"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T17:25:54+00:00"
+  },
+  {
+   "id": "the-roman-s-detailed-view-of-a-changing-galaxy",
+   "title": "The Roman's Detailed View of a Changing Galaxy",
+   "summary": "NASA's Nancy Grace Roman Space Telescope is living up to expectations. It was planned as a 'wide, fast, and deep' observatory that would require only few hours to gather detailed images that other telescopes would need…",
+   "url": "https://www.universetoday.com/articles/the-romans-detailed-view-of-a-changing-galaxy",
+   "source": "Universe Today",
+   "image": "https://www.universetoday.com/article_images/Roman_Fornax_A_20261211_165940.jpg",
+   "tags": [
+    "Space"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T17:09:18+00:00"
+  },
+  {
+   "id": "this-gene-makes-roller-pigeons-do-backflips",
+   "title": "This gene makes roller pigeons do backflips",
+   "summary": "Multiple breeds of roller pigeons do spontaneous backflips, even in the air. The cause may be a broken gene.",
+   "url": "https://www.sciencenews.org/article/glrx2-gene-roller-pigeons-backflips",
+   "source": "Science News",
+   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120826_TS_roller-pigeons_main-still.jpg?w=800",
    "tags": [
     "Biology"
    ],
    "date": "2026-12-11",
-   "ts": "2026-12-11T00:40:04+00:00"
+   "ts": "2026-12-11T16:00:00+00:00"
   },
   {
    "id": "ai-new-updates-to-synthid-detector",
@@ -368,96 +434,17 @@
    "rank": 0
   },
   {
-   "id": "more-than-1000-nasa-volunteers-have-co-authored-scientific-p",
-   "title": "More Than 1000 NASA Volunteers Have Co-Authored Scientific Papers",
-   "summary": "After a recent count, NASA is proud to report that more than 1000 people who have volunteered for NASA science projects have co-authored peer-reviewed research papers with scientists on those project teams.",
-   "url": "https://science.nasa.gov/get-involved/citizen-science/1000-nasa-volunteers-have-co-authored-scientific-papers/",
-   "source": "NASA",
-   "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/citizen-science/highlights/2026/NASA_citizen_scientists_collage.jpg?w=2048&#038;h=1152&#038;fit=clip",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T22:55:00+00:00"
-  },
-  {
-   "id": "the-mystery-of-a-distant-dead-galaxy-deepens-as-its-cause-of",
-   "title": "The mystery of a distant 'dead' galaxy deepens as its cause of death is called into question",
-   "summary": "Astronomers have discovered that a distant galaxy \"died\" long before its time, ceasing star birth while abundant building blocks for growth remained.",
-   "url": "https://www.space.com/astronomy/galaxies/the-mystery-of-a-distant-dead-galaxy-deepens-as-its-cause-of-death-is-called-into-question",
-   "source": "Space.com",
-   "image": "https://cdn.mos.cms.futurecdn.net/4RZsexBMCmheS8VNsdppGd-1920-80.png",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T22:00:00+00:00"
-  },
-  {
-   "id": "nasa-may-have-just-discovered-an-unknown-structure-at-the-ed",
-   "title": "NASA may have just discovered an unknown structure at the edge of the solar system",
-   "summary": "Scientists using NASA's IMAP satellite think they've spotted a long-predicted 'filament' at our solar system's edge, but more observations are needed to confirm it.",
-   "url": "https://www.livescience.com/space/astronomy/nasa-may-have-just-discovered-an-unknown-structure-at-the-edge-of-the-solar-system-and-its-protecting-us-from-deep-space",
-   "source": "Live Science",
-   "image": "https://cdn.mos.cms.futurecdn.net/8dSUtwaLB29yauEX4LwB6i-1920-80.gif",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T21:42:20+00:00"
-  },
-  {
-   "id": "mysterious-fungus-found-buried-in-the-amazon-turns-out-to-be",
-   "title": "Mysterious 'Fungus' Found Buried in The Amazon Turns Out to Be Something Else Entirely",
-   "summary": "\"When they're uncovered, they're still quite soft!\" ScienceAlert stories are written, fact-checked, and edited by humans, never generated by AI. Don't miss a story, subscribe here.",
-   "url": "https://www.sciencealert.com/mysterious-ancient-bread-survived-for-centuries-buried-in-the-amazon-rainforest",
-   "source": "ScienceAlert",
-   "image": "https://www.sciencealert.com/images/2026/12/bread-1200x675.png",
-   "tags": [
-    "Biology"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T19:00:00+00:00"
-  },
-  {
-   "id": "ai-reconstructing-molecular-structures-with-ai",
-   "title": "Reconstructing molecular structures with AI",
-   "summary": "OpenAI and Ligo Biosciences built CryoAnalysisBench to test AI on 100 cryo-EM tasks. GPT-6.2 Astra matched expert results on some simpler molecular structures.",
-   "url": "https://openai.com/index/reconstructing-molecular-structures-with-ai",
-   "source": "OpenAI",
-   "image": "https://images.ctfassets.net/kftzwdyauwt9/5cpdDuGFAF9RnbxGAmqKTr/daaa9e353a4e501bd6f036d2f6834bab/reconstructing-molecular-structures-with-ai-social.png?w=1600&h=900&fit=fill",
-   "tags": [
-    "AI"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T08:00:00+00:00",
-   "rank": 0
-  },
-  {
-   "id": "evidence-for-climate-change-s-impact-on-health-continues-to",
-   "title": "Evidence for climate change’s impact on health continues to mount",
-   "summary": "In February, the Trump administration rescinded a rule to regulate greenhouse gas emissions if they pose a health threat. This is researchers’ response.",
-   "url": "https://www.sciencenews.org/article/climate-change-health-endangerment",
-   "source": "Science News",
-   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120926_CG_climate_main.jpg?w=800",
-   "tags": [
-    "Health"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T15:00:00+00:00"
-  },
-  {
-   "id": "astronomers-discover-the-first-known-disappearing-planet",
-   "title": "Astronomers discover the first known “disappearing planet”",
-   "summary": "Astronomers have discovered the first known “disappearing planet,” a giant, scorching world whose orbit is being dramatically tilted by the gravity of an unseen neighbor.",
-   "url": "https://www.sciencedaily.com/releases/2026/12/261209060225.htm",
+   "id": "earth-may-owe-its-existence-to-giant-magnetic-storms-on-dyin",
+   "title": "Earth may owe its existence to giant magnetic storms on dying stars",
+   "summary": "Powerful magnetic storms and a gigantic eruption on the red giant Mira have revealed a previously overlooked mechanism for spreading the building blocks of stars, planets, and life throughout the galaxy.",
+   "url": "https://www.sciencedaily.com/releases/2026/12/261210215145.htm",
    "source": "ScienceDaily",
-   "image": "https://www.sciencedaily.com/images/1920/hot-jupiter-disappearing-planet.webp",
+   "image": "https://www.sciencedaily.com/images/1920/massive-solar-eruptions-red-star.webp",
    "tags": [
     "Space"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T12:52:44+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T11:19:31+00:00"
   },
   {
    "id": "arrival-bepicolombo-becomes-first-two-spacecraft-mission-at",
@@ -486,20 +473,6 @@
    "ts": "2026-12-09T17:30:00+00:00"
   },
   {
-   "id": "ai-minimax-open-sources-mflashkv-an-ssd-kv-cache-engine-at",
-   "title": "MiniMax Open-Sources MFlashKV, an SSD KV Cache Engine at HBM Speed",
-   "summary": "MiniMax has open-sourced MFlashKV, a GPU-driven NVMe engine that serves sparse-attention KV cache from SSDs. On MiniMax-M4 agent traces it matched all-HBM throughput, then scaled to 53.8K tokens/s.",
-   "url": "https://www.marktechpost.com/2026/12/09/minimax-mflashkv-ssd-kv-cache-engine/",
-   "source": "MarkTechPost",
-   "image": "https://www.marktechpost.com/wp-content/uploads/2026/12/WP-BLOG-BANNER-8231-2-scaled.png",
-   "tags": [
-    "AI"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T04:21:02+00:00",
-   "rank": 0
-  },
-  {
    "id": "a-new-protocol-purifies-qubits-to-preserve-their-fragile-sta",
    "title": "A new protocol “purifies” qubits to preserve their fragile states",
    "summary": "The approach, called QPA, reduces quantum errors and could advance the development of practical quantum computers.",
@@ -511,6 +484,20 @@
    ],
    "date": "2026-12-09",
    "ts": "2026-12-09T17:00:00+00:00"
+  },
+  {
+   "id": "ai-reconstructing-molecular-structures-with-ai",
+   "title": "Reconstructing molecular structures with AI",
+   "summary": "OpenAI and Ligo Biosciences built CryoAnalysisBench to test AI on 100 cryo-EM tasks. GPT-6.2 Astra matched expert results on some simpler molecular structures.",
+   "url": "https://openai.com/index/reconstructing-molecular-structures-with-ai",
+   "source": "OpenAI",
+   "image": "https://images.ctfassets.net/kftzwdyauwt9/5cpdDuGFAF9RnbxGAmqKTr/daaa9e353a4e501bd6f036d2f6834bab/reconstructing-molecular-structures-with-ai-social.png?w=1600&h=900&fit=fill",
+   "tags": [
+    "AI"
+   ],
+   "date": "2026-12-10",
+   "ts": "2026-12-10T08:00:00+00:00",
+   "rank": 0
   },
   {
    "id": "ancient-human-relatives-butchered-a-giant-elephant-2-6-milli",
@@ -539,82 +526,82 @@
    "ts": "2026-12-07T15:30:54+00:00"
   },
   {
-   "id": "mistakes-in-dna-repair-and-copying-may-explain-a-widespread",
-   "title": "Mistakes in DNA repair and copying may explain a widespread mutation pattern",
-   "summary": "Mutations in our DNA can have many effects, including leading to hereditary diseases and the formation and acceleration of cancers.",
-   "url": "https://phys.org/news/2026-12-dna-widespread-mutation-pattern.html",
+   "id": "shifts-in-airflow-sculpt-dunes-and-skins-in-drying-droplets",
+   "title": "Shifts in airflow sculpt dunes and skins in drying droplets",
+   "summary": "A new study, published in Physical Review E, takes a closer look at how droplets dry up under airflow to better understand how airflow affects the distribution of particles and find ways to control that distribution.",
+   "url": "https://phys.org/news/2026-12-shifts-airflow-sculpt-dunes-skins.html",
    "source": "Phys.org",
-   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/mistakes-in-dna-repair.jpg",
+   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/variations-in-airflow.jpg",
+   "tags": [
+    "Physics"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T18:20:07+00:00"
+  },
+  {
+   "id": "china-s-oldest-complete-iron-armor-discovered-near-terracott",
+   "title": "China's oldest complete iron armor discovered near Terracotta Army — and it was in a lavish burial near the emperor's tomb",
+   "summary": "Archaeologists have uncovered what is likely China's oldest complete suit of iron armor, raising questions about how the first emperor's real soldiers were equipped for battle.",
+   "url": "https://www.livescience.com/archaeology/ancient-china/chinas-oldest-complete-iron-armor-discovered-near-terracotta-army-and-it-was-in-a-lavish-burial-near-the-emperors-tomb",
+   "source": "Live Science",
+   "image": "https://cdn.mos.cms.futurecdn.net/vfiZe5ENG97eRWTbL8mce-1920-80.jpg",
    "tags": [
     "Biology"
    ],
    "date": "2026-12-11",
-   "ts": "2026-12-11T00:20:07+00:00"
+   "ts": "2026-12-11T17:07:15+00:00"
   },
   {
-   "id": "the-asteroids-that-brought-water-to-earth-created-their-own",
-   "title": "The Asteroids That Brought Water to Earth Created Their Own Carbon, Says Yale Study",
-   "summary": "A meteorite that landed in a Moroccan desert two years ago has revealed new insights into how water and carbon (elements crucial to the emergence of life) changed over time inside the asteroids that may have brought…",
-   "url": "https://www.universetoday.com/articles/the-asteroids-that-brought-water-to-earth-created-their-own-carbon-says-yale-study",
-   "source": "Universe Today",
-   "image": "https://www.universetoday.com/article_images/Asteroids-passing-Earth-ESA-P.-Carril_S_edited-1_20261210_221353.jpg",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T22:28:16+00:00"
-  },
-  {
-   "id": "galileo-the-musical-neil-degrasse-tyson-says-i-wept-during",
-   "title": "'Galileo' the Musical: Neil deGrasse Tyson says 'I wept' during emotional telescope scene",
-   "summary": "Raúl Esparza stars as Galileo in a Broadway musical about the astronomer's discoveries, the cost of truth and a universe revealed through a telescope.",
-   "url": "https://www.space.com/entertainment/galileo-the-musical-neil-degrasse-tyson-says-i-wept-during-emotional-telescope-scene",
+   "id": "not-guilty-black-holes-may-not-kill-their-galaxies-after-all",
+   "title": "Not guilty! Black holes may not kill their galaxies after all",
+   "summary": "Everyone loves a twist in a murder mystery, and this one is a doozy! Black holes may not cut off star formation, thus \"killing\" their host galaxies at all, 13 years of astronomical data have shown.",
+   "url": "https://www.space.com/astronomy/black-holes/not-guilty-black-holes-may-not-kill-their-galaxies-after-all",
    "source": "Space.com",
-   "image": "https://cdn.mos.cms.futurecdn.net/pa2L8jQFMHZNnTysvBeFfU-1920-80.jpg",
+   "image": "https://cdn.mos.cms.futurecdn.net/r4KHPv3XAqakKz9nbQsZX4-1920-80.png",
    "tags": [
     "Space"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T21:00:00+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T17:00:00+00:00"
   },
   {
-   "id": "special-dna-test-could-help-find-cause-of-epilepsy-in-many-b",
-   "title": "Special DNA test could help find cause of epilepsy in many babies with the disorder, study finds",
-   "summary": "In a new study, whole-genome testing identified a genetic cause of epilepsy in nearly half of babies with the disorder.",
-   "url": "https://www.livescience.com/health/genetics/special-dna-test-could-help-find-cause-of-epilepsy-in-many-babies-with-the-disorder-study-finds",
-   "source": "Live Science",
-   "image": "https://cdn.mos.cms.futurecdn.net/9oAjqcBTahnBbyGs67nyR3-1920-80.jpg",
-   "tags": [
-    "Biology"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T21:00:00+00:00"
-  },
-  {
-   "id": "nasa-s-space-station-research-advances-future-moon-mars-infr",
-   "title": "NASA’s Space Station Research Advances Future Moon, Mars Infrastructure",
-   "summary": "Getting humans to the Moon and Mars is one challenge. Staying there is another, requiring new ways to build habitats, manufacture materials, and repair equipment far from Earth.",
-   "url": "https://www.nasa.gov/missions/station/iss-research/nasas-space-station-research-advances-future-moon-mars-infrastructure/",
-   "source": "NASA",
-   "image": "https://www.nasa.gov/wp-content/uploads/2026/12/iss-demo-tesserae-tiles-trimmed-1.mp4",
+   "id": "hello-earth-goodbye-earth-the-europa-clipper-s-parting-shots",
+   "title": "Hello Earth, Goodbye Earth. The Europa Clipper's Parting Shots of Our Planet",
+   "summary": "The Europa Clipper has completed its gravity-assist maneuvers and is now on its way to the Jovian system to study the icy ocean moon Europa. It captured images of Earth during its last flyby a few days ago.",
+   "url": "https://www.universetoday.com/articles/hello-earth-goodbye-earth-the-europa-clippers-parting-shots-of-our-planet",
+   "source": "Universe Today",
+   "image": "https://www.universetoday.com/article_images/1-PIA26821_Clipper_ETHEMIS_20261210_214349.jpg",
    "tags": [
     "Space"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T16:30:00+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T14:29:30+00:00"
   },
   {
-   "id": "nasa-s-jupiter-bound-europa-clipper-spacecraft-reveals-a-hid",
-   "title": "NASA’s Jupiter-bound Europa Clipper spacecraft reveals a hidden side of Earth",
-   "summary": "NASA’s Europa Clipper captured spectacular infrared and crescent views of Earth during a flyby that accelerated its journey to Jupiter.",
-   "url": "https://www.sciencedaily.com/releases/2026/12/261209235641.htm",
+   "id": "the-year-s-strongest-meteor-shower-peaks-this-weekend-with-u",
+   "title": "The year’s strongest meteor shower peaks this weekend with up to 50 shooting stars an hour",
+   "summary": "The Geminid meteor shower is set to light up the night sky on December 13–14, with up to 50 meteors per hour and little interference from the Moon.",
+   "url": "https://www.sciencedaily.com/releases/2026/12/261210215139.htm",
    "source": "ScienceDaily",
-   "image": "https://www.sciencedaily.com/images/1920/nasa-europa-clipper-earth-captured-in-infrared-during-flyby.webp",
+   "image": "https://www.sciencedaily.com/images/1920/brilliant-meteor-shower.webp",
    "tags": [
     "Space"
    ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T05:25:45+00:00"
+  },
+  {
+   "id": "evidence-for-climate-change-s-impact-on-health-continues-to",
+   "title": "Evidence for climate change’s impact on health continues to mount",
+   "summary": "In February, the Trump administration rescinded a rule to regulate greenhouse gas emissions if they pose a health threat. This is researchers’ response.",
+   "url": "https://www.sciencenews.org/article/climate-change-health-endangerment",
+   "source": "Science News",
+   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120926_CG_climate_main.jpg?w=800",
+   "tags": [
+    "Health"
+   ],
    "date": "2026-12-10",
-   "ts": "2026-12-10T12:01:33+00:00"
+   "ts": "2026-12-10T15:00:00+00:00"
   },
   {
    "id": "how-a-soil-microbe-defends-itself-in-a-toxin-filled-environm",
@@ -628,19 +615,6 @@
    ],
    "date": "2026-12-09",
    "ts": "2026-12-09T16:00:00+00:00"
-  },
-  {
-   "id": "using-apps-to-detect-skin-cancer-proceed-with-caution",
-   "title": "Using apps to detect skin cancer? Proceed with caution",
-   "summary": "A study of 10 AI-based skin-scanning apps reveal they cannot reliably tell whether a suspicious-looking mole is cancerous or benign.",
-   "url": "https://www.sciencenews.org/article/apps-skin-cancer-scan-ai-mole-benign",
-   "source": "Science News",
-   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120426_MR_AI-skincancer_main.jpg?w=800",
-   "tags": [
-    "Health"
-   ],
-   "date": "2026-12-09",
-   "ts": "2026-12-09T15:30:00+00:00"
   },
   {
    "id": "what-listening-to-taylor-swift-s-music-can-teach-us-about-ho",
@@ -695,82 +669,82 @@
    "ts": "2026-12-04T15:16:26+00:00"
   },
   {
-   "id": "astronomers-discover-dark-matter-dominated-galaxy-at-the-end",
-   "title": "Astronomers discover dark matter–dominated galaxy at the end of an unusual galactic trail",
-   "summary": "Astronomers using the W. M. Keck Observatory on Maunakea, Hawaiʻi Island, have discovered a dark matter–dominated galaxy at the western end of a trail of galaxies previously found to be deficient in dark matter.",
-   "url": "https://phys.org/news/2026-12-astronomers-dark-matterdominated-galaxy-unusual.html",
+   "id": "how-does-bird-flu-spread-to-mammals-a-molecular-clue-to-how",
+   "title": "How does bird flu spread to mammals? A molecular clue to how new variants emerge",
+   "summary": "Scientists at the Indian Institute of Science (IISc) have uncovered a molecular mechanism that may help explain the emergence and spread of highly pathogenic bird flu viruses across different animal species.",
+   "url": "https://phys.org/news/2026-12-bird-flu-mammals-molecular-clue.html",
    "source": "Phys.org",
-   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/astronomers-discover-d-1.jpg",
+   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/a-molecular-clue-to-th.jpg",
+   "tags": [
+    "Biology"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T18:20:03+00:00"
+  },
+  {
+   "id": "a-new-study-shows-how-male-hormones-protect-the-prostate-and",
+   "title": "A new study shows how male hormones protect the prostate — and it may help improve cancer therapy",
+   "summary": "New research reveals how treatments that block male hormones fight prostate cancer.",
+   "url": "https://www.livescience.com/health/cancer/a-new-study-shows-how-male-hormones-protect-the-prostate-and-it-may-help-improve-cancer-therapy",
+   "source": "Live Science",
+   "image": "https://cdn.mos.cms.futurecdn.net/BK7xH2GRP2G4Jy9yhs2nQ9-1920-80.jpg",
+   "tags": [
+    "Health"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T16:00:00+00:00"
+  },
+  {
+   "id": "nasa-s-voyager-1-probe-phones-home-from-interstellar-space-a",
+   "title": "NASA's Voyager 1 probe phones home from interstellar space after 4 weeks of silence",
+   "summary": "After unexpectedly going quiet last month, NASA's intrepid Voyager 1 probe has phoned home from interstellar space.",
+   "url": "https://www.space.com/space-exploration/voyager/nasas-voyager-1-probe-phones-home-from-interstellar-space-after-4-weeks-of-silence",
+   "source": "Space.com",
+   "image": "https://cdn.mos.cms.futurecdn.net/V2VwaZ35KwrhuT5CZCWXhR-1920-80.jpg",
    "tags": [
     "Space"
    ],
    "date": "2026-12-11",
-   "ts": "2026-12-11T00:00:04+00:00"
+   "ts": "2026-12-11T15:33:42+00:00"
   },
   {
-   "id": "mars-has-a-lot-to-teach-us-about-exoplanet-habitability",
-   "title": "Mars Has A Lot To Teach Us About Exoplanet Habitability",
-   "summary": "When it comes finding habitable exoplanets, we're far more likely to come across marginally habitable worlds than we are worlds like Earth.",
-   "url": "https://www.universetoday.com/articles/mars-has-a-lot-to-teach-us-about-exoplanet-habitability",
+   "id": "nasa-awards-contract-for-the-moon-base-s-transportation-syst",
+   "title": "NASA Awards Contract for the Moon Base's Transportation System",
+   "summary": "NASA has selected a.i. solutions Inc. to provide the engineering and mission support for the Moon Base Transportation system, a crucial element for building and sustaining the proposed Moon Base.",
+   "url": "https://www.universetoday.com/articles/nasa-awards-contract-for-the-moon-bases-transportation-system",
    "source": "Universe Today",
-   "image": "https://www.universetoday.com/article_images/1280px-AncientMars_1_20261210_192230.jpg",
+   "image": "https://www.universetoday.com/article_images/moon-base-v-1-1-5-22-26_20261210_224433.jpg",
    "tags": [
     "Space"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T19:25:03+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T01:39:54+00:00"
   },
   {
-   "id": "rare-traces-of-charlemagne-s-ninth-century-invasions-of-bohe",
-   "title": "Rare traces of Charlemagne's ninth-century invasions of Bohemia discovered in Czech Republic",
-   "summary": "Archaeologists have unearthed traces of two military camps that may date to Charlemagne's early-ninth-century invasions to bring the pagan Bohemians under his Christian rule.",
-   "url": "https://www.livescience.com/archaeology/rare-traces-of-charlemagnes-ninth-century-invasions-of-bohemia-discovered-in-czech-republic",
-   "source": "Live Science",
-   "image": "https://cdn.mos.cms.futurecdn.net/p4Wd3R5wDJuqK5jXsgbf6T-1920-80.jpg",
-   "tags": [
-    "Biology"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T19:08:21+00:00"
-  },
-  {
-   "id": "is-canon-s-mirrorless-video-camera-a-stellar-choice-for-astr",
-   "title": "Is Canon’s mirrorless video camera a stellar choice for astrophotography?",
-   "summary": "The Canon EOS R6 V is Canon’s latest mirrorless video camera, and we put it through its paces shooting astrophotography.",
-   "url": "https://www.space.com/stargazing/skywatching-kit/is-canons-mirrorless-video-camera-a-stellar-choice-for-astrophotography",
-   "source": "Space.com",
-   "image": "https://cdn.mos.cms.futurecdn.net/rLJmdeF6zuk74gmGWoFDKK-1920-80.jpg",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T18:00:00+00:00"
-  },
-  {
-   "id": "replica-spacesuit-at-embassy-of-italy",
-   "title": "Replica Spacesuit at Embassy of Italy",
-   "summary": "A spacesuit replica is seen at Italian Space Day at the Embassy of Italy in Washington, Tuesday, Dec. 8, 2026. NASA Administrator Jared Isaacman and Ambassador and Special Commissioner Mario Cospito of the Italian Space…",
-   "url": "https://www.nasa.gov/image-article/replica-spacesuit-at-embassy-of-italy/",
-   "source": "NASA",
-   "image": "https://www.nasa.gov/wp-content/uploads/2026/12/55696944157-65bb477c31-o.jpg?w=2048",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T16:12:40+00:00"
-  },
-  {
-   "id": "one-earthquake-can-trigger-another-thousands-of-miles-away-n",
-   "title": "One earthquake can trigger another thousands of miles away. Now we may know why",
-   "summary": "Scientists have uncovered a potential explanation for how major earthquakes can trigger seismic activity thousands of miles away.",
-   "url": "https://www.sciencedaily.com/releases/2026/12/261208005146.htm",
+   "id": "astronomers-discover-the-first-known-disappearing-planet",
+   "title": "Astronomers discover the first known “disappearing planet”",
+   "summary": "Astronomers have discovered the first known “disappearing planet,” a giant, scorching world whose orbit is being dramatically tilted by the gravity of an unseen neighbor.",
+   "url": "https://www.sciencedaily.com/releases/2026/12/261209060225.htm",
    "source": "ScienceDaily",
-   "image": "https://www.sciencedaily.com/images/1920/remotely-triggered-earthquakes.webp",
+   "image": "https://www.sciencedaily.com/images/1920/hot-jupiter-disappearing-planet.webp",
    "tags": [
-    "Earth"
+    "Space"
+   ],
+   "date": "2026-12-10",
+   "ts": "2026-12-10T12:52:44+00:00"
+  },
+  {
+   "id": "using-apps-to-detect-skin-cancer-proceed-with-caution",
+   "title": "Using apps to detect skin cancer? Proceed with caution",
+   "summary": "A study of 10 AI-based skin-scanning apps reveal they cannot reliably tell whether a suspicious-looking mole is cancerous or benign.",
+   "url": "https://www.sciencenews.org/article/apps-skin-cancer-scan-ai-mole-benign",
+   "source": "Science News",
+   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120426_MR_AI-skincancer_main.jpg?w=800",
+   "tags": [
+    "Health"
    ],
    "date": "2026-12-09",
-   "ts": "2026-12-09T12:31:22+00:00"
+   "ts": "2026-12-09T15:30:00+00:00"
   },
   {
    "id": "a-better-way-to-identify-unknown-molecules",
@@ -784,19 +758,6 @@
    ],
    "date": "2026-12-09",
    "ts": "2026-12-09T10:00:00+00:00"
-  },
-  {
-   "id": "you-re-never-home-alone-thanks-to-these-common-critters",
-   "title": "You’re never home alone thanks to these common critters",
-   "summary": "Spiders and insects top the list of most common animals that live indoors, based on submissions to an iNaturalist project called Never Home Alone.",
-   "url": "https://www.sciencenews.org/article/never-home-alone-critters-indoors-database",
-   "source": "Science News",
-   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120226_EG_common-bugs_main.jpg?w=798",
-   "tags": [
-    "Biology"
-   ],
-   "date": "2026-12-08",
-   "ts": "2026-12-08T15:30:00+00:00"
   },
   {
    "id": "dna-errors-made-of-rna-may-not-be-harmful-recognizing-them-a",
@@ -825,82 +786,82 @@
    "ts": "2026-12-07T20:35:00+00:00"
   },
   {
-   "id": "pretreatment-strategy-helps-antibiotics-overcome-bacterial-b",
-   "title": "Pretreatment strategy helps antibiotics overcome bacterial biofilm defenses",
-   "summary": "Researchers in China have found that Escherichia coli biofilms can activate two distinct, energy-dependent spatial defense mechanisms against different classes of antibiotics, with both mechanisms converging on lipid…",
-   "url": "https://phys.org/news/2026-12-pretreatment-strategy-antibiotics-bacterial-biofilm.html",
+   "id": "a-single-genetic-difference-influences-how-female-prairie-vo",
+   "title": "A single genetic difference influences how female prairie voles respond to strangers",
+   "summary": "How much can a one-letter difference in the genetic code influence social behavior? New research from Emory University indicates it can measurably influence how female prairie voles first behave when meeting an…",
+   "url": "https://phys.org/news/2026-12-genetic-difference-female-prairie-voles.html",
    "source": "Phys.org",
-   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/new-strategy-helps-bac.jpg",
+   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/a-single-genetic-diffe.jpg",
    "tags": [
     "Biology"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T23:40:04+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T18:00:10+00:00"
   },
   {
-   "id": "november-s-2-c-of-global-warming-is-a-stark-preview-of-where",
-   "title": "November's 2 C of global warming is a 'stark preview of where our climate is heading'",
-   "summary": "November was a historic month for global warming as El Niño continues to inject extra heat into our already baking world.",
-   "url": "https://www.livescience.com/planet-earth/climate-change/novembers-2-c-of-global-warming-is-a-stark-preview-of-where-our-climate-is-heading",
-   "source": "Live Science",
-   "image": "https://cdn.mos.cms.futurecdn.net/XVjAmpRkDYm56LHWjMT7Vg-1920-80.jpg",
-   "tags": [
-    "Earth"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T19:07:00+00:00"
-  },
-  {
-   "id": "asteroid-sleuths-identify-6-200-new-prospects-in-rubin-obser",
-   "title": "Asteroid Sleuths Identify 6,200 New Prospects in Rubin Observatory Data",
-   "summary": "Astronomers have added 6,200 objects to their list of potentially new asteroids and comets, thanks to an automated search program that sifted through millions of observations made by the Vera C.",
-   "url": "https://www.universetoday.com/articles/asteroid-sleuths-identify-6200-new-prospects-in-rubin-observatory-data",
-   "source": "Universe Today",
-   "image": "https://www.universetoday.com/article_images/261210-rubin_20261210_172447.jpg",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T18:26:00+00:00"
-  },
-  {
-   "id": "james-webb-space-telescope-discovers-some-planets-might-flar",
-   "title": "James Webb Space Telescope discovers some planets might flare like stars: 'We're seeing a lot of things that we've never seen before'",
-   "summary": "Using the James Webb Space Telescope, astronomers have made the surprise discovery of young planets flaring like stars.",
-   "url": "https://www.space.com/astronomy/exoplanets/james-webb-space-telescope-discovers-some-planets-might-flare-like-stars-were-seeing-a-lot-of-things-that-weve-never-seen-before",
+   "id": "this-next-gen-holographic-3d-star-projector-took-me-on-a-jou",
+   "title": "This next-gen ‘holographic’ 3D star projector took me on a journey to the far reaches of the universe, my full review",
+   "summary": "The Rossetta 3D Galaxy Star Projector trades laser stars and static images for spinning planets, colliding asteroids and swirling trips through space",
+   "url": "https://www.space.com/stargazing/skywatching-kit/this-next-gen-holographic-3d-star-projector-took-me-on-a-journey-to-the-far-reaches-of-the-universe-my-full-review",
    "source": "Space.com",
-   "image": "https://cdn.mos.cms.futurecdn.net/FpXSjrbzxdFoEyRqSPuYhM-1920-80.png",
+   "image": "https://cdn.mos.cms.futurecdn.net/ZfSgjZJ6DDpAqUiJXqRU6f-1920-80.jpg",
+   "tags": [
+    "Space"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T15:00:00+00:00"
+  },
+  {
+   "id": "the-asteroids-that-brought-water-to-earth-created-their-own",
+   "title": "The Asteroids That Brought Water to Earth Created Their Own Carbon, Says Yale Study",
+   "summary": "A meteorite that landed in a Moroccan desert two years ago has revealed new insights into how water and carbon (elements crucial to the emergence of life) changed over time inside the asteroids that may have brought…",
+   "url": "https://www.universetoday.com/articles/the-asteroids-that-brought-water-to-earth-created-their-own-carbon-says-yale-study",
+   "source": "Universe Today",
+   "image": "https://www.universetoday.com/article_images/Asteroids-passing-Earth-ESA-P.-Carril_S_edited-1_20261210_221353.jpg",
    "tags": [
     "Space"
    ],
    "date": "2026-12-10",
-   "ts": "2026-12-10T17:00:00+00:00"
+   "ts": "2026-12-10T22:28:16+00:00"
   },
   {
-   "id": "nasa-s-hicam-project-advances-aircraft-manufacturing-technol",
-   "title": "NASA’s HiCAM Project Advances Aircraft Manufacturing Technologies",
-   "summary": "NASA’s Hi-Rate Composite Aircraft Manufacturing (HiCAM) project reached a key milestone in advancing faster aircraft production when its manufacturing teams reached agreement on designs for large-scale wing and fuselage…",
-   "url": "https://www.nasa.gov/centers-and-facilities/langley/nasas-hicam-project-advances-aircraft-manufacturing-technologies/",
-   "source": "NASA",
-   "image": "https://www.nasa.gov/wp-content/uploads/2026/12/november-2026-group-photo.jpg?w=1800",
+   "id": "nasa-may-have-just-discovered-an-unknown-structure-at-the-ed",
+   "title": "NASA may have just discovered an unknown structure at the edge of the solar system",
+   "summary": "Scientists using NASA's IMAP satellite think they've spotted a long-predicted 'filament' at our solar system's edge, but more observations are needed to confirm it.",
+   "url": "https://www.livescience.com/space/astronomy/nasa-may-have-just-discovered-an-unknown-structure-at-the-edge-of-the-solar-system-and-its-protecting-us-from-deep-space",
+   "source": "Live Science",
+   "image": "https://cdn.mos.cms.futurecdn.net/8dSUtwaLB29yauEX4LwB6i-1920-80.gif",
    "tags": [
     "Space"
    ],
    "date": "2026-12-10",
-   "ts": "2026-12-10T14:40:16+00:00"
+   "ts": "2026-12-10T21:42:20+00:00"
   },
   {
-   "id": "meat-eating-dinosaurs-may-have-eaten-very-differently-than-w",
-   "title": "Meat-eating dinosaurs may have eaten very differently than we thought",
-   "summary": "Meat-eating dinosaurs may have used their razor-sharp teeth more like steak knives than daggers. Experiments revealed that pulling their curved, serrated teeth backward through flesh required about one-third less force…",
-   "url": "https://www.sciencedaily.com/releases/2026/12/261207182501.htm",
+   "id": "nasa-s-jupiter-bound-europa-clipper-spacecraft-reveals-a-hid",
+   "title": "NASA’s Jupiter-bound Europa Clipper spacecraft reveals a hidden side of Earth",
+   "summary": "NASA’s Europa Clipper captured spectacular infrared and crescent views of Earth during a flyby that accelerated its journey to Jupiter.",
+   "url": "https://www.sciencedaily.com/releases/2026/12/261209235641.htm",
    "source": "ScienceDaily",
-   "image": "https://www.sciencedaily.com/images/1920/velociraptor-dinosaur-teeth.webp",
+   "image": "https://www.sciencedaily.com/images/1920/nasa-europa-clipper-earth-captured-in-infrared-during-flyby.webp",
+   "tags": [
+    "Space"
+   ],
+   "date": "2026-12-10",
+   "ts": "2026-12-10T12:01:33+00:00"
+  },
+  {
+   "id": "you-re-never-home-alone-thanks-to-these-common-critters",
+   "title": "You’re never home alone thanks to these common critters",
+   "summary": "Spiders and insects top the list of most common animals that live indoors, based on submissions to an iNaturalist project called Never Home Alone.",
+   "url": "https://www.sciencenews.org/article/never-home-alone-critters-indoors-database",
+   "source": "Science News",
+   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120226_EG_common-bugs_main.jpg?w=798",
    "tags": [
     "Biology"
    ],
-   "date": "2026-12-09",
-   "ts": "2026-12-09T11:45:25+00:00"
+   "date": "2026-12-08",
+   "ts": "2026-12-08T15:30:00+00:00"
   },
   {
    "id": "timely-far-reaching-theta-waves-help-organize-cognition-stud",
@@ -916,19 +877,6 @@
    "ts": "2026-12-07T21:45:00+00:00"
   },
   {
-   "id": "see-the-first-images-from-nasa-s-roman-space-telescope",
-   "title": "See the first images from NASA’s Roman space telescope",
-   "summary": "The Nancy Grace Roman Space Telescope’s wide eye captures vast expanses in high detail at unprecedented speed, probing for dark energy, exoplanets and more.",
-   "url": "https://www.sciencenews.org/article/first-images-nasa-roman-space-telescope",
-   "source": "Science News",
-   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120726_NO_NancyRoman_main-cropped.jpg?w=800",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-07",
-   "ts": "2026-12-07T21:33:37+00:00"
-  },
-  {
    "id": "nasa-is-unveiling-its-roman-space-telescope-s-first-images-s",
    "title": "NASA is unveiling its Roman Space Telescope’s first images soon – before that, they must be taken, processed and chosen",
    "summary": "NASA will release its first images from the Roman Space Telescope, which has a wide field of view that allows it to survey a large chunk of the sky all at once.",
@@ -942,82 +890,82 @@
    "ts": "2026-12-07T13:20:52+00:00"
   },
   {
-   "id": "targeted-changes-between-an-enzyme-s-subunits-can-rewire-its",
-   "title": "Targeted changes between an enzyme's subunits can rewire its regulation",
-   "summary": "Yale chemists have discovered a way to reroute communication signals within an enzyme, altering both the efficiency and functionality of that enzyme, a finding that offers a new approach for customizing proteins with…",
-   "url": "https://phys.org/news/2026-12-enzyme-subunits-rewire.html",
+   "id": "25-years-of-italian-data-reveal-how-local-terrain-shapes-cli",
+   "title": "25 years of Italian data reveal how local terrain shapes climate extremes",
+   "summary": "When people talk about climate change, the conversation usually revolves around global averages—a fraction of a degree here, a rising sea level there. Those big-picture numbers matter, of course.",
+   "url": "https://phys.org/news/2026-12-years-italian-reveal-local-terrain.html",
    "source": "Phys.org",
-   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/targeted-changes-at-th.jpg",
+   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/twenty-five-years-of-i.jpg",
    "tags": [
-    "Physics"
+    "Earth"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T23:20:04+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T17:40:01+00:00"
   },
   {
-   "id": "firing-harpoons-into-a-moon-crater-could-build-humanity-s-bi",
-   "title": "Firing Harpoons Into a Moon Crater Could Build Humanity’s Biggest Radio Telescope",
-   "summary": "A radio telescope on the far side of the Moon has been a favorite concept here at UT for a number of years now. There are so many advantages to such a system that it seems almost criminal not to consider one, and…",
-   "url": "https://www.universetoday.com/articles/firing-harpoons-into-a-moon-crater-could-build-humanitys-biggest-radio-telescope",
-   "source": "Universe Today",
-   "image": "https://www.universetoday.com/article_images/1_lcrt_far-view-1041_1_20261210_164516.webp",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T16:45:42+00:00"
-  },
-  {
-   "id": "physicists-tied-a-laser-beam-into-a-glowing-knot-and-spiral",
-   "title": "Physicists tied a laser beam into a glowing knot and spiral in world-first experiment",
-   "summary": "Scientists have made 3D knots out of bright light. The same approach let them guide a yeast cell along a twisting 3D path.",
-   "url": "https://www.livescience.com/physics-mathematics/physicists-tied-a-laser-beam-into-a-glowing-knot-and-spiral-in-world-first-experiment",
-   "source": "Live Science",
-   "image": "https://cdn.mos.cms.futurecdn.net/yxX76UtA9ckz9f5ftoF5SL-1920-80.jpg",
-   "tags": [
-    "Physics"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T16:40:56+00:00"
-  },
-  {
-   "id": "china-s-tiangong-space-station-photobombs-jupiter-space-phot",
-   "title": "China's Tiangong space station photobombs Jupiter | Space photo of the day for Dec. 10, 2026",
-   "summary": "An image showing both Tiangong and Jupiter in the night sky \"together,\" captured by astrophotographer Kwan Tam.",
-   "url": "https://www.space.com/stargazing/astrophotography/chinas-space-station-photobombs-jupiter-space-photo-of-the-day-for-dec-10-2026",
+   "id": "europa-clipper-probe-looks-back-at-earth-on-its-way-to-jupit",
+   "title": "Europa Clipper probe looks back at Earth on its way to Jupiter system | Space photo of the day for Dec. 11, 2026",
+   "summary": "NASA's Europa Clipper mission captured these images of Earth during its gravity assist maneuver on Dec. 3, 2026.",
+   "url": "https://www.space.com/astronomy/earth/europa-clipper-probe-looks-back-at-earth-on-its-way-to-jupiter-system-space-photo-of-the-day-for-dec-11-2026",
    "source": "Space.com",
-   "image": "https://cdn.mos.cms.futurecdn.net/TBFoUfzuiKFivv85GYBpem-1920-80.jpg",
+   "image": "https://cdn.mos.cms.futurecdn.net/JJvkU2yC3x3PsMuRQRuHB8-1920-80.png",
    "tags": [
     "Space"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T15:00:00+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T15:00:00+00:00"
   },
   {
-   "id": "apod-2026-december-10-toward-the-galactic-center-roman",
-   "title": "APOD: 2026 December 10 – Toward the Galactic Center Roman",
-   "summary": "APOD Science APOD APOD: 2026 December 10 –… Today’s APOD Archive Submissions Index Search Calendar RSS Education About Discuss APOD Astronomy Picture of the Day Discover the cosmos! Each day a different image or…",
-   "url": "https://science.nasa.gov/image-article/apod-2026-december-10-toward-the-galactic-center-with-roman/",
-   "source": "NASA",
-   "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg?w=2048&#038;h=2048&#038;fit=clip",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T05:05:00+00:00"
-  },
-  {
-   "id": "mysterious-snake-collected-in-1965-turns-out-to-be-an-entire",
-   "title": "Mysterious snake collected in 1965 turns out to be an entirely new species",
-   "summary": "A mysterious snake specimen collected in 1965 has turned out to be an entirely new species of garter snake. A university student’s keen observation launched a multiyear investigation involving expeditions to Mexico…",
-   "url": "https://www.sciencedaily.com/releases/2026/12/261207182458.htm",
-   "source": "ScienceDaily",
-   "image": "https://www.sciencedaily.com/images/1920/student-holding-thamnophis-citlaltepetl-snake-specimen.webp",
+   "id": "special-dna-test-could-help-find-cause-of-epilepsy-in-many-b",
+   "title": "Special DNA test could help find cause of epilepsy in many babies with the disorder, study finds",
+   "summary": "In a new study, whole-genome testing identified a genetic cause of epilepsy in nearly half of babies with the disorder.",
+   "url": "https://www.livescience.com/health/genetics/special-dna-test-could-help-find-cause-of-epilepsy-in-many-babies-with-the-disorder-study-finds",
+   "source": "Live Science",
+   "image": "https://cdn.mos.cms.futurecdn.net/9oAjqcBTahnBbyGs67nyR3-1920-80.jpg",
    "tags": [
     "Biology"
    ],
+   "date": "2026-12-10",
+   "ts": "2026-12-10T21:00:00+00:00"
+  },
+  {
+   "id": "mars-has-a-lot-to-teach-us-about-exoplanet-habitability",
+   "title": "Mars Has A Lot To Teach Us About Exoplanet Habitability",
+   "summary": "When it comes finding habitable exoplanets, we're far more likely to come across marginally habitable worlds than we are worlds like Earth.",
+   "url": "https://www.universetoday.com/articles/mars-has-a-lot-to-teach-us-about-exoplanet-habitability",
+   "source": "Universe Today",
+   "image": "https://www.universetoday.com/article_images/1280px-AncientMars_1_20261210_192230.jpg",
+   "tags": [
+    "Space"
+   ],
+   "date": "2026-12-10",
+   "ts": "2026-12-10T19:25:03+00:00"
+  },
+  {
+   "id": "one-earthquake-can-trigger-another-thousands-of-miles-away-n",
+   "title": "One earthquake can trigger another thousands of miles away. Now we may know why",
+   "summary": "Scientists have uncovered a potential explanation for how major earthquakes can trigger seismic activity thousands of miles away.",
+   "url": "https://www.sciencedaily.com/releases/2026/12/261208005146.htm",
+   "source": "ScienceDaily",
+   "image": "https://www.sciencedaily.com/images/1920/remotely-triggered-earthquakes.webp",
+   "tags": [
+    "Earth"
+   ],
    "date": "2026-12-09",
-   "ts": "2026-12-09T11:23:12+00:00"
+   "ts": "2026-12-09T12:31:22+00:00"
+  },
+  {
+   "id": "see-the-first-images-from-nasa-s-roman-space-telescope",
+   "title": "See the first images from NASA’s Roman space telescope",
+   "summary": "The Nancy Grace Roman Space Telescope’s wide eye captures vast expanses in high detail at unprecedented speed, probing for dark energy, exoplanets and more.",
+   "url": "https://www.sciencenews.org/article/first-images-nasa-roman-space-telescope",
+   "source": "Science News",
+   "image": "https://media.sciencenews.org/wp-content/uploads/sites/2/2026/12/120726_NO_NancyRoman_main-cropped.jpg?w=800",
+   "tags": [
+    "Space"
+   ],
+   "date": "2026-12-07",
+   "ts": "2026-12-07T21:33:37+00:00"
   },
   {
    "id": "how-do-muscle-cells-regenerate-a-biologist-explains-how-maki",
@@ -1046,6 +994,71 @@
    "ts": "2026-12-07T10:00:00+00:00"
   },
   {
+   "id": "once-mistaken-for-fungi-buried-loaves-reveal-indigenous-brea",
+   "title": "Once mistaken for fungi, buried loaves reveal Indigenous breadmaking in the Amazon rainforest",
+   "summary": "Bread is a major staple of diets around the world today. The origins of this technology tend to be associated with the emergence of grains like wheat, barley and rye in the Levant and their expansion across Europe.",
+   "url": "https://phys.org/news/2026-12-mistaken-fungi-loaves-reveal-indigenous.html",
+   "source": "Phys.org",
+   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/ancient-bread-technolo.jpg",
+   "tags": [
+    "Biology"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T17:20:08+00:00"
+  },
+  {
+   "id": "spacex-launches-mysterious-us-spy-satellite-to-orbit-from-ca",
+   "title": "SpaceX launches mysterious US spy satellite to orbit from California",
+   "summary": "SpaceX sent a classified mission for the U.S. National Reconnaissance Office to orbit today (Dec. 11), continuing a string of national security launches for the company.",
+   "url": "https://www.space.com/space-exploration/launches-spacecraft/spacex-falcon-9-launch-classified-spy-satellite-nrol-53",
+   "source": "Space.com",
+   "image": "https://cdn.mos.cms.futurecdn.net/AghnDqrPdkwRXgXCFcCiy5-1920-80.jpg",
+   "tags": [
+    "Space"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T14:21:20+00:00"
+  },
+  {
+   "id": "rare-traces-of-charlemagne-s-ninth-century-invasions-of-bohe",
+   "title": "Rare traces of Charlemagne's ninth-century invasions of Bohemia discovered in Czech Republic",
+   "summary": "Archaeologists have unearthed traces of two military camps that may date to Charlemagne's early-ninth-century invasions to bring the pagan Bohemians under his Christian rule.",
+   "url": "https://www.livescience.com/archaeology/rare-traces-of-charlemagnes-ninth-century-invasions-of-bohemia-discovered-in-czech-republic",
+   "source": "Live Science",
+   "image": "https://cdn.mos.cms.futurecdn.net/p4Wd3R5wDJuqK5jXsgbf6T-1920-80.jpg",
+   "tags": [
+    "Biology"
+   ],
+   "date": "2026-12-10",
+   "ts": "2026-12-10T19:08:21+00:00"
+  },
+  {
+   "id": "asteroid-sleuths-identify-6-200-new-prospects-in-rubin-obser",
+   "title": "Asteroid Sleuths Identify 6,200 New Prospects in Rubin Observatory Data",
+   "summary": "Astronomers have added 6,200 objects to their list of potentially new asteroids and comets, thanks to an automated search program that sifted through millions of observations made by the Vera C.",
+   "url": "https://www.universetoday.com/articles/asteroid-sleuths-identify-6200-new-prospects-in-rubin-observatory-data",
+   "source": "Universe Today",
+   "image": "https://www.universetoday.com/article_images/261210-rubin_20261210_172447.jpg",
+   "tags": [
+    "Space"
+   ],
+   "date": "2026-12-10",
+   "ts": "2026-12-10T18:26:00+00:00"
+  },
+  {
+   "id": "meat-eating-dinosaurs-may-have-eaten-very-differently-than-w",
+   "title": "Meat-eating dinosaurs may have eaten very differently than we thought",
+   "summary": "Meat-eating dinosaurs may have used their razor-sharp teeth more like steak knives than daggers. Experiments revealed that pulling their curved, serrated teeth backward through flesh required about one-third less force…",
+   "url": "https://www.sciencedaily.com/releases/2026/12/261207182501.htm",
+   "source": "ScienceDaily",
+   "image": "https://www.sciencedaily.com/images/1920/velociraptor-dinosaur-teeth.webp",
+   "tags": [
+    "Biology"
+   ],
+   "date": "2026-12-09",
+   "ts": "2026-12-09T11:45:25+00:00"
+  },
+  {
    "id": "can-a-planet-x2-explain-the-oddities-of-the-outer-solar-syst",
    "title": "Can a Planet X2 explain the oddities of the outer solar system?",
    "summary": "Astronomers’ latest idea for a planet hiding in the outer solar system and messing with objects’ orbits is a relatively small world dubbed Planet X2.",
@@ -1059,69 +1072,69 @@
    "ts": "2026-12-04T14:00:00+00:00"
   },
   {
-   "id": "humpback-whales-avoid-overheating-in-hawai-i-thanks-to-colos",
-   "title": "Humpback whales avoid overheating in Hawaiʻi thanks to colossal fin radiators",
-   "summary": "As a rule of thumb, smaller warm-blooded animals (endotherms) do better nearer the equator, where they lose heat easily to keep cool, but what about enormous humpback whales, which migrate from chilly Alaskan waters to…",
-   "url": "https://phys.org/news/2026-12-humpback-whales-overheating-hawaii-colossal.html",
+   "id": "how-working-toward-climate-goals-might-affect-housing-afford",
+   "title": "How working toward climate goals might affect housing affordability",
+   "summary": "A new study suggests that while building energy codes help reduce carbon emissions, the financial burden falls disproportionately on low-income communities.",
+   "url": "https://news.mit.edu/2026/how-working-toward-climate-goals-might-affect-housing-affordability-1203",
+   "source": "MIT News",
+   "image": "https://news.mit.edu/sites/default/files/styles/news_article__cover_image__original/public/images/202612/MA-Apt-Complex_0.jpg?itok=WsJ_4s4J",
+   "tags": [
+    "Earth"
+   ],
+   "date": "2026-12-03",
+   "ts": "2026-12-03T22:10:00+00:00"
+  },
+  {
+   "id": "why-do-meteor-showers-happen-at-the-same-time-every-year",
+   "title": "Why do meteor showers happen at the same time every year?",
+   "summary": "If you lie beneath the stars on a clear night, you will eventually see a meteor—a brief flash of light as a grain of dust crashes into Earth's atmosphere.",
+   "url": "https://phys.org/news/2026-12-meteor-showers-year.html",
    "source": "Phys.org",
-   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/humpback-whales-avoid.jpg",
+   "image": "https://scx1.b-cdn.net/csz/news/800a/2026/why-do-meteor-showers.jpg",
    "tags": [
-    "Biology"
+    "Space"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T23:00:05+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T17:00:01+00:00"
   },
   {
-   "id": "the-geminid-meteor-shower-is-a-cosmic-mystery-and-its-days-m",
-   "title": "The Geminid meteor shower is a cosmic mystery — and its days may be numbered",
-   "summary": "Unlike most meteor showers, the Geminids originate from an asteroid rather than a comet. But how did they form, and how much longer will they grace our skies?",
-   "url": "https://www.space.com/stargazing/meteor-showers/the-geminid-meteor-shower-is-a-cosmic-mystery-and-its-days-may-be-numbered",
+   "id": "wow-japanese-space-junk-probe-gets-within-50-feet-of-discard",
+   "title": "Wow! Japanese space-junk probe gets within 50 feet of discarded rocket body (video)",
+   "summary": "Astroscale just released stunning new imagery of the close approach its ADRAS-J probe made to a defunct rocket body in 2024, as a salute to the recently deceased spacecraft.",
+   "url": "https://www.space.com/space-exploration/satellites/wow-japanese-space-junk-probe-gets-within-50-feet-of-discarded-rocket-body-video",
    "source": "Space.com",
-   "image": "https://cdn.mos.cms.futurecdn.net/tjUYw2PEjSi6CqzCqjz4fQ-1920-80.jpg",
+   "image": "https://cdn.mos.cms.futurecdn.net/p4dppCWcDmBURoHzo9VggL-1920-80.jpg",
    "tags": [
     "Space"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T14:00:20+00:00"
+   "date": "2026-12-11",
+   "ts": "2026-12-11T13:00:00+00:00"
   },
   {
-   "id": "enigmatic-planetary-nebulae-remain-key-to-milky-way-s-chemic",
-   "title": "Enigmatic Planetary Nebulae Remain Key To Milky Way’s Chemical Enrichment",
-   "summary": "Ubiquitous in all cosmic directions, quirky planetary nebulae are likely key to the chemical evolution of the universe.",
-   "url": "https://www.universetoday.com/articles/enigmatic-planetary-nebulae-remain-key-to-milky-ways-chemical-enrichment",
-   "source": "Universe Today",
-   "image": "https://www.universetoday.com/article_images/eso1902a_1_20261210_085554.jpg",
-   "tags": [
-    "Space"
-   ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T09:08:00+00:00"
-  },
-  {
-   "id": "fierce-spinosaurus-dinosaurs-bit-each-other-s-faces-rare-jaw",
-   "title": "Fierce Spinosaurus dinosaurs bit each other's faces, rare jawbone riddled with bite marks reveals",
-   "summary": "A fossilized jawbone riddled with healed bite marks provides the first direct evidence that Spinosaurus fought members of its own species.",
-   "url": "https://www.livescience.com/animals/dinosaurs/fierce-spinosaurus-dinosaurs-bit-each-others-faces-rare-jawbone-riddled-with-bite-marks-reveals",
+   "id": "november-s-2-c-of-global-warming-is-a-stark-preview-of-where",
+   "title": "November's 2 C of global warming is a 'stark preview of where our climate is heading'",
+   "summary": "November was a historic month for global warming as El Niño continues to inject extra heat into our already baking world.",
+   "url": "https://www.livescience.com/planet-earth/climate-change/novembers-2-c-of-global-warming-is-a-stark-preview-of-where-our-climate-is-heading",
    "source": "Live Science",
-   "image": "https://cdn.mos.cms.futurecdn.net/ZQNQh98bW3yi4YY7c9RnhL-1920-80.jpg",
+   "image": "https://cdn.mos.cms.futurecdn.net/XVjAmpRkDYm56LHWjMT7Vg-1920-80.jpg",
    "tags": [
-    "Biology"
+    "Earth"
    ],
    "date": "2026-12-10",
-   "ts": "2026-12-10T00:05:00+00:00"
+   "ts": "2026-12-10T19:07:00+00:00"
   },
   {
-   "id": "nasa-science-activation-program-supports-young-scientists-fr",
-   "title": "NASA Science Activation Program Supports Young Scientists from Kindergarten Through Life",
-   "summary": "In 2012, kindergartner Teslin Brannan, who grew up in a small rural community nestled against the boreal forest of interior Alaska, began her participation in a schoolwide 10-year environmental impact/water quality…",
-   "url": "https://science.nasa.gov/learning-resources/science-activation/nasa-science-activation-program-supports-young-scientists-from-kindergarten-through-life/",
-   "source": "NASA",
-   "image": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/learn/science-activation-stories/2026/Teslin_Teaching_K_Water_Quality-Tori_Brannan.jpg?w=1024&#038;h=1536&#038;fit=clip",
+   "id": "firing-harpoons-into-a-moon-crater-could-build-humanity-s-bi",
+   "title": "Firing Harpoons Into a Moon Crater Could Build Humanity’s Biggest Radio Telescope",
+   "summary": "A radio telescope on the far side of the Moon has been a favorite concept here at UT for a number of years now. There are so many advantages to such a system that it seems almost criminal not to consider one, and…",
+   "url": "https://www.universetoday.com/articles/firing-harpoons-into-a-moon-crater-could-build-humanitys-biggest-radio-telescope",
+   "source": "Universe Today",
+   "image": "https://www.universetoday.com/article_images/1_lcrt_far-view-1041_1_20261210_164516.webp",
    "tags": [
     "Space"
    ],
-   "date": "2026-12-09",
-   "ts": "2026-12-09T23:16:19+00:00"
+   "date": "2026-12-10",
+   "ts": "2026-12-10T16:45:42+00:00"
   },
   {
    "id": "man-starts-seeing-his-cat-s-eyes-on-human-faces-after-brain",
@@ -1135,22 +1148,23 @@
    ],
    "date": "2026-12-09",
    "ts": "2026-12-09T04:22:14+00:00"
-  },
-  {
-   "id": "how-working-toward-climate-goals-might-affect-housing-afford",
-   "title": "How working toward climate goals might affect housing affordability",
-   "summary": "A new study suggests that while building energy codes help reduce carbon emissions, the financial burden falls disproportionately on low-income communities.",
-   "url": "https://news.mit.edu/2026/how-working-toward-climate-goals-might-affect-housing-affordability-1203",
-   "source": "MIT News",
-   "image": "https://news.mit.edu/sites/default/files/styles/news_article__cover_image__original/public/images/202612/MA-Apt-Complex_0.jpg?itok=WsJ_4s4J",
-   "tags": [
-    "Earth"
-   ],
-   "date": "2026-12-03",
-   "ts": "2026-12-03T22:10:00+00:00"
   }
  ],
  "ai": [
+  {
+   "id": "ai-how-mozilla-used-gpt-6-cyber-to-find-146-firefox-bugs",
+   "title": "How Mozilla used GPT-6 Cyber to find 146 Firefox bugs",
+   "summary": "Mozilla reported finding 146 Firefox bugs in about three weeks of testing with GPT-6 Cyber. Its browser engineers assess the findings and review fixes before they reach users.",
+   "url": "https://openai.com/business/customer-stories/mozilla-firefox-security",
+   "source": "OpenAI",
+   "image": "https://images.ctfassets.net/kftzwdyauwt9/5OH75rfTFeORS6gHNTNelA/4082d4baf7c39f79525de0e9857f0970/Mozilla_SEO.png?w=1600&h=900&fit=fill",
+   "tags": [
+    "AI"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T00:00:00+00:00",
+   "rank": 0
+  },
   {
    "id": "ai-new-updates-to-synthid-detector",
    "title": "New updates to SynthID Detector",
@@ -1236,45 +1250,17 @@
    "rank": 0
   },
   {
-   "id": "ai-how-mazda-and-openai-are-rethinking-automotive-design-wi",
-   "title": "How Mazda and OpenAI are rethinking automotive design with Astra",
-   "summary": "Mazda and OpenAI explore AI agents for automotive design, using simulations to test crash components, improve aerodynamics, and inform future research.",
-   "url": "https://openai.com/index/mazda-openai-automotive-design-astra",
-   "source": "OpenAI",
-   "image": "https://images.ctfassets.net/kftzwdyauwt9/1bnaBYCERiCxW37ZXdSIFr/77e342c3a6ef97573d2b02a24a586029/mazda-openai-automotive-design-astra-social.png?w=1600&h=900&fit=fill",
-   "tags": [
-    "AI"
-   ],
-   "date": "2026-12-09",
-   "ts": "2026-12-09T16:00:00+00:00",
-   "rank": 0
-  },
-  {
-   "id": "ai-google-releases-gemini-4-live-and-live-translate-with-0",
-   "title": "Google Releases Gemini 4 Live and Live Translate With 0.39s Voice Latency",
-   "summary": "Google DeepMind released Gemini 4 Live, a real-time voice model with 0.39s time to first audio, and Gemini 4 Live Translate for 70+ languages. Both run on the Gemini Live API at unchanged prices.",
-   "url": "https://www.marktechpost.com/2026/12/09/google-gemini-4-live-and-live-translate-release/",
-   "source": "MarkTechPost",
-   "image": "https://www.marktechpost.com/wp-content/uploads/2026/12/WP-BLOG-BANNER-8922-9-scaled.png",
-   "tags": [
-    "AI"
-   ],
-   "date": "2026-12-09",
-   "ts": "2026-12-09T11:34:21+00:00",
-   "rank": 0
-  },
-  {
-   "id": "ai-accelerating-color-s-beta-development-with-open-models",
-   "title": "Accelerating Color’s beta development with open models",
+   "id": "ai-petabyte-scale-streaming-copy-from-amazon-s3-to-hugging",
+   "title": "Petabyte-scale streaming copy from Amazon S3 to Hugging Face Buckets",
    "summary": "We’re on a journey to advance and democratize artificial intelligence through open source and open science.",
-   "url": "https://huggingface.co/blog/color-speech",
+   "url": "https://huggingface.co/blog/hf-s3ream",
    "source": "Hugging Face",
-   "image": "https://huggingface.co/blog/assets/color-speech/thumbnail.png",
+   "image": "https://huggingface.co/blog/assets/hf-s3ream/thumbnail.png",
    "tags": [
     "AI"
    ],
-   "date": "2026-12-10",
-   "ts": "2026-12-10T00:00:00+00:00",
+   "date": "2026-12-11",
+   "ts": "2026-12-11T00:00:00+00:00",
    "rank": 1
   },
   {
@@ -1320,6 +1306,34 @@
    "rank": 1
   },
   {
+   "id": "ai-zyphra-releases-zaya1-5-8b-diffusion-a-self-speculative",
+   "title": "Zyphra Releases ZAYA1.5-8B-Diffusion: A Self-Speculative MoE Diffusion LLM With 1.3B Active Parameters and Up to 2.1x Faster Decoding",
+   "summary": "Zyphra released ZAYA1.5-8B-Diffusion, an Apache 2.0 MoE diffusion language model with 8.8B total and 1.3B active parameters. It drafts and verifies tokens in 1 forward pass, decoding up to 2.1x faster.",
+   "url": "https://www.marktechpost.com/2026/12/11/zyphra-zaya1-5-8b-diffusion-release/",
+   "source": "MarkTechPost",
+   "image": "https://www.marktechpost.com/wp-content/uploads/2026/12/WP-BLOG-BANNER-1901-1-1-scaled.png",
+   "tags": [
+    "AI"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T12:02:45+00:00",
+   "rank": 2
+  },
+  {
+   "id": "ai-sakana-ai-autosim-turns-physical-data-into-executable-si",
+   "title": "Sakana AI AutoSim Turns Physical Data Into Executable Simulation Code",
+   "summary": "Sakana AI released AutoSim, an open-source framework where coding agents write readable physics simulators from data. It posted the lowest final-step error on 9 of 20 datasets, ahead of ShinkaEvolve and DISCO.",
+   "url": "https://www.marktechpost.com/2026/12/10/sakana-ai-autosim-agents-write-simulators-from-data/",
+   "source": "MarkTechPost",
+   "image": "https://www.marktechpost.com/wp-content/uploads/2026/12/WP-BLOG-BANNER-1901-1-scaled.png",
+   "tags": [
+    "AI"
+   ],
+   "date": "2026-12-11",
+   "ts": "2026-12-11T03:32:19+00:00",
+   "rank": 2
+  },
+  {
    "id": "ai-cohere-releases-transcribe-2-0-and-a-450m-nano-speech-re",
    "title": "Cohere Releases Transcribe 2.0 and a 450M Nano Speech Recognition Model",
    "summary": "Cohere Transcribe 2.0 is a 2B open-weight speech recognition model with word timestamps, 14 languages and an Apache 2.0 license. A 450M Nano variant targets consumer devices and runs 8,120x real time on 1 H100.",
@@ -1331,6 +1345,20 @@
    ],
    "date": "2026-12-09",
    "ts": "2026-12-09T23:43:06+00:00",
+   "rank": 2
+  },
+  {
+   "id": "ai-how-mazda-and-openai-are-rethinking-automotive-design-wi",
+   "title": "How Mazda and OpenAI are rethinking automotive design with Astra",
+   "summary": "Mazda and OpenAI explore AI agents for automotive design, using simulations to test crash components, improve aerodynamics, and inform future research.",
+   "url": "https://openai.com/index/mazda-openai-automotive-design-astra",
+   "source": "OpenAI",
+   "image": "https://images.ctfassets.net/kftzwdyauwt9/1bnaBYCERiCxW37ZXdSIFr/77e342c3a6ef97573d2b02a24a586029/mazda-openai-automotive-design-astra-social.png?w=1600&h=900&fit=fill",
+   "tags": [
+    "AI"
+   ],
+   "date": "2026-12-09",
+   "ts": "2026-12-09T16:00:00+00:00",
    "rank": 2
   },
   {
@@ -1503,59 +1531,17 @@
    "rank": 2
   },
   {
-   "id": "ai-amazon-releases-chronos-3-a-1-5b-time-series-model-steer",
-   "title": "Amazon Releases Chronos-3, a 1.5B Time Series Model Steered by Text",
-   "summary": "Amazon released Chronos-3, an Apache 2.0 time series foundation model family from 25M to 1.5B parameters. It forecasts zero-shot with 32K context and can be steered with plain-text notes about holidays or launches.",
-   "url": "https://www.marktechpost.com/2026/12/05/amazon-chronos-3-time-series-foundation-model/",
-   "source": "MarkTechPost",
-   "image": "https://www.marktechpost.com/wp-content/uploads/2026/12/WP-BLOG-BANNER-8922-8-scaled.png",
-   "tags": [
-    "AI"
-   ],
-   "date": "2026-12-06",
-   "ts": "2026-12-06T04:15:25+00:00",
-   "rank": 2
-  },
-  {
-   "id": "ai-joint-statement-from-openai-and-anthropic-on-recent-adva",
-   "title": "Joint statement from OpenAI and Anthropic on recent advances in cryptography",
-   "summary": "OpenAI and Anthropic report weaknesses in some cryptography used online and support faster adoption of NIST’s post-quantum standards, which are unaffected.",
-   "url": "https://openai.com/index/joint-statement-recent-advances-cryptography",
-   "source": "OpenAI",
-   "image": "https://images.ctfassets.net/kftzwdyauwt9/2MJtI9kaVZZBILsFWfrO3Y/820e9939bd9ffdd70ee79e74cca8b6de/joint-statement-openai-anthropic-cryptography-social.png?w=1600&h=900&fit=fill",
-   "tags": [
-    "AI"
-   ],
-   "date": "2026-12-05",
-   "ts": "2026-12-05T09:00:00+00:00",
-   "rank": 2
-  },
-  {
    "id": "ai-joint-statement-from-anthropic-and-openai-on-recent-adva",
    "title": "Joint statement from Anthropic and OpenAI on recent advances in cryptography",
    "summary": "Anthropic is an AI safety and research company that's working to build reliable, interpretable, and steerable AI systems.",
    "url": "https://www.anthropic.com/news/joint-statement-cryptography",
    "source": "Anthropic",
-   "image": "https://assets.claude.com/52556007ea87e96dcefad45982e60bb9b8af69e3.jpg",
+   "image": "https://assets.claude.com/52556007ea87e96dcefad45982e60bb9b8af69e3.jpg?rect=0%2C0%2C1200%2C630&w=1200&h=630&fit=crop",
    "tags": [
     "AI"
    ],
    "date": "2026-12-05",
    "ts": "2026-12-05T00:00:00+00:00",
-   "rank": 2
-  },
-  {
-   "id": "ai-ash-a-leading-physical-ai-model-built-for-the-edge",
-   "title": "Ash: a leading Physical AI model built for the edge",
-   "summary": "A Blog post by Multiverse Computing on Hugging Face",
-   "url": "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
-   "source": "Hugging Face",
-   "image": "https://cdn-uploads.huggingface.co/production/uploads/68aea9113e6515ab6246bc1a/qlHcLMa3T031GlcmUkMbY.png",
-   "tags": [
-    "AI"
-   ],
-   "date": "2026-12-04",
-   "ts": "2026-12-04T15:30:06+00:00",
    "rank": 2
   },
   {
@@ -1654,6 +1640,20 @@
    ],
    "date": "2026-11-30",
    "ts": "2026-11-30T20:13:36+00:00",
+   "rank": 2
+  },
+  {
+   "id": "ai-forgotten-or-just-hidden-stress-testing-how-ai-models-un",
+   "title": "Forgotten, or just hidden? Stress testing how AI models unlearn",
+   "summary": "When AI “forgets,” is the information really gone? Standard tests can suggest an AI model has successfully forgotten specific information.",
+   "url": "https://www.microsoft.com/en-us/research/blog/forgotten-or-just-hidden-stress-testing-how-ai-models-unlearn/",
+   "source": "Microsoft Research",
+   "image": "https://www.microsoft.com/en-us/research/wp-content/uploads/2026/11/ForgottenHidden-BlogHeroFeature-1400x788-1-1024x576.png",
+   "tags": [
+    "AI"
+   ],
+   "date": "2026-11-30",
+   "ts": "2026-11-30T17:00:54+00:00",
    "rank": 2
   }
  ]
