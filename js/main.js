@@ -387,7 +387,36 @@ async function loadShorts() {
 
 /* ---------- Live "next site refresh" countdown (America/Los_Angeles) ---------- */
 const REFRESH_TZ = 'America/Los_Angeles';
-const REFRESH_SLOTS = [[1, 7], [4, 7], [7, 7], [10, 7], [13, 7], [16, 7], [19, 7], [22, 7]]; // every 3 hours at :07 PT
+// Refresh times come from scripts/schedule.json (the same file that runs the jobs), so the timer can't drift.
+let REFRESH_SLOTS = [[5, 15], [18, 0]]; // fallback: 5:15 AM and 6:00 PM PT
+
+// Cron lines like "15 5 * * *" or "7 every-3-hours" (step form) -> [[h, m], ...] sorted.
+function slotsFromCron(crons) {
+  const out = [];
+  for (const c of [].concat(crons || [])) {
+    const [mi, hr] = String(c).trim().split(/\s+/);
+    if (!/^\d+$/.test(mi || '')) continue;
+    let hours = [];
+    if (/^\*\/\d+$/.test(hr)) { const n = +hr.slice(2); for (let h = 0; h < 24; h += n) hours.push(h); }
+    else hours = String(hr).split(',').filter(h => /^\d+$/.test(h)).map(Number);
+    hours.forEach(h => out.push([h, +mi]));
+  }
+  return out.sort((a, b) => a[0] * 60 + a[1] - (b[0] * 60 + b[1]));
+}
+
+async function loadRefreshSlots() {
+  try {
+    const r = await fetch('scripts/schedule.json', { cache: 'no-cache' });
+    const job = ((await r.json()).jobs || []).find(j => j.id === 'site');
+    const slots = slotsFromCron(job && job.cron);
+    if (slots.length) REFRESH_SLOTS = slots;
+  } catch (e) { /* keep the fallback */ }
+}
+
+function refreshLabel() {
+  const n = REFRESH_SLOTS.length;
+  return n === 1 ? 'Updated once a day' : n === 2 ? 'Updated twice a day' : `Updated ${n} times a day`;
+}
 
 function tzParts(date, timeZone) {
   const fmt = new Intl.DateTimeFormat('en-US', {
@@ -445,10 +474,11 @@ function initRefreshCountdown() {
   if (!el) return;
   const tick = () => {
     const left = nextRefreshUtc() - Date.now();
-    el.textContent = `Updated every 3 hours — next update in ${formatHMS(left)}`;
+    el.textContent = `${refreshLabel()} · next update in ${formatHMS(left)}`;
   };
   tick();
   setInterval(tick, 1000);
+  loadRefreshSlots().then(tick);
 }
 
 /* ---------- Hourly NASA / ESA / Rubin background pool ---------- */

@@ -8,7 +8,7 @@
    "name": "Site refresh",
    "status": "live",
    "enabled": true,
-   "when": "twice a day: 5:15 AM (end of the night window, makes the top stories audio too) and 6:00 PM (light: no voice, no renders)",
+   "when": "twice a day: 5:15 AM and 6:00 PM, full updates including the top stories audio",
    "cron": [
     "15 5 * * *",
     "0 18 * * *"
@@ -19,7 +19,7 @@
     "qwen"
    ],
    "typical_minutes": 25,
-   "note": "Twice a day so the PC stays free for games by day (Tommy, Dec 15). The 6 PM run updates news, summaries and top stories with scripts and short Qwen calls; the top stories audio waits for the 5:15 AM run, and the play button hides while the audio is older than the article."
+   "note": "Twice a day so the PC stays free for games by day (Tommy, Dec 15). Both runs are full; GPU steps take turns with the night jobs through the lock. A daytime 'Run now' leaves the audio for the next scheduled run."
   },
   {
    "id": "shorts",

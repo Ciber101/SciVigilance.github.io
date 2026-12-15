@@ -112,7 +112,7 @@ def do_write(force_explain=False):
 
 
 AUDIO_PENDING = os.path.join(ROOT, 'work', 'top_stories_audio_pending')
-NIGHT = os.environ.get('SV_NIGHT', '23:30-06:00')  # Tommy's sleep window: heavy GPU work only then (Dec 15)
+NIGHT = os.environ.get('SV_AUDIO_HOURS', '17:30-06:00')  # GPU voice allowed: the 6 PM and 5:15 AM runs (Tommy, Dec 15), not daytime runs
 
 
 def night(now=None):
@@ -123,8 +123,8 @@ def night(now=None):
 
 
 def do_audio(top_changed):
-    """Top stories read aloud. The Chatterbox voice is heavy GPU work, so by day it only notes that new audio is
-    needed; the next run inside the night window makes it. Until then js/main.js hides the button for stale audio."""
+    """Top stories read aloud. The Chatterbox voice is heavy GPU work, so outside 5:30 PM to 6 AM (a daytime "Run now") it
+    only notes that new audio is needed; the next scheduled run makes it. Until then js/main.js hides the button for stale audio."""
     ts = os.path.join(SCRIPTS, 'top_stories_audio.py')
     d = json.load(open(os.path.join(ROOT, 'data', 'top_stories.json'), encoding='utf-8'))
     if top_changed or not d.get('audio'):
@@ -132,7 +132,7 @@ def do_audio(top_changed):
     if not os.path.exists(AUDIO_PENDING):
         return 'unchanged'
     if not night() and '--audio-now' not in sys.argv:
-        log(f'  top stories audio waits for the night window ({NIGHT}) so the GPU stays free by day')
+        log(f'  top stories audio waits for the next run inside {NIGHT} so the GPU stays free by day')
         return 'deferred'
     vpy = os.path.join(VOICE_DIR, 'venv', 'Scripts', 'python.exe')
     if not os.path.exists(vpy): vpy = os.path.join(VOICE_DIR, 'venv', 'bin', 'python')
@@ -148,7 +148,7 @@ def do_audio(top_changed):
             r = run(PY + [ts, 'finish', wav])
             if r and r.returncode == 0:
                 os.remove(AUDIO_PENDING); return 'chatterbox'
-    log('  no voice made (voice venv, ffmpeg or the GPU lock); old audio stays hidden until a later night run')
+    log('  no voice made (voice venv, ffmpeg or the GPU lock); old audio stays hidden until a later run')
     return 'FAILED' if night() else 'deferred'
 
 

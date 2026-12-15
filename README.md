@@ -30,7 +30,7 @@ python scripts/run_refresh.py            # pull, fetch, write, audio, publish
 python scripts/run_refresh.py --no-push  # dry run: everything but the push
 ```
 
-It runs from the n8n SciVigil Control workflow at 5:15 AM and 6:00 PM PT (`scripts/schedule.json`). Heavy GPU work, like the top stories voice, only runs in the night window (11:30 PM to 6 AM); `--audio-now` forces it.
+It runs from the n8n SciVigil Control workflow at 5:15 AM and 6:00 PM PT (`scripts/schedule.json`). The top stories voice runs only between 5:30 PM and 6 AM, so a daytime run leaves it for the next scheduled one; `--audio-now` forces it.
 One-time setup: `powershell -ExecutionPolicy Bypass -File scripts\windows\install_task.ps1 -RunNow`.
 Needs Python 3, git (signed in to push), and Ollama with a Qwen model for the few writing gaps. Logs go to `logs/` (not committed).
 
