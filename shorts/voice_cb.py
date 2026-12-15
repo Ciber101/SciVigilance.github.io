@@ -162,6 +162,10 @@ def transcribe(a):
                             condition_on_previous_text=False)
     return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
 
+NUMW = set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+            "eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion "
+            "trillion point percent half quarter first second third".split())
+SMALLW = set("in on no not now than then off out up down over under".split())
 _SAY_ALL = tts_normalize.load_dict()["say"] if tts_normalize else SAY
 RESPELL = {}
 for _k, _v in _SAY_ALL.items():
@@ -194,7 +198,8 @@ def score(spoken, ws):
     errs = [f"{' '.join(ref[i1:i2]) or '-'} -> {' '.join(hyp_n[j1:j2]) or '-'}" for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != "equal"]
     # critical = an error touching a long word or a listed hard word
     hard = set(w.lower() for w in PRON.get("whisper_hints", []))
-    crit = [e for e in errs if any(len(x) >= 6 or x in hard for x in e.split(" -> ")[0].split())]
+    # a wrong number or a swapped small word that changes the meaning ("in" heard as "and") counts too
+    crit = [e for e in errs if any(len(x) >= 6 or x in hard or x in NUMW or x in SMALLW for x in e.split(" -> ")[0].split())]
     return sm.ratio(), errs, crit, hw, sm
 
 out, chunks_all, t, report = [], [], 0.0, []

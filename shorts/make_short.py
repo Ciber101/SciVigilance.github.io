@@ -311,11 +311,20 @@ def clip(s, n):
     return cut if len(cut) >= n // 3 else s[:n].rstrip()
 
 
+def no_ids(s):
+    """Drop photo and file ID numbers from a title or credit: 'Around Marshall (0600977)' -> 'Around Marshall'."""
+    s = re.sub(r'\s*[\(\[](?![12]\d{3}[\)\]])[^\)\]]*\d{4,}[^\)\]]*[\)\]]', '', s or '')
+    s = re.sub(r'\s*[\(\[](?=[^\s\)\]]*\d{3})(?=[^\s\)\]]*[A-Za-z])[^\s\)\]]+[\)\]]', '', s)  # code-like [S120-E-007]
+    s = re.sub(r'\b(?![12]\d{3}\b)(?=[\w-]*\d{4,})[\w-]{4,}\b', '', s)  # jsc2023e012345, KSC-20231201-PH, 0600977 (years stay)
+    s = re.sub(r'\.(jpe?g|png|tiff?|gif|webp)\b', '', s, flags=re.I)
+    return re.sub(r'\s{2,}', ' ', re.sub(r'\s+([,;:|])', r'\1', s)).strip(' ,;:-_|')
+
+
 def short_credit(m):
-    who = clip(m.get('credit'), 34)
+    who = clip(no_ids(m.get('credit')), 34)
     lic = m.get('license', '')
     lic = '' if lic == 'source' else (', PD' if lic.lower().startswith(('pd', 'public')) else f', {lic}')
-    return f"{clip(m['title'], 40)} | {who}{lic}".strip(' |')
+    return f"{clip(no_ids(m['title']), 40)} | {who}{lic}".strip(' |')
 
 
 STOP = set('the and for with from that this was were are has have its into over after about than their they them will would also more most said says new first'.split())

@@ -12,10 +12,10 @@ Output: final.mp4 (1080x1920, 30 fps). --frames writes preview PNGs instead.
 Layout (YouTube Shorts / TikTok safe zones: top bar < 150 px, right rail x > 900 for y 1000-1700,
 title and channel overlay y > 1560):
   brand bar   y 150    SCIVIGIL wordmark + topic pill
-  headline    y 230+   kicker, headline (1 or 2 lines, auto fit), subline, all measured so nothing touches
-  media card  y 470-1440, 1040 wide, every picture and landscape clip sits here, so headline text never covers a face
-  captions    small, right-aligned at x 975, y ~1500, 1 to 3 words, active word orange
-  credit      y 1592   small, centered, cut at word boundaries
+  headline    y 230-520 kicker, headline (1 or 2 lines, auto fit), subline, sized to end above the card
+  media card  y 540-1630, 1040 wide, every picture and landscape clip sits here, so headline text never covers a face
+  captions    small, right-aligned at x 940, y ~1690, 1 to 3 words, active word orange
+  credit      y 1790   small, centered, cut at word boundaries
   end card    last 2.2 s: wordmark, tagline, source
 Shots: img (Ken Burns cover), pan, fit / vfit (media card on blurred fill), vid (cover crop), quote (text card).
 """
@@ -28,10 +28,11 @@ W, H, FPS = 1080, 1920, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORANGE, WHITE, INK, NAVY = (255, 106, 0), (255, 248, 240), (12, 12, 16), (10, 16, 36)
 SAFE_L, SAFE_R = 70, 1010
-CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1500, 1592, 150, 232
-CAP_R, CAP_SIZE, CAP_MAXW = 940, 44, 600  # small captions low at the bottom right, above the credit line (Tommy, Dec 15)
+CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1690, 1790, 150, 232
+HEAD_BOTTOM = 520  # kicker, headline and subline always end above the media card
+CAP_R, CAP_SIZE, CAP_MAXW = 940, 44, 600  # small captions at the bottom right, above the credit line at the bottom edge (Tommy, Dec 15)
 END_CARD = 2.2
-MEDIA_Y, MEDIA_H, MEDIA_W = 955, 970, 1040  # media card fills the middle, y 470-1440, under the headline, above captions (Tommy, Dec 15)
+MEDIA_Y, MEDIA_H, MEDIA_W = 1085, 1090, 1040  # media card fills the middle, y 540-1630, under the headline, above captions (Tommy, Dec 15)
 TOPIC_NAMES = {'space': 'SPACE', 'science': 'SCIENCE', 'ai': 'AI', 'robots': 'ROBOTICS', 'robotics': 'ROBOTICS'}
 
 # ------------------------------------------------------------------ fonts
@@ -307,8 +308,8 @@ def gradients():
     global _GRAD
     if _GRAD is None:
         y = np.arange(H, dtype=np.float32)[:, None]
-        top = np.clip(1 - y / 720, 0, 1) ** 1.6 * 0.82
-        bot = np.clip((y - 1050) / 600, 0, 1) ** 1.3 * 0.78
+        top = np.clip(1 - y / 620, 0, 1) ** 1.6 * 0.82  # ends near the card top, so pictures keep their brightness
+        bot = np.clip((y - 1520) / 360, 0, 1) ** 1.3 * 0.85  # only behind the captions and credit
         _GRAD = (1 - np.maximum(top, bot))[..., None]
     return _GRAD
 
@@ -322,6 +323,33 @@ def brand(d, job):
     d.text((x + 14, BRAND_Y + 1), spaced(job.topic), font=tf, fill=(*WHITE, 255), anchor='lm')
 
 
+_HF = {}
+
+
+def head_fit(d, big, sub, room):
+    """Largest headline and subline that fit the room above the media card (headline first, then the subline)."""
+    if (big, sub, room) in _HF: return _HF[(big, sub, room)]
+    mw = SAFE_R - SAFE_L; best = None
+    for sz in range(112, 51, -4):
+        for nl in (1, 2):
+            f = font('black', sz); ls = wrap(d, big, f, mw, nl)
+            if not ls or any(d.textlength(l, font=f) > mw for l in ls): continue
+            h = sz * len(ls)
+            if not sub:
+                if h <= room: best = (f, ls, sz, None, [], 0)
+            else:
+                for ss in range(40, 27, -4):
+                    sf = font('semi', ss); sl = wrap(d, sub, sf, mw, 1)
+                    if sl and d.textlength(sl[0], font=sf) <= mw and h + 14 + ss * 1.25 <= room:
+                        best = (f, ls, sz, sf, sl, ss); break
+            if best: break
+        if best: break
+    if not best:  # very long text: smallest headline, subline dropped rather than overlapping the picture
+        f = font('black', 52); best = (f, wrap(d, big, f, mw, 2) or [big], 52, None, [], 0)
+    _HF[(big, sub, room)] = best
+    return best
+
+
 def headline(d, ov, t0, t, t1, kick, big, sub):
     age = t - t0; fade = min(1, age / 0.25 if t0 > 0 else 1, (t1 - t) / 0.2)
     if fade <= 0: return
@@ -332,13 +360,12 @@ def headline(d, ov, t0, t, t1, kick, big, sub):
         kf = font('bold', 30)
         d.text((SAFE_L, y), spaced(caps(kick)), font=kf, fill=a(ORANGE), anchor='lt')
         y += 30 + 18
-    f, lines, sz = fit_text(d, caps(big), 'black', 112, 64, SAFE_R - SAFE_L, 2)
+    f, lines, sz, sf, sl, ss = head_fit(d, caps(big), sub, HEAD_BOTTOM - y)
     for ln in lines:
         d.text((SAFE_L, y + int(sz * 0.86)), ln, font=f, fill=a(WHITE), anchor='ls')
         y += int(sz * 1.0)
-    if sub:
+    if sl:
         y += 14
-        sf, sl, ss = fit_text(d, sub, 'semi', 40, 30, SAFE_R - SAFE_L, 2)
         for ln in sl:
             d.text((SAFE_L, y), ln, font=sf, fill=a((235, 235, 240), 230), anchor='lt'); y += int(ss * 1.25)
     # accent bar
