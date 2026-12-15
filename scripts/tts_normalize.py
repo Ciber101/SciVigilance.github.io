@@ -238,6 +238,8 @@ def normalize(text, flags=None):
     t = re.sub(r'\b(\d{1,2}):(\d{1,2})\b', lambda m: f'{card(m[1])} to {card(m[2])}', t)  # ratios
     # ranges: 10-20 -> 10 to 20 (before units, so '10-20 km' reads whole)
     t = re.sub(r'(?<![\w.])(\d[\d,.]*)\s?-\s?(\d[\d,.]*)(?![\w.]*\d-)', lambda m: f'{m[1]} to {m[2]}', t)
+    # dotted initials in any case (a.i. solutions, U.S.A, N.A.S.A.): letters read one by one
+    t = re.sub(r'(?<![\w.])([A-Za-z](?:\.[A-Za-z])+)\.?(?!\w)', lambda m: ' '.join(m[1].upper().split('.')) + ' ', t)
     # 6. scientific notation
     t = re.sub(r'(\d+(?:\.\d+)?)\s?[x×*]\s?10\^?(-?\d+)', lambda m: f'{num(m[1])} times ten to the {ord_pow(m[2])}', t)
     t = re.sub(r'\b(\d+(?:\.\d+)?)[eE](-?\d+)\b', lambda m: f'{num(m[1])} times ten to the {ord_pow(m[2])}', t)
@@ -394,7 +396,7 @@ def normalize_script(path):
 
 TESTS = [
     ('NASA launched Artemis II on Dec. 15, 2026 at 5:30 a.m.',
-     'Nasa launched Artemis two on December fifteenth, twenty twenty-six at five thirty A M.'),
+     'Nass-uh launched Artemis two on December fifteenth, twenty twenty-six at five thirty A M.'),
     ('The $1.2B deal covers 3.5% of the 1,200 robots.',
      'The one point two billion dollars deal covers three point five percent of the one thousand two hundred robots.'),
     ('Nvidia H100 GPUs run at 1.98 GHz and 700 W.',

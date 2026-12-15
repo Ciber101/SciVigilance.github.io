@@ -13,7 +13,7 @@ Layout (YouTube Shorts / TikTok safe zones: top bar < 150 px, right rail x > 900
 title and channel overlay y > 1560):
   brand bar   y 150    SCIVIGIL wordmark + topic pill
   headline    y 230+   kicker, headline (1 or 2 lines, auto fit), subline, all measured so nothing touches
-  media card  y 650-1350, every picture and landscape clip sits here, so headline text never covers a face
+  media card  y 470-1440, 1040 wide, every picture and landscape clip sits here, so headline text never covers a face
   captions    small, right-aligned at x 975, y ~1500, 1 to 3 words, active word orange
   credit      y 1592   small, centered, cut at word boundaries
   end card    last 2.2 s: wordmark, tagline, source
@@ -31,7 +31,7 @@ SAFE_L, SAFE_R = 70, 1010
 CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1500, 1592, 150, 232
 CAP_R, CAP_SIZE, CAP_MAXW = 940, 44, 600  # small captions low at the bottom right, above the credit line (Tommy, Dec 15)
 END_CARD = 2.2
-MEDIA_Y, MEDIA_H = 1000, 700  # media card band 650-1350, under the headline, above captions
+MEDIA_Y, MEDIA_H, MEDIA_W = 955, 970, 1040  # media card fills the middle, y 470-1440, under the headline, above captions (Tommy, Dec 15)
 TOPIC_NAMES = {'space': 'SPACE', 'science': 'SCIENCE', 'ai': 'AI', 'robots': 'ROBOTICS', 'robotics': 'ROBOTICS'}
 
 # ------------------------------------------------------------------ fonts
@@ -207,9 +207,12 @@ def frame_of(job, i, t, preview=False):
         if kind == 'fit': z = s[3] + (s[4] - s[3]) * p; cx = 0.5
         else: z = s[5] + (s[6] - s[5]) * p; cx = s[3][0] + (s[4][0] - s[3][0]) * p
         bg = blur_fill(im, k).copy()
-        cw = iw / z; fw = 980; fh = min(MEDIA_H, int(fw * ih / cw)); ch = cw * fh / fw
-        x0 = min(max(cx * iw - cw / 2, 0), iw - cw); y0 = max(0, (ih - ch) * 0.35)
-        fg = np.asarray(im.resize((fw, fh), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))).astype(np.float32)
+        # crop the picture to fill the whole card (no empty bands); tall pictures keep their upper part (faces)
+        A = MEDIA_W / MEDIA_H
+        if iw / ih > A: ch = ih / z; cw = ch * A
+        else: cw = iw / z; ch = cw / A
+        x0 = min(max(cx * iw - cw / 2, 0), iw - cw); y0 = min(max(0, (ih - ch) * (0.35 if ih > iw else 0.5)), ih - ch)
+        fg = np.asarray(im.resize((MEDIA_W, MEDIA_H), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))).astype(np.float32)
         return card(bg, fg, MEDIA_Y)
     if kind in ('vid', 'vfit'):
         f = job.p(s[2]) if not os.path.isabs(s[2]) else s[2]
@@ -221,8 +224,8 @@ def frame_of(job, i, t, preview=False):
                 ch = int(vh / z); cw = int(ch * 9 / 16) // 2 * 2; x = int(min(max(vw * cxn - cw / 2, 0), vw - cw))
                 vf = f'fps={FPS},crop={cw}:{ch}:{x}:{(vh - ch) // 2},scale={W}:{H}:flags=lanczos'; ow, oh = W, H
             else:
-                fw = 980; fh = min(MEDIA_H, int(fw * vh / vw)) // 2 * 2
-                vf = f'fps={FPS},scale={fw}:{fh}:flags=lanczos'; ow, oh = fw, fh
+                vf = (f'fps={FPS},scale={MEDIA_W}:{MEDIA_H}:force_original_aspect_ratio=increase:flags=lanczos,'
+                      f'crop={MEDIA_W}:{MEDIA_H}'); ow, oh = MEDIA_W, MEDIA_H
             ss = float(s[3]) + (t if preview else 0)
             VID[key] = Clip(f, ss, n, vf, ow, oh)
             if preview: fr = VID[key].get(0)

@@ -280,7 +280,17 @@ def media(job, slot, story, meta):
 
 
 # ------------------------------------------------------------------ voice
+OUTRO = 'Like the video if you want.'  # last spoken line of every short (Tommy, Dec 15)
+
+
+def add_outro(job):
+    p = os.path.join(job, 'script.json'); sc = jload(p)
+    if sc and sc.get('lines') and sc['lines'][-1].strip() != OUTRO:
+        sc['lines'].append(OUTRO); jsave(p, sc)
+
+
 def voice(job):
+    add_outro(job)
     vpy = next((p for p in (os.path.join(VOICE_DIR, 'venv', 'Scripts', 'python.exe'), os.path.join(VOICE_DIR, 'venv', 'bin', 'python')) if os.path.exists(p)), None)
     if not vpy: raise Fail(f'voice venv not found in {VOICE_DIR}')
     r = subprocess.run([vpy, os.path.join(HERE, 'voice_cb.py'), job], cwd=VOICE_DIR, capture_output=True, text=True,
@@ -334,8 +344,10 @@ def shots(job, slot, meta, creds):
     imgs = [m for m in creds if not m.get('video')]; vids = [m for m in creds if m.get('video')]; used = set()
     # each line starts when its first word is spoken, so the headline, picture and caption change together
     starts = [0.0] + [round(max(0.0, (ln['words'][0][1] if ln.get('words') else ln['start']) - 0.08), 2) for ln in lines[1:]]
-    for i, ln in enumerate(lines):
-        t0 = starts[i]; t1 = starts[i + 1] if i + 1 < len(lines) else dur
+    # the spoken outro keeps the last picture and headline on screen; only its caption is new
+    n = len(lines) - (1 if len(lines) > 1 and lines[-1].get('text', '').strip() == OUTRO else 0)
+    for i, ln in enumerate(lines[:n]):
+        t0 = starts[i]; t1 = starts[i + 1] if i + 1 < n else dur
         b = beats[i] if i < len(beats) else {}
         text = ' '.join([ln.get('text', ''), b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
         need = t1 - t0 + 0.6

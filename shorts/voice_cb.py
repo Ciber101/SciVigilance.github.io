@@ -162,10 +162,21 @@ def transcribe(a):
                             condition_on_previous_text=False)
     return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
 
+_SAY_ALL = tts_normalize.load_dict()["say"] if tts_normalize else SAY
+RESPELL = {}
+for _k, _v in _SAY_ALL.items():
+    _kt, _vt = norm(_k), norm(_v)
+    if len(_kt) == 1 and _vt and _vt != _kt: RESPELL[_kt[0]] = _vt
+
 def score(spoken, ws):
     ref = norm(spoken); hw = []
     for (w, s, e) in ws:
-        for t in norm(w, ref): hw.append((t, s, e))
+        for t in norm(w, ref):
+            # Whisper writes a respelled name the usual way ("NASA" for "Nass-uh"): compare it as the respelling
+            if t in RESPELL and t not in ref:
+                r = RESPELL[t]; d = (e - s) / len(r)
+                for k, x in enumerate(r): hw.append((x, s + k * d, s + (k + 1) * d))
+            else: hw.append((t, s, e))
     hyp = [h[0] for h in hw]
     # accept alternate spellings (magnetodisc etc.)
     alt = {a: k for k, v in ACCEPT.items() for a in v}
