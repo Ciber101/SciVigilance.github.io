@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""SciVigil Shorts template v2: one fixed look, only the content changes.
+
+Run from a job folder (or pass it):  python render.py [JOB_DIR] [--frames 0.5,3,18] [--cpu]
+Job folder holds:
+  shots.json   {dur, topic, source, shots, ovs, labels, quotes?}   (written by script, never by hand)
+  timing.json  word timings from voice_cb.py (captions come from it)
+  mix.wav      voice + music bed
+  img/<key>.jpg, vid/*.mp4
+Output: final.mp4 (1080x1920, 30 fps). --frames writes preview PNGs instead.
+
+Layout (YouTube Shorts / TikTok safe zones: top bar < 150 px, right rail x > 900 for y 1000-1700,
+title and channel overlay y > 1560):
+  brand bar   y 150    SCIVIGIL wordmark + topic pill
+  headline    y 230+   kicker, headline (1 or 2 lines, auto fit), subline, all measured so nothing touches
+  captions    y 1180-1420, centered, 1 to 3 words, active word orange, pop-in
+  credit      y 1480   small, centered, inside the safe zone
+  end card    last 2.2 s: wordmark, tagline, source
+Shots: img (Ken Burns cover), pan, fit / vfit (media card on blurred fill), vid (cover crop), quote (text card).
+"""
+import json, os, re, subprocess, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+W, H, FPS = 1080, 1920, 30
+HERE = os.path.dirname(os.path.abspath(__file__))
+ORANGE, WHITE, INK, NAVY = (255, 106, 0), (255, 248, 240), (12, 12, 16), (10, 16, 36)
+SAFE_L, SAFE_R = 70, 1010
+CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1300, 1488, 150, 232
+END_CARD = 2.2
+MEDIA_Y, MEDIA_H = 930, 560  # media card band 650-1210, under the headline, above captions
+TOPIC_NAMES = {'space': 'SPACE', 'science': 'SCIENCE', 'ai': 'AI', 'robots': 'ROBOTICS', 'robotics': 'ROBOTICS'}
+
+# ------------------------------------------------------------------ fonts
+_F = {}
+
+
+def font(weight, size):
+    """weight: black | xbold | bold | semi | medium. Bundled Inter Display (OFL) first."""
+    k = (weight, size)
+    if k in _F: return _F[k]
+    names = {'black': 'InterDisplay-Black', 'xbold': 'InterDisplay-ExtraBold', 'bold': 'InterDisplay-Bold',
+             'semi': 'InterDisplay-SemiBold', 'medium': 'Inter-Medium'}[weight]
+    for p in (os.path.join(HERE, 'fonts', names + '.otf'), os.path.join('fonts', names + '.otf'),
+              f'/usr/share/fonts/opentype/inter/{names}.otf'):
+        if os.path.exists(p):
+            _F[k] = ImageFont.truetype(p, size); return _F[k]
+    f = ImageFont.truetype('fonts/Inter.ttf', size)  # PC's variable Inter
+    try: f.set_variation_by_axes([32, {'black': 900, 'xbold': 800, 'bold': 700, 'semi': 600, 'medium': 500}[weight]])
+    except Exception: pass
+    _F[k] = f; return f
+
+
+def spaced(s, n=1): return (' ' * n).join(s)
+
+
+def wrap(d, text, f, maxw, maxlines):
+    words, lines = text.split(), ['']
+    for w in words:
+        t = (lines[-1] + ' ' + w).strip()
+        if d.textlength(t, font=f) <= maxw or not lines[-1]: lines[-1] = t
+        else: lines.append(w)
+    return lines if len(lines) <= maxlines else None
+
+
+def fit_text(d, text, weight, start, minsize, maxw, maxlines):
+    s = start
+    while s >= minsize:
+        f = font(weight, s); ls = wrap(d, text, f, maxw, maxlines)
+        if ls and all(d.textlength(l, font=f) <= maxw for l in ls): return f, ls, s
+        s -= 4
+    f = font(weight, minsize); return f, wrap(d, text, f, maxw, 99) or [text], minsize
+
+
+# ------------------------------------------------------------------ media
+ease = lambda p: p * p * (3 - 2 * p)
+IM, BG, VID = {}, {}, {}
+
+
+class Job:
+    def __init__(self, d):
+        self.dir = d
+        self.cfg = json.load(open(os.path.join(d, 'shots.json'), encoding='utf-8'))
+        self.dur_voice = float(self.cfg['dur'])
+        self.dur = self.dur_voice + END_CARD
+        self.shots = [tuple(s) if isinstance(s, list) else s for s in self.cfg['shots']]
+        self.ovs = self.cfg.get('ovs', [])
+        self.labels = self.cfg.get('labels', [])
+        self.topic = TOPIC_NAMES.get(str(self.cfg.get('topic', 'science')).lower(), str(self.cfg.get('topic', 'SCIENCE')).upper())
+        self.source = self.cfg.get('source', '')
+        tp = os.path.join(d, 'timing.json')
+        self.words = []
+        if os.path.exists(tp):
+            for ln in json.load(open(tp, encoding='utf-8')).get('lines', []):
+                for w, s, e in ln.get('words', []): self.words.append((w, float(s), float(e)))
+        self.chunks = make_chunks(self.words)
+
+    def p(self, *a): return os.path.join(self.dir, *a)
+
+
+def img(job, k):
+    if k not in IM:
+        for ext in ('.jpg', '.png', '.jpeg', '.webp', ''):
+            p = job.p('img', k + ext)
+            if os.path.exists(p): IM[k] = Image.open(p).convert('RGB'); break
+        else: raise SystemExit(f'missing image img/{k}.jpg')
+    return IM[k]
+
+
+def blur_fill(im, key, bright=0.55):
+    if key is not None and key in BG: return BG[key]
+    iw, ih = im.size; bw, bh = (ih * 9 / 16, ih) if iw / ih > 9 / 16 else (iw, iw * 16 / 9)
+    x0, y0 = (iw - bw) / 2, (ih - bh) / 2
+    b = im.transform((270, 480), Image.EXTENT, (x0, y0, x0 + bw, y0 + bh), Image.BILINEAR).filter(ImageFilter.GaussianBlur(10))
+    b = np.asarray(b.resize((W, H), Image.BILINEAR)).astype(np.float32) * bright
+    if key is not None: BG[key] = b
+    return b
+
+
+_MASK = {}
+
+
+def round_mask(w, h, r=28):
+    if (w, h) not in _MASK:
+        m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w - 1, h - 1), r, fill=255)
+        _MASK[(w, h)] = (np.asarray(m).astype(np.float32) / 255)[..., None]
+    return _MASK[(w, h)]
+
+
+def card(bg, fg, y):
+    """Paste fg (float array) as a rounded card with a soft shadow, centered at row y."""
+    fh, fw = fg.shape[:2]; x = (W - fw) // 2; y = int(max(0, min(H - fh, y - fh // 2)))
+    sh = np.zeros((H, W), np.float32); sh[y + 18:y + fh + 18, x + 6:x + fw - 6] = 1
+    sh = np.asarray(Image.fromarray((sh * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(22))).astype(np.float32) / 255
+    bg *= (1 - 0.55 * sh)[..., None]
+    m = round_mask(fw, fh); reg = bg[y:y + fh, x:x + fw]; bg[y:y + fh, x:x + fw] = reg * (1 - m) + fg * m
+    return bg
+
+
+def cover(im, c, z):
+    iw, ih = im.size; bw, bh = (ih * 9 / 16, ih) if iw / ih > 9 / 16 else (iw, iw * 16 / 9)
+    w, h = bw / z, bh / z; cx, cy = c[0] * iw, c[1] * ih
+    x0 = min(max(cx - w / 2, 0), iw - w); y0 = min(max(cy - h / 2, 0), ih - h)
+    return np.asarray(im.transform((W, H), Image.EXTENT, (x0, y0, x0 + w, y0 + h), Image.BICUBIC)).astype(np.float32)
+
+
+def probe(f):
+    o = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+                        '-of', 'csv=p=0', f], capture_output=True, text=True).stdout
+    return tuple(map(int, o.strip().split(',')[:2]))
+
+
+class Clip:
+    """Streams a video clip frame by frame (never loads it whole)."""
+    def __init__(self, path, ss, n, vf, w, h):
+        self.w, self.h, self.n, self.i, self.last = w, h, n, -1, None
+        self.p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-ss', str(ss), '-i', path, '-frames:v', str(n),
+                                   '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+
+    def get(self, k):
+        while self.i < k:
+            b = self.p.stdout.read(self.w * self.h * 3)
+            if len(b) < self.w * self.h * 3: break
+            self.last = np.frombuffer(b, np.uint8).reshape(self.h, self.w, 3); self.i += 1
+        return self.last
+
+
+def shot_len(job, i):
+    return (job.shots[i + 1][0] if i + 1 < len(job.shots) else job.dur_voice) - job.shots[i][0]
+
+
+def frame_of(job, i, t, preview=False):
+    s = job.shots[i]; kind = s[1]; p = ease(min(1, max(0, t / max(0.01, shot_len(job, i)))))
+    if kind == 'img':
+        _, _, k, c0, c1, z0, z1 = s[:7]
+        c = (c0[0] + (c1[0] - c0[0]) * p, c0[1] + (c1[1] - c0[1]) * p)
+        return cover(img(job, k), c, z0 + (z1 - z0) * p)
+    if kind in ('fit', 'pan'):
+        k = s[2]; im = img(job, k); iw, ih = im.size
+        if kind == 'fit': z = s[3] + (s[4] - s[3]) * p; cx = 0.5
+        else: z = s[5] + (s[6] - s[5]) * p; cx = s[3][0] + (s[4][0] - s[3][0]) * p
+        bg = blur_fill(im, k).copy()
+        cw = iw / z; fw = 980; fh = min(MEDIA_H, int(fw * ih / cw)); ch = cw * fh / fw
+        x0 = min(max(cx * iw - cw / 2, 0), iw - cw); y0 = max(0, (ih - ch) / 2)
+        fg = np.asarray(im.transform((fw, fh), Image.EXTENT, (x0, y0, x0 + cw, y0 + ch), Image.BICUBIC)).astype(np.float32)
+        return card(bg, fg, MEDIA_Y)
+    if kind in ('vid', 'vfit'):
+        f = job.p(s[2]) if not os.path.isabs(s[2]) else s[2]
+        key = (i, kind)
+        if key not in VID or preview:
+            vw, vh = probe(f); n = int(shot_len(job, i) * FPS) + 12
+            if kind == 'vid':
+                cxn = s[4] if len(s) > 4 else 0.5; z = s[5] if len(s) > 5 else 1.0
+                ch = int(vh / z); cw = int(ch * 9 / 16) // 2 * 2; x = int(min(max(vw * cxn - cw / 2, 0), vw - cw))
+                vf = f'fps={FPS},crop={cw}:{ch}:{x}:{(vh - ch) // 2},scale={W}:{H}:flags=lanczos'; ow, oh = W, H
+            else:
+                fw = 980; fh = min(MEDIA_H, int(fw * vh / vw)) // 2 * 2
+                vf = f'fps={FPS},scale={fw}:{fh}:flags=lanczos'; ow, oh = fw, fh
+            ss = float(s[3]) + (t if preview else 0)
+            VID[key] = Clip(f, ss, n, vf, ow, oh)
+            if preview: fr = VID[key].get(0)
+        fr = VID[key].get(0 if preview else int(t * FPS))
+        if fr is None: fr = np.zeros((H, W, 3), np.uint8)
+        if kind == 'vid': return fr.astype(np.float32)
+        bg = blur_fill(Image.fromarray(fr), None).copy()
+        return card(bg, fr.astype(np.float32), MEDIA_Y)
+    if kind == 'quote':
+        k = s[2] if len(s) > 2 else None
+        base = blur_fill(img(job, k), k, 0.30).copy() if k else np.full((H, W, 3), (14, 14, 20), np.float32)
+        return base
+    raise SystemExit(f'unknown shot kind {kind}')
+
+
+# ------------------------------------------------------------------ captions
+def clean_word(w): return re.sub(r'^[^\w$%]+|[^\w%.$\']+$', '', w).strip("'") or w
+
+
+def make_chunks(words, maxw=3, maxc=16):
+    """Group words into caption chunks: up to 3 words / 16 letters, break after sentence ends or long gaps."""
+    out, cur = [], []
+    for i, (w, s, e) in enumerate(words):
+        cur.append((w, s, e))
+        txt = ' '.join(clean_word(x[0]) for x in cur)
+        nxt = words[i + 1] if i + 1 < len(words) else None
+        end = (len(cur) >= maxw or len(txt) >= maxc or re.search(r'[.!?;:,]$', w)
+               or (nxt and nxt[1] - e > 0.35) or not nxt
+               or (nxt and len(txt) + 1 + len(clean_word(nxt[0])) > maxc + 3))
+        if end:
+            out.append(cur); cur = []
+    res = []
+    for j, c in enumerate(out):
+        t1 = out[j + 1][0][1] if j + 1 < len(out) else c[-1][2] + 0.4
+        res.append({'t0': c[0][1], 't1': min(t1, c[-1][2] + 0.6), 'words': c})
+    return res
+
+
+_CAP = {}
+
+
+def caption_img(chunk_id, words, active, scale):
+    key = (chunk_id, active, round(scale, 2))
+    if key in _CAP: return _CAP[key]
+    f = font('black', int(84 * scale)); tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
+    toks = [clean_word(w[0]).upper() for w in words]
+    lines = wrap(tmp, ' '.join(toks), f, 860, 2) or [' '.join(toks)]
+    lh = int(f.size * 1.08); im = Image.new('RGBA', (W, lh * len(lines) + 40)); d = ImageDraw.Draw(im)
+    wi = 0
+    for li, line in enumerate(lines):
+        y = 20 + li * lh; x = (W - d.textlength(line, font=f)) / 2
+        for tok in line.split():
+            col = ORANGE if wi == active else WHITE
+            d.text((x, y), tok, font=f, fill=(*col, 255), stroke_width=int(9 * scale), stroke_fill=(*INK, 255))
+            x += d.textlength(tok + ' ', font=f); wi += 1
+    sh = Image.new('RGBA', im.size); sh.putalpha(im.split()[3].filter(ImageFilter.GaussianBlur(10)).point(lambda a: int(a * 0.6)))
+    out = Image.alpha_composite(sh, im); _CAP[key] = out
+    return out
+
+
+def draw_caption(base, job, t):
+    for ci, c in enumerate(job.chunks):
+        if c['t0'] <= t < c['t1']:
+            act = max([k for k, w in enumerate(c['words']) if w[1] <= t] or [0])
+            age = t - c['t0']; sc = 1.0 + 0.10 * (1 - ease(min(1, age / 0.10)))
+            im = caption_img(ci, c['words'], act, sc)
+            base.alpha_composite(im, (0, int(CAP_Y - im.height / 2)))
+            return
+
+
+# ------------------------------------------------------------------ overlays
+_GRAD = None
+
+
+def gradients():
+    global _GRAD
+    if _GRAD is None:
+        y = np.arange(H, dtype=np.float32)[:, None]
+        top = np.clip(1 - y / 720, 0, 1) ** 1.6 * 0.82
+        bot = np.clip((y - 1050) / 600, 0, 1) ** 1.3 * 0.78
+        _GRAD = (1 - np.maximum(top, bot))[..., None]
+    return _GRAD
+
+
+def brand(d, job):
+    f = font('black', 34); x = SAFE_L
+    d.text((x, BRAND_Y), 'SCIVIGIL', font=f, fill=(*WHITE, 255), anchor='lm')
+    x += d.textlength('SCIVIGIL', font=f) + 18
+    tf = font('bold', 24); tw = d.textlength(spaced(job.topic), font=tf)
+    d.rounded_rectangle((x, BRAND_Y - 20, x + tw + 28, BRAND_Y + 20), 20, fill=(*ORANGE, 255))
+    d.text((x + 14, BRAND_Y + 1), spaced(job.topic), font=tf, fill=(*WHITE, 255), anchor='lm')
+
+
+def headline(d, ov, t0, t, t1, kick, big, sub):
+    age = t - t0; fade = min(1, age / 0.25 if t0 > 0 else 1, (t1 - t) / 0.2)
+    if fade <= 0: return
+    yo = int(30 * (1 - ease(min(1, age / 0.35)))) if t0 > 0 else 0
+    a = lambda c, al=255: (*c, int(al * fade))
+    y = HEAD_Y + yo
+    if kick:
+        kf = font('bold', 30)
+        d.text((SAFE_L, y), spaced(kick.upper()), font=kf, fill=a(ORANGE), anchor='lt')
+        y += 30 + 18
+    f, lines, sz = fit_text(d, big.upper(), 'black', 112, 64, SAFE_R - SAFE_L, 2)
+    for ln in lines:
+        d.text((SAFE_L, y + int(sz * 0.86)), ln, font=f, fill=a(WHITE), anchor='ls')
+        y += int(sz * 1.0)
+    if sub:
+        y += 14
+        sf, sl, ss = fit_text(d, sub, 'semi', 40, 30, SAFE_R - SAFE_L, 2)
+        for ln in sl:
+            d.text((SAFE_L, y), ln, font=sf, fill=a((235, 235, 240), 230), anchor='lt'); y += int(ss * 1.25)
+    # accent bar
+    d.rounded_rectangle((SAFE_L - 34, HEAD_Y + yo + 2, SAFE_L - 26, y - 6), 4, fill=a(ORANGE))
+
+
+def quote(d, s, t, t0, t1):
+    """s = [t, 'quote', bg_key_or_null, text, highlight, attribution]"""
+    text, hl, who = s[3], s[4] if len(s) > 4 else '', s[5] if len(s) > 5 else ''
+    fade = min(1, (t - t0) / 0.3, (t1 - t) / 0.2)
+    a = lambda c, al=255: (*c, int(al * fade))
+    d.rounded_rectangle((50, 640, W - 50, 1150), 36, fill=a((18, 18, 26), 215), outline=a((255, 255, 255), 30), width=2)
+    d.text((100, 690), '“', font=font('black', 120), fill=a(ORANGE), anchor='lt')
+    f, lines, sz = fit_text(d, text, 'bold', 54, 36, W - 220, 6)
+    y = 800; full = ' '.join(lines); hs = full.find(hl) if hl else -1; he = hs + len(hl); pos = 0
+    for ln in lines:
+        x = 110
+        for tok in ln.split(' '):
+            st = full.find(tok, pos); pos = st + len(tok)
+            col = ORANGE if hs >= 0 and st >= hs and pos <= he + 1 else WHITE
+            d.text((x, y + sz), tok, font=f, fill=a(col), anchor='ls'); x += d.textlength(tok + ' ', font=f)
+        y += int(sz * 1.3)
+    if who: d.text((110, min(1110, y + 34)), who.upper(), font=font('semi', 26), fill=a((200, 200, 210)), anchor='lt')
+
+
+def credit(d, txt, fade):
+    if not txt: return
+    f = font('medium', 25)
+    while d.textlength(txt, font=f) > 900 and f.size > 18: f = font('medium', f.size - 1)
+    tw = d.textlength(txt, font=f)
+    d.rounded_rectangle((W / 2 - tw / 2 - 16, CREDIT_Y - 19, W / 2 + tw / 2 + 16, CREDIT_Y + 19), 19, fill=(0, 0, 0, int(120 * fade)))
+    d.text((W / 2, CREDIT_Y), txt, font=f, fill=(225, 225, 230, int(235 * fade)), anchor='mm')
+
+
+def end_card(base_arr, job, t):
+    p = min(1, (t - job.dur_voice) / 0.4)
+    blurred = np.asarray(Image.fromarray(np.clip(base_arr, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(18))).astype(np.float32) * 0.35
+    out = base_arr * (1 - p) + blurred * p
+    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert('RGBA')
+    ov = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(ov); al = int(255 * p)
+    d.text((W / 2, 760), 'SCIVIGIL', font=font('black', 128), fill=(*WHITE, al), anchor='mm')
+    d.rounded_rectangle((W / 2 - 70, 850, W / 2 + 70, 858), 4, fill=(*ORANGE, al))
+    d.text((W / 2, 930), 'Space, science, AI and robotics.', font=font('semi', 44), fill=(*WHITE, al), anchor='mm')
+    d.text((W / 2, 995), 'New shorts every day.', font=font('semi', 44), fill=(*WHITE, al), anchor='mm')
+    if job.source:
+        f, ls, sz = fit_text(d, 'Source: ' + job.source, 'medium', 30, 22, 900, 2)
+        for i, ln in enumerate(ls): d.text((W / 2, 1150 + i * int(sz * 1.3)), ln, font=f, fill=(210, 210, 220, al), anchor='mm')
+    return Image.alpha_composite(im, ov)
+
+
+# ------------------------------------------------------------------ compose
+def compose(job, t, preview=False):
+    tv = min(t, job.dur_voice - 1 / FPS)
+    si = max(i for i, s in enumerate(job.shots) if s[0] <= tv + 1e-6); s = job.shots[si]
+    a = frame_of(job, si, tv - s[0], preview); age = tv - s[0]
+    if si > 0 and age < 0.3 and not preview:
+        b = frame_of(job, si - 1, tv - job.shots[si - 1][0]); w = ease(age / 0.3); a = a * w + b * (1 - w)
+    if t >= job.dur_voice: return end_card(a, job, t).convert('RGB')
+    a = a * gradients()
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGBA')
+    ov = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(ov)
+    brand(d, job)
+    for o in job.ovs:
+        t0, t1, kick, big, sub = o[:5]
+        if t0 <= t < t1: headline(d, ov, t0, t, t1, kick, big, sub)
+    if s[1] == 'quote': quote(d, s, t, s[0], s[0] + shot_len(job, si))
+    for t0, t1, txt in job.labels:
+        if t0 <= t < t1: credit(d, txt, min(1, (t - t0) / 0.3, (t1 - t) / 0.2))
+    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh.putalpha(ov.split()[3].filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * 0.55)))
+    im = Image.alpha_composite(Image.alpha_composite(im, sh), ov)
+    draw_caption(im, job, t)
+    return im.convert('RGB')
+
+
+def main(argv):
+    args = [a for a in argv if not a.startswith('--')]
+    d = args[0] if args and os.path.isdir(args[0]) else '.'
+    job = Job(d)
+    if '--frames' in argv:
+        ts = argv[argv.index('--frames') + 1].split(',')
+        for x in ts:
+            p = os.path.join(d, f'preview_{float(x):05.1f}.png'); compose(job, float(x), preview=True).save(p); print(p)
+        return 0
+    vcodec = (['-c:v', 'libx264', '-preset', 'medium', '-crf', '19'] if '--cpu' in argv else
+              ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', '20', '-b:v', '8M', '-maxrate', '10M', '-bufsize', '20M'])
+    out = os.path.join(d, 'final.mp4')
+    enc = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+           '-i', os.path.join(d, 'mix.wav'), '-af', f'apad,atrim=0:{job.dur:.2f},loudnorm=I=-14:TP=-1.5', *vcodec,
+           '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', '-t', f'{job.dur:.2f}', out]
+    lock = None
+    if '--cpu' not in argv:  # NVENC shares the GPU with Qwen and the voice: hold the PC lock, free Ollama's VRAM
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'scripts'))
+        try:
+            import qwen_lock as lock
+            if not lock.acquire('shorts-render', wait=3 * 3600, hold=3600, pid=os.getpid()):
+                print('RENDER_FAILED GPU lock busy'); return 2
+            for l in subprocess.run(['ollama', 'ps'], capture_output=True, text=True, timeout=20).stdout.splitlines()[1:]:
+                if l.split(): subprocess.run(['ollama', 'stop', l.split()[0]], timeout=60)
+        except Exception as e:
+            print('lock/ollama step skipped:', e)
+    p = subprocess.Popen(enc, stdin=subprocess.PIPE)
+    n = int(job.dur * FPS)
+    for fi in range(n):
+        p.stdin.write(compose(job, fi / FPS).tobytes())
+        if fi % 300 == 0: print(f'frame {fi}/{n}', flush=True)
+    p.stdin.close(); rc = p.wait()
+    if lock: lock.release('shorts-render')
+    print(('RENDER_OK ' if rc == 0 else 'RENDER_FAILED ') + out)
+    return rc
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
