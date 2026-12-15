@@ -29,7 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ORANGE, WHITE, INK, NAVY = (255, 106, 0), (255, 248, 240), (12, 12, 16), (10, 16, 36)
 SAFE_L, SAFE_R = 70, 1010
 CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1690, 1790, 150, 232
-HEAD_BOTTOM = 520  # kicker, headline and subline always end above the media card
+HEAD_BOTTOM = 505  # kicker, headline and subline always end above the media card
 CAP_R, CAP_SIZE, CAP_MAXW = 940, 44, 600  # small captions at the bottom right, above the credit line at the bottom edge (Tommy, Dec 15)
 END_CARD = 2.2
 MEDIA_Y, MEDIA_H, MEDIA_W = 1085, 1090, 1040  # media card fills the middle, y 540-1630, under the headline, above captions (Tommy, Dec 15)
@@ -94,6 +94,7 @@ class Job:
         self.dur = self.dur_voice + END_CARD
         self.shots = [tuple(s) if isinstance(s, list) else s for s in self.cfg['shots']]
         self.ovs = self.cfg.get('ovs', [])
+        self.end_t = float(self.cfg.get('outro') or self.dur_voice)  # end card comes up as the outro line starts
         self.labels = self.cfg.get('labels', [])
         self.topic = TOPIC_NAMES.get(str(self.cfg.get('topic', 'science')).lower(), str(self.cfg.get('topic', 'SCIENCE')).upper())
         self.source = self.cfg.get('source', '')
@@ -360,7 +361,8 @@ def headline(d, ov, t0, t, t1, kick, big, sub):
         kf = font('bold', 30)
         d.text((SAFE_L, y), spaced(caps(kick)), font=kf, fill=a(ORANGE), anchor='lt')
         y += 30 + 18
-    f, lines, sz, sf, sl, ss = head_fit(d, caps(big), sub, HEAD_BOTTOM - y)
+    # sized for the resting place (no slide offset), so the text keeps one size and never reaches the card
+    f, lines, sz, sf, sl, ss = head_fit(d, caps(big), sub, HEAD_BOTTOM - (y - yo))
     for ln in lines:
         d.text((SAFE_L, y + int(sz * 0.86)), ln, font=f, fill=a(WHITE), anchor='ls')
         y += int(sz * 1.0)
@@ -402,7 +404,7 @@ def credit(d, txt, fade):
 
 
 def end_card(base_arr, job, t):
-    p = min(1, (t - job.dur_voice) / 0.4)
+    p = min(1, (t - job.end_t) / 0.4)
     blurred = np.asarray(Image.fromarray(np.clip(base_arr, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(18))).astype(np.float32) * 0.35
     out = base_arr * (1 - p) + blurred * p
     im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert('RGBA')
@@ -424,7 +426,10 @@ def compose(job, t, preview=False):
     a = frame_of(job, si, tv - s[0], preview); age = tv - s[0]
     if si > 0 and age < 0.3 and not preview:
         b = frame_of(job, si - 1, tv - job.shots[si - 1][0]); w = ease(age / 0.3); a = a * w + b * (1 - w)
-    if t >= job.dur_voice: return end_card(a, job, t).convert('RGB')
+    if t >= job.end_t:
+        im = end_card(a, job, t)
+        if t < job.dur_voice: draw_caption(im, job, t)  # the outro line keeps its caption over the end card
+        return im.convert('RGB')
     a = a * gradients()
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGBA')
     ov = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(ov)

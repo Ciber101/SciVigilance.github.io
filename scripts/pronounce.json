@@ -2,7 +2,7 @@
  "_note": "SciVigil pronunciation list for every voice script (site read-aloud, shorts, long forms). say: exact word or phrase -> how the voice should say it (captions keep the original). word: all-caps names read as a word. spell: all-caps names read letter by letter (short all-caps are spelled anyway). This file wins over the PC's voicetest pronunciations.json. Add any word tts_flags.json reports.",
  "say": {
   "SciVigilance": "Sigh-Vigilance", "SciVigil": "Sigh-Vigil",
-  "NASA": "Nass-uh", "Nasa": "Nass-uh", "JAXA": "Jack-suh", "APEC": "Ay-peck", "CISA": "Siss-uh", "SHERLOC": "Sherlock",
+  "NASA": "Nahsa", "Nasa": "Nahsa", "JAXA": "Jack-suh", "APEC": "Ay-peck", "CISA": "Siss-uh", "SHERLOC": "Sherlock",
   "Moon Base": "Moonbase", "Moon base": "Moonbase", "moon base": "moonbase",
   "OpenAI": "Open A I", "xAI": "x A I", "ChatGPT": "Chat G P T", "SpaceX": "Space X", "Qwen": "Kwen",
   "GPT-4o": "G P T four oh", "GPT-4o-mini": "G P T four oh mini", "o1": "oh one", "o3": "oh three", "o4-mini": "oh four mini",

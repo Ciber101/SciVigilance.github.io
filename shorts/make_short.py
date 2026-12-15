@@ -330,10 +330,21 @@ def short_credit(m):
 STOP = set('the and for with from that this was were are has have its into over after about than their they them will would also more most said says new first'.split())
 
 
+GENERIC = set("nasa nasas esa space agency agencies mission missions program programme image images photo photos photograph "
+              "picture view credit center centre official file jpg png update news".split())
+PEOPLE = set("administrator press conference briefing portrait headshot speaks speaking remarks podium interview "
+             "ceremony event meeting panel announces announced testifies hearing".split())
+
+
 def match_score(text, m):
-    """How well a picture or clip fits a narration line: shared words with its title count double, with its search once."""
-    tw = words(text) - STOP
-    return 2 * len(tw & (words(m.get('title', '')) - STOP)) + len(tw & (words(m.get('q', '')) - STOP))
+    """How well a picture or clip fits a narration line: shared words with its title count double, with its search once.
+    Generic words (NASA, space, mission) don't count, and a picture of someone speaking only fits a line that names them."""
+    tw = words(text) - STOP - GENERIC; title = m.get('title', '')
+    sc = 2 * len(tw & (words(title) - STOP - GENERIC)) + len(tw & (words(m.get('q', '')) - STOP - GENERIC))
+    if words(title) & PEOPLE:
+        names = lambda x: {w.lower() for w in re.findall(r"\b[A-Z][a-z]{2,}\b", x)} - STOP - GENERIC - PEOPLE
+        if not names(text) & names(title): sc -= 4
+    return sc
 
 
 def best(items, text, used, need=None, min_score=0):
@@ -382,7 +393,9 @@ def shots(job, slot, meta, creds):
             labels.append([t0, t1, short_credit(m)])
         ovs.append([t0, t1, b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
     src = ', '.join(s['name'] for s in (meta.get('sources') or [])[:2])
-    jsave(os.path.join(job, 'shots.json'), {'dur': dur, 'topic': TOPIC[slot], 'source': src, 'shots': sh, 'ovs': ovs, 'labels': labels})
+    out = {'dur': dur, 'topic': TOPIC[slot], 'source': src, 'shots': sh, 'ovs': ovs, 'labels': labels}
+    if n < len(lines): out['outro'] = starts[n]  # SciVigil end card is up while the outro line is said
+    jsave(os.path.join(job, 'shots.json'), out)
 
 
 # ------------------------------------------------------------------ mix

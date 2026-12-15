@@ -396,7 +396,7 @@ def normalize_script(path):
 
 TESTS = [
     ('NASA launched Artemis II on Dec. 15, 2026 at 5:30 a.m.',
-     'Nass-uh launched Artemis two on December fifteenth, twenty twenty-six at five thirty A M.'),
+     'Nahsa launched Artemis two on December fifteenth, twenty twenty-six at five thirty A M.'),
     ('The $1.2B deal covers 3.5% of the 1,200 robots.',
      'The one point two billion dollars deal covers three point five percent of the one thousand two hundred robots.'),
     ('Nvidia H100 GPUs run at 1.98 GHz and 700 W.',
