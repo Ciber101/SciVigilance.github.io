@@ -43,6 +43,7 @@ def run_job(j):
     log = os.path.join(LOGDIR, f"{j['id']}-{datetime.date.today().isoformat()}.log")
     limit = max(30, int(j.get('typical_minutes', 30)) * 4) * 60
     command = j['command'].replace('py -3.14 ', f'"{sys.executable}" ')  # same Python that runs this file
+    if os.name != 'nt': command = command.replace('\\', '/')
     t0 = time.time()
     try:
         r = subprocess.run(command, shell=True, cwd=ROOT, capture_output=True, text=True, encoding='utf-8',
