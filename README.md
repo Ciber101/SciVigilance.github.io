@@ -32,7 +32,7 @@ python scripts/run_refresh.py --no-push  # dry run: everything but the push
 
 On Windows it runs from Task Scheduler every 3 hours at :07 past 1, 4, 7, 10, 13, 16, 19 and 22 PT.
 One-time setup: `powershell -ExecutionPolicy Bypass -File scripts\windows\install_task.ps1 -RunNow`.
-Needs Python 3, git (signed in to push), and the `claude` CLI signed in. Logs go to `logs/` (not committed).
+Needs Python 3, git (signed in to push), and Ollama with a Qwen model for the few writing gaps. Logs go to `logs/` (not committed).
 
 What it does:
 1. `git pull --rebase`
@@ -41,7 +41,7 @@ What it does:
 4. Top stories read-aloud with the Chatterbox voice in `SV_VOICE_DIR` when the stories change (old audio is removed if the voice setup isn't found)
 5. checks every `data/*.json` parses, commits, pushes
 
-The only model step is the writing. `scripts/sv_llm.py` calls Claude Code headless (`claude -p`, no tools, model `SV_CLAUDE_MODEL`, default sonnet) and falls back to local Ollama (`SV_OLLAMA_MODEL`, default the first qwen model) if that fails. Python picks the stories and checks the output: stories can only cite articles the script fetched, sentences with numbers not in the source are dropped, and `data/blocklist.json` is honored. `SV_WRITER=files` writes the prompt to `work/llm/` so a run can be tested by hand.
+Scripts do nearly everything. Card summaries are built by script from the publisher's own description (whole sentences, no opinion or hype words, no first person, credited on the page). Local Ollama (`SV_OLLAMA_MODEL`, default the first qwen model) is called only for an item with no usable description, and for the top stories and section write-ups twice a day (`SV_EXPLAIN_HOURS`, default 11.5). Claude is not used unless `SV_WRITER=auto` or `claude`. Python checks every model line: stories can only cite articles the script fetched, sentences with numbers not in the source or opinion words are dropped, and `data/blocklist.json` is honored. `SV_WRITER=files` writes the prompt to `work/llm/` so a run can be tested by hand.
 
 The old single steps still work on their own (`update_news.py`, `update_background.py`, `update_x*.py`, `update_shorts.py`). `summarize.py` is replaced by `writer.py summaries`.
 

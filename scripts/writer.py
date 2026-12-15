@@ -71,6 +71,55 @@ def fetch_all(urls, limit):
         return dict(zip(urls, ex.map(lambda u: page_text(u, limit), urls)))
 
 
+def _meta_desc(h):
+    found = {}
+    for tag in re.findall(r'<meta\b[^>]*>', h[:400000], re.I):
+        key = re.search(r'(?:property|name)\s*=\s*["\']([^"\']+)', tag, re.I)
+        val = re.search(r'content\s*=\s*"([^"]*)"', tag, re.I) or re.search(r"content\s*=\s*'([^']*)'", tag, re.I)
+        if key and val: found.setdefault(key.group(1).lower(), val.group(1))
+    for k in ('og:description', 'description', 'twitter:description'):
+        if found.get(k): return html.unescape(found[k])
+    return ''
+
+
+def page_info(url, limit):
+    """The publisher's own short description (meta tags) plus the article's body text."""
+    try:
+        h = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read(1500000).decode('utf8', 'ignore')
+    except Exception:
+        return {'desc': '', 'body': ''}
+    desc = _meta_desc(h)
+    h = re.sub(r'<(script|style|nav|footer|header|aside|figure|form)[^>]*>.*?</\1>', ' ', h, flags=re.S | re.I)
+    ps = [html.unescape(re.sub(r'<[^>]+>', ' ', p)) for p in re.findall(r'<p[^>]*>(.*?)</p>', h, re.S | re.I)]
+    ps = [re.sub(r'\s+', ' ', p).strip() for p in ps]
+    return {'desc': desc, 'body': ' '.join(p for p in ps if len(p) > 80 and not BOILER.search(p))[:limit]}
+
+
+FIRST_PERSON = re.compile(r"\b(we|our|us|we're|we’re|i|i'm|my)\b", re.I)
+JUNK = re.compile(r'(appeared first on|brought to you by|click here|read more|continue reading|sponsored|this article|this post|'
+                  r'in this (video|episode|article|post)|subscribe|sign up|^by [A-Z])', re.I)
+
+
+def blurb(*texts, title=''):
+    """Build a card explainer from the publisher's own words: whole sentences only, no opinions, no first person,
+    no promo lines, 2 to 3 sentences, at most about 70 words."""
+    out, seen = [], set()
+    for t in texts:
+        t = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', t or ''))).strip()
+        for snt in sentences(t):
+            snt = snt.strip(' "“”')
+            key = ' '.join(words(snt))
+            if (not key or key in seen or snt.endswith(('…', '...', '[…]')) or ABBR.search(snt) or not re.search(r'[.!?]["”’)]?$', snt)
+                    or snt.endswith('?') or len(words(snt)) < 5 or OPINION.search(snt) or FIRST_PERSON.search(snt)
+                    or JUNK.search(snt) or re.search(r'[ÃÂ�]|â€', snt)):
+                continue
+            if out and len(words(' '.join(out + [snt]))) > 70: break
+            seen.add(key); out.append(snt)
+            if len(out) == 3: break
+    s = ' '.join(out)
+    return s if len(words(s)) >= 15 and ' '.join(words(s)) != ' '.join(words(title)) else ''
+
+
 def words(s): return re.findall(r"[a-z0-9']+", s.lower())
 
 
@@ -79,9 +128,19 @@ def overlap(a, b, n=10):
     aw = words(a); return any(tuple(aw[i:i + n]) in grams for i in range(len(aw) - n + 1))
 
 
+ABBR = re.compile(r'(?:\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|Inc|Corp|Ltd|Co|No|Fig|approx|U\.S|U\.K|e\.g|i\.e)|\b[A-Z])\.$')
+
+
 def sentences(s):
-    parts = re.split(r'([.!?]["”’)]?)\s+(?=[A-Z0-9"“])', s.strip())
-    return [x.strip() for x in (a + b for a, b in zip(parts[0::2], parts[1::2] + [''])) if x.strip()]
+    s = re.sub(r'\s+([.,!?;:])', r'\1', s.strip())
+    parts = re.split(r'([.!?]["”’)]?)\s+(?=[A-Z0-9"“])', s)
+    out = []
+    for x in (a + b for a, b in zip(parts[0::2], parts[1::2] + [''])):
+        x = x.strip()
+        if not x: continue
+        if out and ABBR.search(out[-1]): out[-1] += ' ' + x   # "Dec. 15", "Dr. Smith", "U.S. Army" aren't sentence ends
+        else: out.append(x)
+    return out
 
 
 def numbers_ok(sentence, source):
@@ -138,7 +197,9 @@ def summaries(max_new=None):
     cache = {u: v for u, v in cache.items() if u in live}
     # A rejected draft gets up to 3 tries over later runs (the writer may have been the fallback model);
     # "too little source text" is final.
-    retry = lambda u: u in cache and not cache[u].get('s') and cache[u].get('why', '').startswith('rejected') and cache[u].get('tries', 1) < 3
+    # Empty entries from before the script-first writer (no 'v2') get one more look by the script.
+    retry = lambda u: u in cache and not cache[u].get('s') and (not cache[u].get('v2') or (
+        cache[u].get('why', '').startswith('rejected') and cache[u].get('tries', 1) < 3))
     todo, seen = [], set()
     for a in items:
         if a.get('url') and (a['url'] not in cache or retry(a['url'])) and a['url'] not in seen:
@@ -148,24 +209,29 @@ def summaries(max_new=None):
         save('summaries.json', cache)
         print(f'summaries: nothing new ({len(cache)} cached)')
         return {'new': 0, 'writer': None}
-    texts = fetch_all([a['url'] for a in todo], 2200)
+    # 1) Script: the publisher's own description and feed text, cleaned. No model at all.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        info = dict(zip([a['url'] for a in todo], ex.map(lambda a: page_info(a['url'], 2200), todo)))
     work, src_of = [], {}
+    made = rej = gap = 0; writer = None
     for i, a in enumerate(todo):
-        page = texts.get(a['url'], '')
-        feed = a.get('summary') or ''
-        text = (feed + ' ' + page).strip() if len(page) > 300 else feed
-        if len(words(text)) < 25:
-            cache[a['url']] = {'s': '', 'why': 'too little source text'}; continue
+        pi = info[a['url']]
+        s = blurb(pi['desc'], a.get('summary') or '', title=a['title'])
+        if s:
+            cache[a['url']] = {'s': s, 'from': 'source'}; made += 1; continue
+        # 2) Only when the publisher gives no usable blurb but the page has real text, local Qwen fills the gap.
+        text = ((a.get('summary') or '') + ' ' + pi['body']).strip()
+        if len(words(pi['body'])) < 60:
+            cache[a['url']] = {'s': '', 'why': 'no usable source text', 'v2': True}; continue
         k = f'k{i}'
         src_of[k] = (a, text)
         work.append({'id': k, 'headline': a['title'], 'source_text': text})
-    made = rej = 0; writer = None
-    for c in range(0, len(work), 40):
-        chunk = work[c:c + 40]
+    for c in range(0, len(work), 20):
+        chunk = work[c:c + 20]
         t0 = time.time()
         try:
-            out, writer = sv_llm.ask_json(f'summaries-{c // 40}', SUM_SYSTEM, json.dumps({'items': chunk}, ensure_ascii=False))
-            print(f'summaries: batch of {len(chunk)} written by {writer} in {time.time() - t0:.0f}s', file=sys.stderr)
+            out, writer = sv_llm.ask_json(f'summaries-{c // 20}', SUM_SYSTEM, json.dumps({'items': chunk}, ensure_ascii=False))
+            print(f'summaries: gap batch of {len(chunk)} written by {writer} in {time.time() - t0:.0f}s', file=sys.stderr)
         except sv_llm.LLMError as ex:
             print(f'summaries: writer failed for a batch after {time.time() - t0:.0f}s, will retry next run:', ex, file=sys.stderr); continue
         got = {str(x.get('id')): x.get('s') or '' for x in (out.get('items') or []) if isinstance(x, dict)}
@@ -174,16 +240,16 @@ def summaries(max_new=None):
             s = keep_checked(got.get(w['id'], ''), text + ' ' + a['title'])
             sents = sentences(s)[:4]; s = ' '.join(sents)
             bad = (not s or len(words(s)) < 15 or overlap(s, text + ' ' + a['title'])
-                   or re.search(r"\b(we|our|us|we're|we’re|i)\b", s, re.I)
+                   or FIRST_PERSON.search(s) or OPINION.search(s)
                    or re.search(r'\b(the article|the source|tomorrow)\b', s, re.I))
             if bad:
                 tries = (cache.get(a['url']) or {}).get('tries', 0) + 1
-                cache[a['url']] = {'s': '', 'why': f'rejected (empty, too short or copied) by {writer}', 'tries': tries}; rej += 1
+                cache[a['url']] = {'s': '', 'why': f'rejected (empty, too short or copied) by {writer}', 'tries': tries, 'v2': True}; rej += 1
             else:
-                cache[a['url']] = {'s': s}; made += 1
+                cache[a['url']] = {'s': s}; gap += 1
     save('summaries.json', cache)
-    print(f'summaries: {len(cache)} cached, {made} new, {rej} rejected, {len(todo)} processed, writer={writer}')
-    return {'new': made, 'writer': writer}
+    print(f'summaries: {len(cache)} cached, {made} from the source by script, {gap} by {writer or "no model"}, {rej} rejected, {len(todo)} processed')
+    return {'new': made + gap, 'writer': 'script' + (f'+{writer}' if gap else '')}
 
 
 # ---------- "explained" articles ----------
@@ -256,7 +322,7 @@ def _build_story(s, cands, allowed, texts, terms, min_par, max_par):
 
 
 def explainers(force=False):
-    hours = float(os.environ.get('SV_EXPLAIN_HOURS', '5.5'))
+    hours = float(os.environ.get('SV_EXPLAIN_HOURS', '11.5'))  # twice a day keeps model use low
     old = load('top_stories.json', {}) or {}
     try:
         age = (now_pt() - datetime.datetime.fromisoformat(old['updated'])).total_seconds() / 3600
@@ -289,7 +355,7 @@ def explainers(force=False):
             print(f'explainers: {key} writer failed after {time.time() - t0:.0f}s; keeping old file:', ex, file=sys.stderr)
             return key, {}, None
 
-    workers = 1 if os.environ.get('SV_WRITER', 'auto') == 'ollama' else 4
+    workers = 1 if sv_llm.MODE == 'ollama' else 4  # one local model works best one job at a time
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
         outs = {k: (o, w) for k, o, w in ex.map(lambda p: write_set(p[0], p[2]), plan)}
     writers = sorted({w for _, w in outs.values() if w})

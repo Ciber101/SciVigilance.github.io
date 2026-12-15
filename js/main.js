@@ -763,7 +763,7 @@ function svClose() {
   m.hidden = true; document.body.classList.remove('sv-modal-open');
   if (svLastFocus) svLastFocus.focus();
 }
-function svOpen(a, text) {
+function svOpen(a, text, from) {
   const m = svModal();
   svLastFocus = document.activeElement;
   const img = m.querySelector('.sv-modal-img');
@@ -771,6 +771,9 @@ function svOpen(a, text) {
   m.querySelector('.sv-modal-meta').textContent = [a.date, a.source, (a.tags || [])[0]].filter(Boolean).join(' · ');
   m.querySelector('#svExTitle').textContent = a.title || '';
   m.querySelector('.sv-modal-text').textContent = text;
+  m.querySelector('.sv-modal-note').textContent = from === 'source'
+    ? `Summary in ${a.source || 'the publisher'}'s own words.`
+    : 'Quick explainer written by SciVigilance from the original report.';
   const src = m.querySelector('.sv-modal-src');
   src.href = a.url; src.textContent = `Read the original at ${a.source || 'the source'} ↗`;
   m.hidden = false; document.body.classList.add('sv-modal-open');
@@ -784,7 +787,7 @@ document.addEventListener('click', e => {
   const a = (typeof currentArticles !== 'undefined' ? currentArticles : []).concat(window.SV_ROBOTS || []).find(x => x.url === url);
   if (!entry || !entry.s || !a) return; // no explainer: link opens the original in a new tab
   e.preventDefault();
-  svOpen(a, entry.s);
+  svOpen(a, entry.s, entry.from);
 });
 
 /* ---------- Robots (robots.html + Digest Robots block) ---------- */

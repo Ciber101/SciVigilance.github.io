@@ -9,8 +9,9 @@ scripts/windows/install_task.ps1). Works on Windows and Linux.
 Steps
   1. git pull --rebase (so it never fights a manual edit)
   2. fetch   : update_news.py (news + AI + robots + backgrounds), update_shorts.py, X rebuilds from saved raw files
-  3. write   : writer.py summaries every run; writer.py explainers when the last ones are older than SV_EXPLAIN_HOURS (5.5)
-               writer = Claude Code (claude -p), falls back to local Ollama (see sv_llm.py)
+  3. write   : writer.py summaries every run, built by script from the publisher's own description; local Qwen only
+               fills gaps. writer.py explainers (top stories and sections) by local Qwen when older than
+               SV_EXPLAIN_HOURS (11.5). Claude is used only if SV_WRITER=auto or claude (see sv_llm.py).
   4. audio   : if the top stories changed, read them aloud with the Chatterbox setup in SV_VOICE_DIR
                (default C:\\Users\\robbi\\ShortsRender\\voicetest); if that isn't there, the old audio is removed
   5. publish : check every data/*.json parses, then commit and push to main (GitHub Pages deploys it)

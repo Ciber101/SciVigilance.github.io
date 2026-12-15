@@ -61,9 +61,13 @@ def clean(s):
     s = html.unescape(re.sub(r'<[^>]+>', ' ', s or ''))
     return re.sub(r'\s+', ' ', s).strip()
 
+_ABBR_END = re.compile(r'(?:\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|Prof|St|Jr|vs|etc|Inc|Corp|Co|No|U\.S|U\.K)|\b[A-Z])\.$')
+
 def short(s, n=220):
     if len(s) <= n: return s
-    cut = s[:n]; i = max(cut.rfind('. '), -1)
+    cut = s[:n]
+    # last sentence end that isn't an abbreviation like "Dec." or "Dr."
+    i = next((m.start() for m in reversed(list(re.finditer(r'\. ', cut))) if not _ABBR_END.search(cut[:m.start() + 1])), -1)
     return cut[:i+1] if i > 120 else cut[:cut.rfind(' ')].rstrip(',;:') + '…'
 
 def feed_image(e):

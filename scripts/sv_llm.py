@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """One place to ask a model for JSON. Used by scripts/writer.py.
 
-Order (SV_WRITER env, default "auto"):
+Tommy's rule: scripts do the work, a model only fills gaps, and Claude stays out unless asked for.
+Order (SV_WRITER env, default "ollama"):
+  ollama -> local Ollama (Qwen) only, the default
   auto   -> headless Claude Code (`claude -p`, no tools), then local Ollama if that fails
   claude -> Claude Code only
-  ollama -> Ollama only
   files  -> no model: writes work/llm/<name>.request.json and reads work/llm/<name>.response.json
             (for testing by hand: run once to get the request, write the response, run again)
 
@@ -18,7 +19,7 @@ import json, os, re, shutil, subprocess, sys, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = os.path.join(ROOT, 'work')
-MODE = os.environ.get('SV_WRITER', 'auto').lower()
+MODE = os.environ.get('SV_WRITER', 'ollama').lower()
 
 
 class LLMError(Exception):
