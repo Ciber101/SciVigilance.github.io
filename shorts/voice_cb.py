@@ -171,6 +171,9 @@ RESPELL = {}
 for _k, _v in _SAY_ALL.items():
     _kt, _vt = norm(_k), norm(_v)
     if len(_kt) == 1 and _vt and _vt != _kt: RESPELL[_kt[0]] = _vt
+    elif len(_kt) == len(_vt) > 1:  # "Moon Base" -> "Moon Bayss": Whisper's "base" compares as "bayss"
+        for _a, _b in zip(_kt, _vt):
+            if _a != _b: RESPELL.setdefault(_a, [_b])
 
 def score(spoken, ws):
     ref = norm(spoken); hw = []

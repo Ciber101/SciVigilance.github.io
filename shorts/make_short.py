@@ -328,7 +328,8 @@ def short_credit(m):
     who = clip(no_ids(m.get('credit')), 34)
     lic = m.get('license', '')
     lic = '' if lic == 'source' else (', PD' if lic.lower().startswith(('pd', 'public')) else f', {lic}')
-    return f"{clip(no_ids(m['title']), 40)} | {who}{lic}".strip(' |')
+    title = re.sub(r'[^\w)\]"\'.!?]+$', '', clip(no_ids(m['title']), 40))  # no stray comma or dash before the bar
+    return f"{title} | {who}{lic}".strip(' |')
 
 
 STOP = set('the and for with from that this was were are has have its into over after about than their they them will would also more most said says new first'.split())
