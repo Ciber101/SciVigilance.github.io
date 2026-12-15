@@ -285,8 +285,10 @@ OUTRO = 'Like the video if you want.'  # last spoken line of every short (Tommy,
 
 def add_outro(job):
     p = os.path.join(job, 'script.json'); sc = jload(p)
-    if sc and sc.get('lines') and sc['lines'][-1].strip() != OUTRO:
-        sc['lines'].append(OUTRO); jsave(p, sc)
+    if sc and sc.get('lines'):
+        if sc['lines'][-1].strip() != OUTRO: sc['lines'].append(OUTRO)
+        sc['outro_gap'] = 1.3  # end card is on screen about a second before the outro line
+        jsave(p, sc)
 
 
 def voice(job):
@@ -394,7 +396,8 @@ def shots(job, slot, meta, creds):
         ovs.append([t0, t1, b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
     src = ', '.join(s['name'] for s in (meta.get('sources') or [])[:2])
     out = {'dur': dur, 'topic': TOPIC[slot], 'source': src, 'shots': sh, 'ovs': ovs, 'labels': labels}
-    if n < len(lines): out['outro'] = starts[n]  # SciVigil end card is up while the outro line is said
+    if n < len(lines):  # SciVigil end card comes up right after the last story line, before the outro is said
+        out['outro'] = round(min(starts[n], lines[n - 1].get('end', starts[n]) + 0.15), 2)
     jsave(os.path.join(job, 'shots.json'), out)
 
 

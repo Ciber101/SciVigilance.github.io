@@ -238,7 +238,9 @@ for li, line in enumerate(cfg["lines"]):
         prev = timed[-1][1] if timed else 0.0
         nxt = next((tm[j][0] for j in range(i+1, len(sw)) if j in tm), len(a)/SR)
         timed.append((prev, prev + max(0.05, (nxt - prev) / 2)))
-    pause = np.zeros(int(SR * cfg.get("pause", 0.22)), np.float32)
+    # a longer silence before the outro line, so the SciVigil end card is up before it is said
+    gap = cfg.get("outro_gap") if cfg.get("outro_gap") and li == len(cfg["lines"]) - 2 else cfg.get("pause", 0.22)
+    pause = np.zeros(int(SR * gap), np.float32)
     out.append({"text": line, "start": t, "end": t + len(a)/SR, "match": round(r, 2),
                 "words": [[w, t + s, t + e] for w, (s, e) in zip(sw, timed)]})
     chunks_all += [a, pause]; t += (len(a) + len(pause)) / SR
