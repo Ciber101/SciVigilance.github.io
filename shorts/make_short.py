@@ -10,9 +10,12 @@ Steps (each writes into the job folder, so a failed run can be resumed with --st
   write   Qwen writes narration lines, one on-screen headline per line, an optional quote and image searches.
           Checked by script: facts and numbers from the source only, no opinions, no first person,
           quote copied word for word, length 135 to 175 words. Up to 3 tries.          -> script.json, meta.json
-  media   story image + NASA images and video (space) + Wikimedia Commons (PD, CC0, CC BY only), with credits -> img/, vid/, credits.json
-  voice   Chatterbox via shorts/voice_cb.py (pronunciation fixer + GPU lock)            -> voice.wav, timing.json
-  shots   shot list, headlines and credit labels from timing.json                      -> shots.json
+  media   for every line on its own: a search built from what the line names, NASA library (space) and Wikimedia
+          Commons (PD, CC0, CC BY only) pictures and clips scored against the line, only clear fits downloaded,
+          anything showing text (slates, titles, contact details) dropped by shorts/textcheck.py
+                                                                                       -> img/, vid/, credits.json, lines.json
+  voice   shorts/voice.py: every word checked by dictionary and by ear, retakes, GPU lock -> voice.wav, timing.json
+  shots   per line: best fitting clip or picture, or a SciVigil fact card when none fits -> shots.json
   mix     voice + music bed (SV_MUSIC folder, optional), loudness -14 LUFS             -> mix.wav
   render  shorts/render.py (template v2)                                               -> final.mp4
 Env: SV_SHORTS_DIR (default ~/ShortsRender), SV_VOICE_DIR (default ~/ShortsRender/voicetest), SV_MUSIC.
@@ -77,13 +80,13 @@ def pick(job, slot):
 
 
 # ------------------------------------------------------------------ write
-SYSTEM = """You write the narration for a SciVigil short: a 55 to 65 second vertical video about one science, space, AI or robotics news story.
+SYSTEM = """You write the narration for a SciVigil short: a 45 to 60 second vertical video about one science, space, AI or robotics news story.
 Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it.
 NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Say what happened, who did it, how, and what the source says comes next.
-No first person (I, we, our, us). No questions to the viewer. No dashes. Plain words a 12 year old can follow. Each line is one sentence of 8 to 22 words.
+No first person (I, we, our, us). No questions to the viewer. No dashes. Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing it is about (the spacecraft, robot, company, place or person) instead of it or they, so a picture of that thing can be found.
 Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
- "lines": ["9 to 11 narration sentences, 135 to 175 words in total, first line states the news itself"],
+ "lines": ["8 to 10 narration sentences, 110 to 145 words in total. Line 1 states the news itself. The last line says what the source says happens next, with its date when the source gives one."],
  "beats": [{"kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}],
  "quote_line": -1,
  "quote": {"text": "", "who": ""},
@@ -106,8 +109,8 @@ def check(out, source):
     errs = []
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
     n = sum(len(l.split()) for l in lines)
-    if not 9 <= len(lines) <= 12: errs.append(f'{len(lines)} lines, need 9 to 11')
-    if not 130 <= n <= 180: errs.append(f'{n} words, need 135 to 175')
+    if not 8 <= len(lines) <= 10: errs.append(f'{len(lines)} lines, need 8 to 10')
+    if not 105 <= n <= 150: errs.append(f'{n} words, need 110 to 145')
     for i, l in enumerate(lines):
         if writer.FIRST_PERSON.search(l): errs.append(f'line {i} uses first person')
         if not writer.opinion_free(l, source): errs.append(f'line {i} has an opinion or hype word: {l}')
@@ -150,7 +153,7 @@ def write(job, story):
         if not out or len(errs) > 2 or any('number' in e or 'opinion' in e or 'first person' in e or 'quote' in e for e in errs):
             raise Fail('script failed checks: ' + '; '.join(errs[:4]))
     lines = [l.strip() for l in out['lines'] if l.strip()]
-    jsave(os.path.join(job, 'script.json'), {'lines': lines, 'pause': 0.22, 'cb_voice': 'default'})
+    jsave(os.path.join(job, 'script.json'), {'lines': lines})
     meta = {k: out.get(k) for k in ('title', 'beats', 'quote', 'quote_line', 'search')}
     meta['story'] = story['title']; meta['sources'] = srcs
     jsave(os.path.join(job, 'meta.json'), meta)
@@ -170,36 +173,55 @@ def save_img(data, path):
     im.save(path, quality=92); return im.size
 
 
-def nasa_images(q, n=4):
-    try:
-        d = json.loads(get('https://images-api.nasa.gov/search?media_type=image&q=' + urllib.parse.quote(q)))
+def clean_html(s): return re.sub(r'\s+', ' ', html.unescape(re.sub('<[^>]+>', ' ', s or ''))).strip()
+
+
+def nasa_search(q, kind='image', n=6):
+    """NASA Image and Video Library: title, description and keywords of each hit (for matching), asset url."""
+    try: d = json.loads(get(f'https://images-api.nasa.gov/search?media_type={kind}&q=' + urllib.parse.quote(q)))
     except Exception: return []
     out = []
-    for it in d.get('collection', {}).get('items', [])[:12]:
-        meta = (it.get('data') or [{}])[0]; nid = meta.get('nasa_id')
-        if not nid: continue
-        try:
-            assets = json.loads(get(it['href']))
-            url = next((a for a in assets if re.search(r'~(large|orig)\.jpe?g$', a)), None) or next((a for a in assets if a.endswith('.jpg')), None)
-        except Exception: continue
-        if url: out.append({'url': url.replace('http://', 'https://'), 'title': meta.get('title', nid), 'credit': (meta.get('center') or 'NASA').replace('JPL', 'NASA/JPL'), 'license': 'Public domain'})
+    for it in d.get('collection', {}).get('items', [])[:n * 2]:
+        meta = (it.get('data') or [{}])[0]
+        if not meta.get('nasa_id'): continue
+        out.append({'href': it.get('href'), 'title': meta.get('title', ''), 'desc': clean_html(meta.get('description', ''))[:600],
+                    'kw': ' '.join(meta.get('keywords') or []), 'credit': (meta.get('center') or 'NASA').replace('JPL', 'NASA/JPL'),
+                    'license': 'Public domain', 'video': kind == 'video', 'src': 'nasa'})
         if len(out) >= n: break
     return out
 
 
-def commons(q, n=4):
-    api = ('https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=15'
-           '&prop=imageinfo&iiprop=url|extmetadata|size|mime&iiurlwidth=2400&gsrsearch=' + urllib.parse.quote(q + ' filetype:bitmap'))
+def nasa_asset(m):
+    """Largest usable file of a NASA hit (looked up only for pictures that are going to be used)."""
+    try: assets = json.loads(get(m['href']))
+    except Exception: return None
+    if m.get('video'):
+        mp4 = [a for a in assets if a.endswith('.mp4')]
+        u = next((a for k in ('~large', '~medium', '~orig') for a in mp4 if k + '.mp4' in a), None)
+    else:
+        u = next((a for a in assets if re.search(r'~(large|orig)\.jpe?g$', a)), None) or next((a for a in assets if a.endswith('.jpg')), None)
+    return u.replace('http://', 'https://') if u else None
+
+
+def commons_search(q, video=False, n=6):
+    api = ('https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20'
+           '&prop=imageinfo&iiprop=url|extmetadata|size|mime' + ('' if video else '&iiurlwidth=2400') +
+           '&gsrsearch=' + urllib.parse.quote(q + (' filetype:video' if video else ' filetype:bitmap')))
     try: pages = json.loads(get(api)).get('query', {}).get('pages', {})
     except Exception: return []
     out = []
     for p in sorted(pages.values(), key=lambda p: p.get('index', 99)):
         ii = (p.get('imageinfo') or [{}])[0]; em = ii.get('extmetadata', {})
-        lic = html.unescape(re.sub('<[^>]+>', '', em.get('LicenseShortName', {}).get('value', ''))).strip()
-        if not OK_LIC.match(lic) or ii.get('width', 0) < 1000 or 'jpeg' not in ii.get('mime', '') and 'png' not in ii.get('mime', ''): continue
-        art = html.unescape(re.sub('<[^>]+>', '', em.get('Artist', {}).get('value', ''))).strip() or 'Wikimedia Commons'
-        out.append({'url': ii.get('thumburl') or ii['url'], 'title': p['title'].replace('File:', '').rsplit('.', 1)[0],
-                    'credit': art, 'license': 'PD' if 'public' in lic.lower() else lic})
+        lic = clean_html(em.get('LicenseShortName', {}).get('value', ''))
+        if not OK_LIC.match(lic) or ii.get('width', 0) < 1000: continue
+        if video and ii.get('size', 0) > 250e6: continue
+        if not video and 'jpeg' not in ii.get('mime', '') and 'png' not in ii.get('mime', ''): continue
+        out.append({'url': ii.get('url') if video else (ii.get('thumburl') or ii['url']),
+                    'title': p['title'].replace('File:', '').rsplit('.', 1)[0].replace('_', ' '),
+                    'desc': clean_html(em.get('ImageDescription', {}).get('value', ''))[:600],
+                    'kw': clean_html(em.get('Categories', {}).get('value', '')).replace('|', ' '),
+                    'credit': clean_html(em.get('Artist', {}).get('value', '')) or 'Wikimedia Commons',
+                    'license': 'PD' if 'public' in lic.lower() else lic, 'video': video, 'src': 'commons'})
         if len(out) >= n: break
     return out
 
@@ -211,71 +233,183 @@ def probe(path):
     return st.get('width', 0), st.get('height', 0), float(d.get('format', {}).get('duration', 0) or 0)
 
 
-def nasa_videos(q, n=2):
-    try: d = json.loads(get('https://images-api.nasa.gov/search?media_type=video&q=' + urllib.parse.quote(q)))
-    except Exception: return []
+# ---- what each line is about
+STOP = set('the and for with from that this was were are has have its into over after about than their they them will would '
+           'also more most said says new first been being which while where when what who whom each other such only'.split())
+GENERIC = set("nasa nasas esa space agency agencies mission missions program programme image images photo photos photograph "
+              "picture pictures view views credit center centre official file jpg png update news new year years".split())
+PEOPLE = set("administrator press conference briefing portrait headshot speaks speaking remarks podium interview "
+             "ceremony event meeting panel announces announced testifies hearing award awards woman women man men girl "
+             "boy student students employee employees worker workers visitor visitors guest guests family child children "
+             "people person team selfie smiling poses posing".split())
+PERSON_LINE = re.compile(r"\b(said|says|told|tells|announced|announces|stated|wrote|leads|led|heads|headed|chief|CEO|founder|"
+                         r"director|administrator|president|minister|astronaut|astronauts|commander|pilot|engineer|scientist|"
+                         r"researcher|professor)\b", re.I)
+REFER = set('it its they their them this these that those he she his her the_same'.split())
+# pictures that are text or symbols, never shown
+NOT_PICTURES = re.compile(r'\b(slate|logo|logos|insignia|patch|emblem|infographic|graphic|graphics|poster|screenshot|screen shot|'
+                          r'document|letter|chart|diagram|fact sheet|media contact|title card|banner|flyer|brochure|seal)\b', re.I)
+SENT_START = set('the a an it its this that these those they he she we in on at by for with from after before during under over '
+                 'each every both all some most their there here when while once now today also and but or so if as to of '
+                 'until since about between among within without through into onto per its than then next later earlier'.split())
+MONTHS = set('january february march april may june july august september october november december jan feb mar apr jun jul '
+             'aug sep sept oct nov dec monday tuesday wednesday thursday friday saturday sunday'.split())
+VISUAL = set('rocket rockets booster boosters capsule spacecraft satellite satellites rover rovers lander landers telescope '
+             'telescopes station astronaut astronauts crew spacesuit moon mars sun earth asteroid comet galaxy galaxies nebula '
+             'star stars planet planets exoplanet volcano crater craters glacier hurricane storm aurora eclipse launch launches '
+             'robot robots humanoid humanoids drone drones chip chips processor processors datacenter server servers car cars '
+             'vehicle vehicles truck trucks factory laboratory lab engine engines habitat ship ships aircraft airplane jet '
+             'helicopter reactor laser microscope cell cells brain dinosaur fossil whale ocean reef forest arm hand'.split())
+
+
+def words(s): return set(re.findall(r'[a-z0-9]{3,}', (s or '').lower()))
+
+
+def entities(text):
+    """Named things in a line: Artemis II, Blue Origin, Mars Sample Return, OTV, Falcon 9 (not dates or sentence starts)."""
     out = []
-    for it in d.get('collection', {}).get('items', [])[:10]:
-        meta = (it.get('data') or [{}])[0]
-        try: assets = json.loads(get(it['href']))
-        except Exception: continue
-        mp4 = [a for a in assets if a.endswith('.mp4')]
-        url = next((a for k in ('~large', '~medium', '~orig') for a in mp4 if k + '.mp4' in a), None)
-        if url: out.append({'url': url.replace('http://', 'https://'), 'title': meta.get('title', ''),
-                            'credit': (meta.get('center') or 'NASA').replace('JPL', 'NASA/JPL'), 'license': 'Public domain', 'video': True})
-        if len(out) >= n: break
+    for sent in re.split(r'(?<=[.!?;:])\s+', text or ''):
+        toks = re.findall(r"[\w'’.&+-]+", sent)
+        cur = []
+        for i, t in enumerate(toks):
+            w = re.sub(r"['’]s$", '', t).strip(".'’-")
+            cap = bool(re.match(r'[A-Z]', w)) or bool(re.fullmatch(r'[A-Z0-9]*[A-Z][A-Z0-9-]*', w))
+            num_after = cur and re.fullmatch(r'\d+[A-Za-z]?|[IVX]{1,4}', w)  # Falcon 9, Artemis II
+            joiner = cur and w.lower() in ('of', 'de') and i + 1 < len(toks) and re.match(r'[A-Z]', toks[i + 1])
+            if (cap or num_after or joiner) and w.lower() not in MONTHS and not (not cur and w.lower() in SENT_START):
+                cur.append(w)
+            else:
+                if cur: out.append(' '.join(cur))
+                cur = []
+            if t.endswith(("'s", "’s")) and cur: out.append(' '.join(cur)); cur = []
+        if cur: out.append(' '.join(cur))
+    seen, res = set(), []
+    for e in out:
+        e = re.sub(r'\s+(?:of|de)$', '', e).strip()
+        k = e.lower()
+        if k and k not in seen and words(k) - GENERIC - STOP: seen.add(k); res.append(e)
+    return res
+
+
+def line_contexts(lines, beats):
+    """What to look for on every line: its named things (or the previous line's, for a line that names none),
+    the things you can see in it (rocket, rover, robot), and the search query built from them. Script only."""
+    out, prev, prev_vis = [], [], set()
+    for i, ln in enumerate(lines):
+        ents = entities(ln)
+        vis = [w for w in re.findall(r'[a-z]+', ln.lower()) if w in VISUAL]
+        first = re.findall(r"[a-z]+", ln.lower())[:2]
+        # a line that goes on about the last line's subject ("It ...", "The landers ...") looks for the same thing
+        refers = bool(first) and (first[0] in REFER or first[0] == 'the' and len(first) > 1 and
+                                  (first[1] in prev_vis or first[1].rstrip('s') in {v.rstrip('s') for v in prev_vis}))
+        inherited = not ents and bool(prev) and refers
+        if inherited: ents = prev
+        q = ' '.join(ents[:2])
+        if vis and len(ents) < 2 and vis[0] not in q.lower(): q = (q + ' ' + vis[0]).strip()
+        out.append({'line': ln, 'ents': ents, 'vis': sorted(set(vis)), 'query': q, 'inherited': inherited})
+        if ents and not inherited: prev = ents
+        prev_vis = set(vis) | (prev_vis if inherited else set())
     return out
 
 
-def commons_videos(q, n=2):
-    api = ('https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=10'
-           '&prop=imageinfo&iiprop=url|extmetadata|size|mime&gsrsearch=' + urllib.parse.quote(q + ' filetype:video'))
-    try: pages = json.loads(get(api)).get('query', {}).get('pages', {})
-    except Exception: return []
-    out = []
-    for p in sorted(pages.values(), key=lambda p: p.get('index', 99)):
-        ii = (p.get('imageinfo') or [{}])[0]; em = ii.get('extmetadata', {})
-        lic = html.unescape(re.sub('<[^>]+>', '', em.get('LicenseShortName', {}).get('value', ''))).strip()
-        if not OK_LIC.match(lic) or ii.get('width', 0) < 1000 or ii.get('size', 0) > 300e6: continue
-        art = html.unescape(re.sub('<[^>]+>', '', em.get('Artist', {}).get('value', ''))).strip() or 'Wikimedia Commons'
-        out.append({'url': ii['url'], 'title': p['title'].replace('File:', '').rsplit('.', 1)[0], 'credit': art,
-                    'license': 'PD' if 'public' in lic.lower() else lic, 'video': True})
-        if len(out) >= n: break
-    return out
+def score(ctx, m):
+    """How clearly a picture or clip shows what the line is about. 3 or more = shown; less = fact card.
+    A named thing of the line in the picture's title: 3. In its description or keywords: 1. A visible thing
+    (rocket, rover, robot) in the title: 1. The whole name (Artemis II, Blue Origin) in the title: +2."""
+    title, more = m.get('title', ''), ' '.join([m.get('desc', ''), m.get('kw', '')])
+    if NOT_PICTURES.search(title) or NOT_PICTURES.search(m.get('kw', '')): return -99
+    st = lambda ws: {w[:-1] if len(w) > 4 and w.endswith('s') and not w.endswith('ss') else w for w in ws}  # landers = lander
+    E = st(set().union(*[words(e) for e in ctx['ents']]) - GENERIC - STOP) if ctx['ents'] else set()
+    T, K, V = st(words(title) - STOP), st(words(more) - STOP), st(set(ctx['vis']))
+    sc = 3 * len(E & T) + len(E & (K - T)) + len(V & T) + 0.5 * len(V & (K - T))
+    if any(len(e.split()) > 1 and e.lower() in title.lower() for e in ctx['ents']): sc += 2
+    if words(title) & PEOPLE or re.search(r'\b(portrait|headshot)\b', more, re.I):
+        # a picture of people only fits a line about a person (someone who said, leads or flies) named in its title
+        names = {w.lower() for e in ctx['ents'] for w in e.split()} - GENERIC
+        if not (PERSON_LINE.search(ctx['line']) and names & words(title)): return -99
+    return sc
+
+
+MIN_SCORE = 3
+
+
+def fetch_image(m, path):
+    url = m.get('url') or (nasa_asset(m) if m.get('src') == 'nasa' else None)
+    if not url: return None
+    try: size = save_img(get(url, 60, True), path)
+    except Exception: return None
+    if not size: return None
+    from PIL import Image
+    import textcheck
+    if textcheck.has_text(Image.open(path)):
+        print(f"    skipped (shows text): {clip(m['title'], 60)}"); os.remove(path); return None
+    m['url'] = url; return size
+
+
+def fetch_video(m, path):
+    url = m.get('url') or (nasa_asset(m) if m.get('src') == 'nasa' else None)
+    if not url: return None
+    try:
+        data = get(url, 240, True)
+        if len(data) > 250e6: return None
+        open(path, 'wb').write(data); w, h, dur = probe(path)
+    except Exception: return None
+    if w < 960 or dur < 3: os.remove(path); return None
+    import textcheck
+    clean = textcheck.video_clean(path, scan=min(90, dur))  # seconds with no slate, title or contact text on screen
+    if not clean or clean[0][1] - clean[0][0] < 3:
+        print(f"    skipped (text on screen): {clip(m['title'], 60)}"); os.remove(path); return None
+    m['url'] = url; return w, h, dur, clean
 
 
 def media(job, slot, story, meta):
-    os.makedirs(os.path.join(job, 'img'), exist_ok=True)
-    found = []
-    # the story's own picture only when it is US government work (public domain); publisher photos are not ours to use
+    """Pictures and clips for every line on its own: a search built from what that line names, each hit scored
+    against the line, only hits that clearly fit are downloaded, and pictures or clips showing text are dropped."""
+    sys.path.insert(0, HERE)
+    lines = (jload(os.path.join(job, 'script.json')) or {}).get('lines') or []
+    ctxs = line_contexts(lines, meta.get('beats') or [])
+    jsave(os.path.join(job, 'lines.json'), ctxs)
+    os.makedirs(os.path.join(job, 'img'), exist_ok=True); os.makedirs(os.path.join(job, 'vid'), exist_ok=True)
+    hits, seen_q = [], {}
     if story.get('image', {}).get('url') and re.search(r'\b(NASA|JPL|NOAA|USGS)\b', story['image'].get('credit', '')):
-        found.append({'url': story['image']['url'], 'title': story['image'].get('alt', story['title']),
-                      'credit': story['image']['credit'], 'license': 'Public domain'})
-    for q in (meta.get('search') or [])[:5]:
-        for m in (nasa_images(q, 3) if slot == 'space' else []) + commons(q, 3): m['q'] = q; found.append(m)
-    got, seen = [], set()
-    for m in found:
-        if m['url'] in seen or len(got) >= 12: continue
-        seen.add(m['url']); key = f'm{len(got) + 1:02d}'
-        try: size = save_img(get(m['url'], 60, True), os.path.join(job, 'img', key + '.jpg'))
-        except Exception: size = None
-        if size: m.update(key=key, w=size[0], h=size[1]); got.append(m)
-    os.makedirs(os.path.join(job, 'vid'), exist_ok=True); vids = []
-    for q in (meta.get('search') or [])[:4]:
-        for m in (nasa_videos(q, 2) if slot == 'space' else []) + commons_videos(q, 1): m['q'] = q; vids.append(m)
-    for m in vids:
-        if m['url'] in seen or sum(1 for g in got if g.get('video')) >= 4: continue
-        seen.add(m['url']); n = sum(1 for g in got if g.get('video')) + 1
-        ext = '.mp4' if m['url'].endswith('.mp4') else '.webm'; path = os.path.join(job, 'vid', f'v{n:02d}{ext}')
-        try:
-            data = get(m['url'], 180, True)
-            if len(data) > 300e6: continue
-            open(path, 'wb').write(data); w, h, dur = probe(path)
-        except Exception: continue
-        if w >= 960 and dur >= 4: m.update(key='vid/' + os.path.basename(path), w=w, h=h, dur=dur); got.append(m)
-    if sum(1 for g in got if not g.get('video')) < 3: raise Fail(f'only {len(got)} usable images found')
+        hits.append({'url': story['image']['url'], 'title': story['image'].get('alt') or story['title'], 'desc': story['title'],
+                     'kw': '', 'credit': story['image']['credit'], 'license': 'Public domain', 'src': 'story'})
+    queries = [c['query'] for c in ctxs if c['query']] + list((meta.get('search') or [])[:3])
+    for q in queries:
+        if q.lower() in seen_q: continue
+        seen_q[q.lower()] = 1
+        found = (nasa_search(q, 'image', 8) + nasa_search(q, 'video', 4) if slot == 'space' else []) + \
+                commons_search(q, False, 6) + commons_search(q, True, 3)
+        for m in found: m['q'] = q; hits.append(m)
+    uniq = {}
+    for m in hits: uniq.setdefault(m.get('href') or m.get('url'), m)
+    hits = list(uniq.values())
+    # per line: the best few hits that clearly fit, downloaded until each line has 2 pictures (and a clip if one fits)
+    got, nimg, nvid, tried = [], 0, 0, set()
+    for li, ctx in enumerate(ctxs):
+        ranked = sorted(((score(ctx, m), k) for k, m in enumerate(hits)), reverse=True)
+        have_img = sum(1 for g in got if not g.get('video') and score(ctx, g) >= MIN_SCORE)
+        have_vid = sum(1 for g in got if g.get('video') and score(ctx, g) >= MIN_SCORE)
+        for sc, k in ranked:
+            if sc < MIN_SCORE or (have_img >= 2 and have_vid >= 1): break
+            m = hits[k]; key = id(m)
+            if key in tried: continue
+            if m.get('video'):
+                if have_vid >= 1 or nvid >= 6: continue
+                tried.add(key); ext = '.webm' if (m.get('url') or '').endswith('.webm') else '.mp4'
+                path = os.path.join(job, 'vid', f'v{nvid + 1:02d}{ext}'); r = fetch_video(m, path)
+                if r:
+                    nvid += 1; have_vid += 1
+                    m.update(key='vid/' + os.path.basename(path), w=r[0], h=r[1], dur=r[2], clean=r[3]); got.append(m)
+            else:
+                if have_img >= 2 or nimg >= 24: continue
+                tried.add(key); path = os.path.join(job, 'img', f'm{nimg + 1:02d}.jpg'); size = fetch_image(m, path)
+                if size:
+                    nimg += 1; have_img += 1; m.update(key=f'm{nimg:02d}', w=size[0], h=size[1]); got.append(m)
+        print(f"  line {li + 1}: {have_img} pictures, {have_vid} clips fit ({ctx['query'] or 'no named thing'})")
+    for m in got: m.pop('href', None)
     jsave(os.path.join(job, 'credits.json'), got)
-    print(f"  media: {sum(1 for g in got if not g.get('video'))} images, {sum(1 for g in got if g.get('video'))} videos")
+    print(f"  media: {nimg} pictures, {nvid} clips")
     return got
 
 
@@ -294,15 +428,17 @@ def add_outro(job):
 
 
 def voice(job):
+    """shorts/voice.py: every word checked by dictionary and by ear; a line still wrong after every take fails the short."""
     add_outro(job)
     vpy = next((p for p in (os.path.join(VOICE_DIR, 'venv', 'Scripts', 'python.exe'), os.path.join(VOICE_DIR, 'venv', 'bin', 'python')) if os.path.exists(p)), None)
     if not vpy: raise Fail(f'voice venv not found in {VOICE_DIR}')
-    r = subprocess.run([vpy, os.path.join(HERE, 'voice_cb.py'), job], cwd=VOICE_DIR, capture_output=True, text=True,
+    r = subprocess.run([vpy, os.path.join(HERE, 'voice.py'), job], cwd=VOICE_DIR, capture_output=True, text=True,
                        encoding='utf-8', errors='replace', timeout=3600, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
-    tail = (r.stdout + r.stderr).strip().splitlines()[-6:]
-    print('  ' + '\n  '.join(tail))
-    if r.returncode != 0 or not os.path.exists(os.path.join(job, 'timing.json')): raise Fail('voice failed: ' + (tail[-1] if tail else '?'))
-    if any(l.startswith('VOICE_FLAGGED') for l in tail): print('  voice has flagged lines, see voice_report.json (kept the best take)')
+    out = (r.stdout + r.stderr).strip().splitlines()
+    print('  ' + '\n  '.join(l for l in out if l.startswith(('line ', 'VOICE', '  FLAG'))))
+    if any(l.startswith('VOICE_FLAGGED') for l in out):
+        raise Fail('voice: a word was still said wrong after every take, see voice_report.json')
+    if r.returncode != 0 or not os.path.exists(os.path.join(job, 'timing.json')): raise Fail('voice failed: ' + (out[-1] if out else '?'))
 
 
 # ------------------------------------------------------------------ shots
@@ -332,76 +468,94 @@ def short_credit(m):
     return f"{title} | {who}{lic}".strip(' |')
 
 
-STOP = set('the and for with from that this was were are has have its into over after about than their they them will would also more most said says new first'.split())
+FIGURE = re.compile(
+    r"(?:(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?|January|February|March|April|May|June|July|August|September|"
+    r"October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?"
+    r"|\$\s?\d[\d,.]*(?:\s+(?:thousand|million|billion|trillion))?"
+    r"|\d[\d,.]*\s?(?:%|percent)"
+    r"|\d[\d,.]*(?:\s+(?:thousand|million|billion|trillion))?\s+[a-z][a-z-]+(?:\s+[a-z][a-z-]+)?"
+    r"|\b(?:19|20)\d\d\b", re.I)
+UNIT_STOP = set('the a an and of to in on at by for with from is was are were has have will that this it its'.split())
 
 
-GENERIC = set("nasa nasas esa space agency agencies mission missions program programme image images photo photos photograph "
-              "picture view credit center centre official file jpg png update news".split())
-PEOPLE = set("administrator press conference briefing portrait headshot speaks speaking remarks podium interview "
-             "ceremony event meeting panel announces announced testifies hearing".split())
-
-
-def match_score(text, m):
-    """How well a picture or clip fits a narration line: shared words with its title count double, with its search once.
-    Generic words (NASA, space, mission) don't count, and a picture of someone speaking only fits a line that names them."""
-    tw = words(text) - STOP - GENERIC; title = m.get('title', '')
-    sc = 2 * len(tw & (words(title) - STOP - GENERIC)) + len(tw & (words(m.get('q', '')) - STOP - GENERIC))
-    if words(title) & PEOPLE:
-        names = lambda x: {w.lower() for w in re.findall(r"\b[A-Z][a-z]{2,}\b", x)} - STOP - GENERIC - PEOPLE
-        if not names(text) & names(title): sc -= 4
-    return sc
-
-
-def best(items, text, used, need=None, min_score=0):
-    pool = [m for m in items if (need is None or m.get('dur', 0) >= need)]
-    scored = sorted(pool, key=lambda m: (m['key'] in used, -match_score(text, m)))
-    for m in scored:
-        if match_score(text, m) >= min_score and m['key'] not in used: return m
-    return None if min_score else (scored[0] if scored else None)
+def figure(line, headline=''):
+    """The date or number a fact card shows for a line: 'Jan. 4, 2027', '$4.1 billion', '3 orbital vehicles'."""
+    found = []
+    for m in FIGURE.finditer(line):
+        f = m.group(0).strip(' ,.')
+        if re.search(r"[A-Z][\w'-]*\s$", line[:m.start()]) and not re.match(r'\$|[A-Z]', f): continue  # Falcon 9, Artemis 2
+        ws = f.split()
+        while len(ws) > 1 and ws[-1].lower() in UNIT_STOP: ws.pop()  # '3 vehicles to' -> '3 vehicles'
+        f = ' '.join(ws)
+        if re.fullmatch(r'\d[\d,.]*', f) and not re.fullmatch(r'(?:19|20)\d\d', f): continue
+        found.append(f)
+    norm = lambda x: re.sub(r'[^a-z0-9]', '', x.lower())
+    for f in found:  # prefer one the headline above the card doesn't already show
+        if norm(f) != norm(headline): return f
+    return found[0] if found else ''
 
 
 def shots(job, slot, meta, creds):
+    """One shot per line: the clip or picture that best shows what the line names (a clip when it fits as well as
+    the best picture), never one used before. A line that names nothing new keeps the previous picture on screen.
+    No fitting picture: a SciVigil fact card with the line's date or number."""
     tim = jload(os.path.join(job, 'timing.json'))
     lines = tim['lines']; dur = round(tim['duration'], 2)
     beats = meta.get('beats') or []; qi = meta.get('quote_line', -1); q = meta.get('quote') or {}
     rnd = random.Random(hashlib.md5(job.encode()).hexdigest())
-    sh, ovs, labels = [], [], []
-    imgs = [m for m in creds if not m.get('video')]; vids = [m for m in creds if m.get('video')]; used = set()
+    n = len(lines) - (1 if len(lines) > 1 and lines[-1].get('text', '').strip() == OUTRO else 0)
+    ctxs = line_contexts([ln.get('text', '') for ln in lines[:n]], beats)
     # each line starts when its first word is spoken, so the headline, picture and caption change together
     starts = [0.0] + [round(max(0.0, (ln['words'][0][1] if ln.get('words') else ln['start']) - 0.08), 2) for ln in lines[1:]]
-    # the spoken outro keeps the last picture and headline on screen; only its caption is new
-    n = len(lines) - (1 if len(lines) > 1 and lines[-1].get('text', '').strip() == OUTRO else 0)
-    for i, ln in enumerate(lines[:n]):
-        t0 = starts[i]; t1 = starts[i + 1] if i + 1 < n else dur
-        b = beats[i] if i < len(beats) else {}
-        text = ' '.join([ln.get('text', ''), b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
-        need = t1 - t0 + 0.6
-        # a clip only when its own title names something in this line (no stray press conference footage)
-        v = best(vids, text, used, need, min_score=2) if i != qi else None
-        if v:
-            used.add(v['key']); ss = round(max(0.0, min(3.0, v['dur'] - need)), 2)
-            # landscape clips sit in the media card under the headline, so text never covers a face
-            sh.append([t0, 'vid' if v['w'] / v['h'] < 1.0 else 'vfit', v['key'], ss])
-            labels.append([t0, t1, short_credit(v)])
-        elif i == qi and q.get('text'):
-            m = best(imgs, text, used); used.add(m['key'])
-            sh.append([t0, 'quote', m['key'], q['text'], '', q.get('who', '')])
-            labels.append([t0, t1, clip(q.get('who'), 60)])
-        else:
-            m = best(imgs, text, used); used.add(m['key'])
-            if m['w'] / m['h'] > 1.25 and m['w'] >= 1600 and i % 2 == 0:
-                a = [round(0.42 + rnd.uniform(-0.05, 0.05), 3), 0.5]; b2 = [round(0.58 + rnd.uniform(-0.05, 0.05), 3), 0.5]
-                if i % 4 == 0: a, b2 = b2, a
-                sh.append([t0, 'pan', m['key'], a, b2, 1.15, 1.2])
+    T0 = [starts[i] for i in range(n)]; T1 = [starts[i + 1] if i + 1 < n else dur for i in range(n)]
+    # best fits first across the whole short: each picture or clip goes to the line it shows best, used once.
+    # A clip counts half a point more than a picture (moving footage), if it has enough text-free seconds.
+    pairs = []
+    for i in range(n):
+        if i == qi and q.get('text'): continue
+        need = T1[i] - T0[i] + 0.6
+        for m in creds:
+            sc = score(ctxs[i], m)
+            if sc < MIN_SCORE: continue
+            if m.get('video'):
+                if not any(c[1] - c[0] >= need for c in m.get('clean', [[0, m.get('dur', 0)]])): continue
+                sc += 0.5
+            pairs.append((sc, -i, m['key']))
+    byk = {m['key']: m for m in creds}; given, used = {}, set()
+    for sc, mi, k in sorted(pairs, reverse=True):
+        if -mi in given or k in used: continue
+        given[-mi] = byk[k]; used.add(k)
+    sh, ovs, labels, plan = [], [], [], []
+    for i in range(n):
+        t0, t1 = T0[i], T1[i]; need = t1 - t0 + 0.6
+        b = beats[i] if i < len(beats) and isinstance(beats[i], dict) else {}
+        ctx = ctxs[i]; ovs.append([t0, t1, b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
+        if i == qi and q.get('text'):
+            pics = sorted((m for m in creds if not m.get('video') and m['key'] not in used), key=lambda m: -score(ctx, m))
+            bg = pics[0]['key'] if pics and score(ctx, pics[0]) >= MIN_SCORE else None
+            if bg: used.add(bg)
+            sh.append([t0, 'quote', bg, q['text'], '', q.get('who', '')]); labels.append([t0, t1, clip(q.get('who'), 60)])
+            plan.append(f'{i + 1}: quote'); continue
+        m = given.get(i)
+        if m:
+            if m.get('video'):
+                c = next(c for c in sorted(m.get('clean', [[0, m['dur']]])) if c[1] - c[0] >= need)
+                sh.append([t0, 'vfit', m['key'], round(c[0] + min(1.0, (c[1] - c[0] - need) / 2), 2)])
             else:
-                sh.append([t0, 'fit', m['key'], 1.0, round(1.05 + rnd.uniform(0, 0.03), 3)])
-            labels.append([t0, t1, short_credit(m)])
-        ovs.append([t0, t1, b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
+                sh.append([t0, 'fit', m['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)])
+            labels.append([t0, t1, short_credit(m)]); plan.append(f"{i + 1}: {m['key']} ({clip(m['title'], 50)})")
+        elif (ctx['inherited'] and sh and sh[-1][1] in ('fit', 'vfit') and labels and
+              not words(byk.get(sh[-1][2], {}).get('title', '')) & PEOPLE):
+            labels[-1][1] = t1; plan.append(f'{i + 1}: same picture as line {i}')  # same subject: keep it on screen
+        else:
+            sh.append([t0, 'fact', figure(ctx['line'], b.get('headline', '')), ''])  # the kicker is already above it
+            plan.append(f'{i + 1}: fact card ({sh[-1][2] or "topic"})')
     src = ', '.join(s['name'] for s in (meta.get('sources') or [])[:2])
     out = {'dur': dur, 'topic': TOPIC[slot], 'source': src, 'shots': sh, 'ovs': ovs, 'labels': labels}
     if n < len(lines):  # SciVigil end card comes up right after the last story line, before the outro is said
         out['outro'] = round(min(starts[n], lines[n - 1].get('end', starts[n]) + 0.15), 2)
     jsave(os.path.join(job, 'shots.json'), out)
+    print('  ' + '\n  '.join(plan))
 
 
 # ------------------------------------------------------------------ mix

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Read-aloud audio for the homepage "Top stories, explained" article (data/top_stories.json).
-Voice: the SAME Chatterbox pipeline as the videos (voice_cb.py, sample-4 settings, pronunciations.json),
+Voice: the SAME Chatterbox pipeline as the shorts (shorts/voice.py, scripts/pronounce.json, word-by-word check),
 run on marc's PC GPU (machine 32b67f55-bb01-4250-8e32-bfc73e242055). Never reads URLs, sources or the AI-transparency text.
 
-  python3 scripts/top_stories_audio.py script <dir>   -> writes <dir>/script.json for voice_cb.py (+ prints the text hash)
+  python3 scripts/top_stories_audio.py script <dir>   -> writes <dir>/script.json for shorts/voice.py (+ prints the text hash)
   python3 scripts/top_stories_audio.py finish <voice.wav>  -> encodes audio/top_stories-<hash>.mp3 (64 kbps mono),
                                                           sets "audio" in top_stories.json, deletes older mp3s
   python3 scripts/top_stories_audio.py clear          -> removes the "audio" field + mp3s (button hides)
@@ -14,7 +14,7 @@ run on marc's PC GPU (machine 32b67f55-bb01-4250-8e32-bfc73e242055). Never reads
 
 PC steps (between script and finish), see OPERATIONS.md §3b:
   GPU check -> CopyFromBox script.json to C:\\Users\\robbi\\ShortsRender\\voicetest\\runs\\top-stories\\script.json ->
-  cd C:\\Users\\robbi\\ShortsRender\\voicetest; $env:PYTHONIOENCODING="utf-8"; venv\\Scripts\\python.exe voice_cb.py runs\\top-stories ->
+  cd C:\\Users\\robbi\\ShortsRender\\voicetest; $env:PYTHONIOENCODING="utf-8"; venv\\Scripts\\python.exe ..\\..\\SciVigilance.github.io\\shorts\\voice.py runs\\top-stories ->
   CopyToBox runs\\top-stories\\voice.wav -> finish.
 The hash is SHA-1 of the spoken text (lines joined with "\\n"); js/main.js recomputes it and hides the button if it differs."""
 import hashlib, json, os, subprocess, sys, glob
@@ -57,7 +57,7 @@ def main():
     if cmd == 'hash': print(text_hash(d)); return
     if cmd == 'script':
         o = sys.argv[2]; os.makedirs(o, exist_ok=True)
-        json.dump({'lines': [respell(x) for x in lines(d)], 'lines_raw': lines(d), 'pause': 0.6}, open(os.path.join(o, 'script.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        json.dump({'lines': lines(d), 'pause': 0.6}, open(os.path.join(o, 'script.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         print(text_hash(d), len(lines(d)), 'lines'); return
     if cmd == 'kokoro':
         wav = '/tmp/tsaudio/kokoro.wav'; os.makedirs('/tmp/tsaudio', exist_ok=True)

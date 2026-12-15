@@ -147,14 +147,17 @@ def do_audio(top_changed):
         return 'deferred'
     vpy = os.path.join(VOICE_DIR, 'venv', 'Scripts', 'python.exe')
     if not os.path.exists(vpy): vpy = os.path.join(VOICE_DIR, 'venv', 'bin', 'python')
-    vcb = os.path.join(ROOT, 'shorts', 'voice_cb.py')  # site copy: pronunciation fixer + the shared GPU lock
+    vcb = os.path.join(ROOT, 'shorts', 'voice.py')  # same voice and word-by-word check as the shorts, holds the GPU lock
     runs = os.path.join(VOICE_DIR, 'runs', 'top-stories')
     if os.path.exists(vcb) and os.path.exists(vpy) and shutil.which('ffmpeg'):
         wav = os.path.join(runs, 'voice.wav')
         if os.path.exists(wav): os.remove(wav)
         run(PY + [ts, 'script', runs])
         env = {**ENV, 'PYTHONIOENCODING': 'utf-8', 'SV_JOB': 'site-voice', 'SV_LOCK_WAIT': '5400'}
-        run([vpy, vcb, runs], timeout=7200, cwd=VOICE_DIR, env=env)
+        v = run([vpy, vcb, runs], timeout=7200, cwd=VOICE_DIR, env=env)
+        if v is not None and v.returncode == 2:  # a word still sounded wrong after every take: ship no audio
+            log('  voice check flagged a word (see voice_report.json); old audio stays hidden')
+            if os.path.exists(wav): os.remove(wav)
         if os.path.exists(wav):
             r = run(PY + [ts, 'finish', wav])
             if r and r.returncode == 0:

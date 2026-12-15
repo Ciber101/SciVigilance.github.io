@@ -4,7 +4,7 @@
 Run from a job folder (or pass it):  python render.py [JOB_DIR] [--frames 0.5,3,18] [--cpu] [--workers N]
 Job folder holds:
   shots.json   {dur, topic, source, shots, ovs, labels, quotes?}   (written by script, never by hand)
-  timing.json  word timings from voice_cb.py (captions come from it)
+  timing.json  word timings from voice.py (captions come from it)
   mix.wav      voice + music bed
   img/<key>.jpg, vid/*.mp4
 Output: final.mp4 (1080x1920, 30 fps). --frames writes preview PNGs instead.
@@ -17,7 +17,9 @@ title and channel overlay y > 1560):
   captions    small, right-aligned at x 940, y ~1690, 1 to 3 words, active word orange
   credit      y 1790   small, centered, cut at word boundaries
   end card    last 2.2 s: wordmark, tagline, source
-Shots: img (Ken Burns cover), pan, fit / vfit (media card on blurred fill), vid (cover crop), quote (text card).
+Shots: fit [t, 'fit', key, z0, z1] picture in the media card (whole picture, at most a 10% crop, blurred copy around it),
+       vfit [t, 'vfit', vid/file, start] clip in the media card (same rule), fact [t, 'fact', value, label] SciVigil fact
+       card when no picture fits the line, quote (text card). img / vid (full screen) are kept for old jobs only.
 """
 import contextlib, json, os, re, subprocess, sys, time
 from collections import deque
@@ -194,6 +196,94 @@ class Clip:
         return self.last
 
 
+MAX_CROP = 0.10  # never cut more than a tenth off a picture's long side; the rest shows on a blurred copy (Tommy, Dec 15)
+
+
+def keep_crop(iw, ih):
+    """The part of a picture or clip that is shown: the whole frame, or at most MAX_CROP cut from its long side
+    toward the card's shape. Returns (w, h, x, y); tall pictures keep their upper part (faces)."""
+    A = MEDIA_W / MEDIA_H; a = iw / ih
+    if a > A: cw, ch = max(ih * A, iw * (1 - MAX_CROP)), ih
+    else: cw, ch = iw, max(iw / A, ih * (1 - MAX_CROP))
+    cw, ch = int(cw) // 2 * 2, int(ch) // 2 * 2
+    return cw, ch, (iw - cw) // 2, int((ih - ch) * (0.35 if ch < ih else 0.5))
+
+
+_INNER = {}
+
+
+def card_image(im, k, z=1.0):
+    """The media card: the picture as whole as possible, centered on a soft blurred copy of itself."""
+    iw, ih = im.size
+    if k not in _INNER:
+        b = im.copy(); b.thumbnail((360, 360))
+        bw, bh = b.size; A = MEDIA_W / MEDIA_H
+        cw, ch = (bh * A, bh) if bw / bh > A else (bw, bw / A)
+        b = b.crop(((bw - cw) / 2, (bh - ch) / 2, (bw + cw) / 2, (bh + ch) / 2)).resize((MEDIA_W // 4, MEDIA_H // 4))
+        b = b.filter(ImageFilter.GaussianBlur(9)).resize((MEDIA_W, MEDIA_H), Image.BILINEAR)
+        _INNER[k] = (np.asarray(b).astype(np.float32) * 0.62, keep_crop(iw, ih))
+    inner, (cw, ch, x, y) = _INNER[k]
+    # slow push in: the visible part shrinks by z around its center (z <= 1.04, so the crop stays small)
+    w2, h2 = cw / z, ch / z; x2, y2 = x + (cw - w2) / 2, y + (ch - h2) / 2
+    sc = min(MEDIA_W / w2, MEDIA_H / h2); fw, fh = max(2, round(w2 * sc)), max(2, round(h2 * sc))
+    fg = np.asarray(im.resize((fw, fh), Image.BICUBIC, box=(x2, y2, x2 + w2, y2 + h2))).astype(np.float32)
+    out = inner.copy(); ox, oy = (MEDIA_W - fw) // 2, (MEDIA_H - fh) // 2
+    out[oy:oy + fh, ox:ox + fw] = fg
+    return out
+
+
+_FACT = {}
+
+
+def fact_panel(job, value, label):
+    """SciVigil fact card for a line with no fitting picture: navy panel, faint orbit lines and dot grid,
+    the line's date or number large, its label in orange. Same look every time; only the words change."""
+    key = (value, label, job.topic)
+    if key in _FACT: return _FACT[key]
+    pw, ph = MEDIA_W, MEDIA_H
+    y = np.linspace(0, 1, ph)[:, None, None]; x = np.linspace(0, 1, pw)[None, :, None]
+    top, bottom = np.array([22, 30, 62], np.float32), np.array([9, 13, 30], np.float32)
+    arr = top * (1 - y) + bottom * y + 18 * np.exp(-((x - 0.8) ** 2 + (y - 0.15) ** 2) / 0.08) * np.array([1.0, 0.45, 0.1])
+    pan = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert('RGBA')
+    ov = Image.new('RGBA', (pw, ph)); d = ImageDraw.Draw(ov)
+    for gx in range(40, pw, 52):
+        for gy in range(40, ph, 52): d.ellipse((gx - 1.5, gy - 1.5, gx + 1.5, gy + 1.5), fill=(255, 255, 255, 22))
+    cx, cy = int(pw * 0.86), int(ph * 0.12)
+    for r in (260, 420, 600, 800):
+        d.ellipse((cx - r, cy - r * 0.55, cx + r, cy + r * 0.55), outline=(255, 140, 60, 34), width=2)
+    d.ellipse((cx - 16, cy - 16, cx + 16, cy + 16), fill=(*ORANGE, 200))
+    mw = pw - 160
+    if value:
+        y0 = ph * 0.46
+        if label:
+            d.text((80, y0 - 150), spaced(caps(label)), font=font('bold', 34), fill=(*ORANGE, 255), anchor='lt')
+        f, ls, sz = fit_text(d, caps(value), 'black', 150, 64, mw, 2)
+        yy = y0 - 60
+        for ln in ls:
+            d.text((80, yy + sz * 0.86), ln, font=f, fill=(*WHITE, 255), anchor='ls'); yy += int(sz * 1.02)
+        d.rounded_rectangle((80, yy + 34, 230, yy + 44), 5, fill=(*ORANGE, 255))
+    else:
+        f, ls, sz = fit_text(d, job.topic, 'black', 200, 80, mw, 1)
+        d.text((pw / 2, ph / 2), ls[0], font=f, fill=(255, 255, 255, 40), anchor='mm')
+    d.text((pw - 60, ph - 56), 'SCIVIGIL', font=font('black', 30), fill=(255, 255, 255, 90), anchor='rm')
+    _FACT[key] = np.asarray(Image.alpha_composite(pan, ov).convert('RGB')).astype(np.float32)
+    return _FACT[key]
+
+
+def fact_frame(job, s, p):
+    """s = [t, 'fact', value, label]: the fact card in the media card's place, on the dark page."""
+    if 'page' not in _FACT:
+        yy = np.linspace(0, 1, H)[:, None, None]
+        _FACT['page'] = (np.array([16, 20, 40], np.float32) * (1 - yy) + np.array([6, 8, 16], np.float32) * yy) * np.ones((1, W, 1), np.float32)
+    panel = fact_panel(job, s[2] if len(s) > 2 else '', s[3] if len(s) > 3 else '')
+    z = 1.0 + 0.025 * p  # same slow push in as pictures
+    if z > 1.001:
+        ph, pw = panel.shape[:2]; w2, h2 = pw / z, ph / z
+        panel = np.asarray(Image.fromarray(panel.astype(np.uint8)).resize((pw, ph), Image.BILINEAR,
+                           box=((pw - w2) / 2, (ph - h2) / 2, (pw + w2) / 2, (ph + h2) / 2))).astype(np.float32)
+    return card(_FACT['page'].copy(), panel, MEDIA_Y)
+
+
 def shot_len(job, i):
     return (job.shots[i + 1][0] if i + 1 < len(job.shots) else job.dur_voice) - job.shots[i][0]
 
@@ -205,17 +295,11 @@ def frame_of(job, i, t, preview=False):
         c = (c0[0] + (c1[0] - c0[0]) * p, c0[1] + (c1[1] - c0[1]) * p)
         return cover(img(job, k), c, z0 + (z1 - z0) * p)
     if kind in ('fit', 'pan'):
-        k = s[2]; im = img(job, k); iw, ih = im.size
-        if kind == 'fit': z = s[3] + (s[4] - s[3]) * p; cx = 0.5
-        else: z = s[5] + (s[6] - s[5]) * p; cx = s[3][0] + (s[4][0] - s[3][0]) * p
-        bg = blur_fill(im, k).copy()
-        # crop the picture to fill the whole card (no empty bands); tall pictures keep their upper part (faces)
-        A = MEDIA_W / MEDIA_H
-        if iw / ih > A: ch = ih / z; cw = ch * A
-        else: cw = iw / z; ch = cw / A
-        x0 = min(max(cx * iw - cw / 2, 0), iw - cw); y0 = min(max(0, (ih - ch) * (0.35 if ih > iw else 0.5)), ih - ch)
-        fg = np.asarray(im.resize((MEDIA_W, MEDIA_H), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))).astype(np.float32)
-        return card(bg, fg, MEDIA_Y)
+        k = s[2]; im = img(job, k)
+        z = (s[3] + (s[4] - s[3]) * p) if kind == 'fit' else 1.0 + 0.03 * p
+        return card(blur_fill(im, k).copy(), card_image(im, k, z), MEDIA_Y)
+    if kind == 'fact':
+        return fact_frame(job, s, p)
     if kind in ('vid', 'vfit'):
         f = job.p(s[2]) if not os.path.isabs(s[2]) else s[2]
         key = (i, kind)
@@ -226,8 +310,13 @@ def frame_of(job, i, t, preview=False):
                 ch = int(vh / z); cw = int(ch * 9 / 16) // 2 * 2; x = int(min(max(vw * cxn - cw / 2, 0), vw - cw))
                 vf = f'fps={FPS},crop={cw}:{ch}:{x}:{(vh - ch) // 2},scale={W}:{H}:flags=lanczos'; ow, oh = W, H
             else:
-                vf = (f'fps={FPS},scale={MEDIA_W}:{MEDIA_H}:force_original_aspect_ratio=increase:flags=lanczos,'
-                      f'crop={MEDIA_W}:{MEDIA_H}'); ow, oh = MEDIA_W, MEDIA_H
+                # the whole clip in the card: at most a small crop, the rest shown on a blurred copy of itself
+                cw, ch, x, y = keep_crop(vw, vh)
+                vf = (f'fps={FPS},crop={cw}:{ch}:{x}:{y},split[f][b];'
+                      f'[b]scale={MEDIA_W // 4}:{MEDIA_H // 4}:force_original_aspect_ratio=increase,crop={MEDIA_W // 4}:{MEDIA_H // 4},'
+                      f'boxblur=8:2,eq=brightness=-0.10,scale={MEDIA_W}:{MEDIA_H}[bb];'
+                      f'[f]scale={MEDIA_W}:{MEDIA_H}:force_original_aspect_ratio=decrease:flags=lanczos[ff];'
+                      f'[bb][ff]overlay=(W-w)/2:(H-h)/2'); ow, oh = MEDIA_W, MEDIA_H
             ss = float(s[3]) + (t if preview else 0)
             VID[key] = Clip(f, ss, n, vf, ow, oh)
             if preview: fr = VID[key].get(0)

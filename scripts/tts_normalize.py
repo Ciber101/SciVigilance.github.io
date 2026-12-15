@@ -4,7 +4,7 @@
 Every SciVigil voice script (site read-aloud, shorts, long forms) goes through this before the voice.
 It spells out numbers, money, percents, dates, times, units, scientific notation, versions, symbols
 and abbreviations, reads acronyms as letters or as words, and applies the pronunciation list
-(scripts/pronounce.json, plus the PC's voicetest pronunciations.json when present).
+(scripts/pronounce.json).
 Anything it can't resolve is returned as a flag so it can be added to the list.
 
   python scripts/tts_normalize.py "text"             -> prints the spoken text and any flags
@@ -15,8 +15,7 @@ Anything it can't resolve is returned as a flag so it can be added to the list.
 import json, os, re, sys, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DICT_PATHS = [os.path.join(HERE, 'pronounce.json'),
-              os.path.join(os.environ.get('SV_VOICE_DIR', r'C:\Users\robbi\ShortsRender\voicetest'), 'pronunciations.json')]
+DICT_PATHS = [os.path.join(HERE, 'pronounce.json')]  # SciVigil's own list only (the old Qwen list is not used, Tommy Dec 15)
 
 # ---------------------------------------------------------------- numbers to words
 ONES = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '
@@ -171,7 +170,7 @@ def load_dict():
     global _DICT
     if _DICT is not None: return _DICT
     say, spell, word = {}, set(), set()
-    for p in reversed(DICT_PATHS):  # repo list wins over the PC list
+    for p in DICT_PATHS:
         if not os.path.exists(p): continue
         try: d = json.load(open(p, encoding='utf-8'))
         except Exception as e:
@@ -180,7 +179,7 @@ def load_dict():
                     if not k.startswith('_') and (p == DICT_PATHS[0] or not (re.search(r'\d', k) or re.search(r'[.,;:!?]$', k)))})
         spell |= set(d.get('spell', [])); word |= set(d.get('word', []))
     keys = sorted(say, key=len, reverse=True)
-    rx = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(k) for k in keys) + r")(?=(?:'s|s)?(?![\w-]))") if keys else None
+    rx = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(k) for k in keys) + r")(?=(?:'s|s)?(?![\w]|-(?!\d)))") if keys else None
     _DICT = {'say': say, 'spell': spell, 'word': word, 'rx': rx}
     return _DICT
 

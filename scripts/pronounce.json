@@ -1,5 +1,5 @@
 {
- "_note": "SciVigil pronunciation list for every voice script (site read-aloud, shorts, long forms). say: exact word or phrase -> how the voice should say it (captions keep the original). word: all-caps names read as a word. spell: all-caps names read letter by letter (short all-caps are spelled anyway). This file wins over the PC's voicetest pronunciations.json. Add any word tts_flags.json reports.",
+ "_note": "SciVigil pronunciation list for every voice script (site read-aloud, shorts, long forms). say: exact word or phrase -> how the voice should say it (captions keep the original). word: all-caps names read as a word. spell: all-caps names read letter by letter (short all-caps are spelled anyway). Add any word tts_flags.json reports.",
  "say": {
   "SciVigilance": "Sigh-Vigilance", "SciVigil": "Sigh-Vigil",
   "NASA": "Nahsa", "Nasa": "Nahsa", "JAXA": "Jack-suh", "APEC": "Ay-peck", "CISA": "Siss-uh", "SHERLOC": "Sherlock",
@@ -28,15 +28,30 @@
   "LiDAR": "lidar", "LIDAR": "lidar", "RADAR": "radar", "LASER": "laser", "OLED": "Oh-led", "AMOLED": "Am-oh-led",
   "NATO": "Nay-toe", "UNESCO": "You-ness-ko", "OPEC": "Oh-peck", "FIFA": "Fee-fa", "NASDAQ": "Naz-dack",
   "Nasdaq": "Naz-dack", "Tesla": "Tesla", "Yann LeCun": "Yann Le-Kun", "LeCun": "Le-Kun",
-  "Hassabis": "Hah-sah-biss", "Amodei": "Ah-mo-day", "Altman": "Alt-man", "Musk": "Musk"
+  "Hassabis": "Hah-sah-biss", "Amodei": "Ah-mo-day", "Altman": "Alt-man", "Musk": "Musk",
+  "Isaacman": "Eye-zick-man", "Roscosmos": "Ross-cosmos", "Arianespace": "Ari-ann-space", "Ariane": "Ari-ann",
+  "Soyuz": "Sah-yooz", "Baikonur": "By-ko-noor", "Odysseus": "Oh-diss-ee-us", "ispace": "eye-space",
+  "Gaganyaan": "Guh-gun-yaan", "Chandrayaan": "Chun-druh-yaan", "Europa": "You-roh-puh", "Ganymede": "Gan-ih-meed",
+  "Callisto": "Kuh-liss-toe", "Jezero": "Jez-eh-roh", "Bennu": "Ben-oo", "Ryugu": "Ree-oo-goo", "Arrokoth": "Arrow-coth",
+  "Oort": "Ort", "Euclid": "You-klid", "Gaia": "Guy-uh", "Chandra": "Shahn-druh", "regolith": "reg-uh-lith",
+  "perihelion": "pair-ih-hee-lee-un", "aphelion": "uh-fee-lee-un", "Pleiades": "Plee-uh-deez", "Arecibo": "Air-uh-see-bo",
+  "Atacama": "Ah-tah-kah-mah", "Mauna Kea": "Mow-nuh Kay-uh", "Kourou": "Koo-roo", "Tanegashima": "Tah-neh-gah-shee-mah",
+  "Jiuquan": "Jee-oh-chwan", "Wenchang": "Wun-chahng", "Xichang": "Shee-chahng", "Zhuque": "Jew-chweh",
+  "Gwynne": "Gwin", "Uranus": "Your-uh-nus",
+  "Grok": "Grock", "Groq": "Grock", "Cerebras": "Seh-reb-rus", "Huang": "Hwahng", "Pichai": "Pih-chai",
+  "Nadella": "Nuh-dell-uh", "Suleyman": "Soo-lay-mahn", "Sutskever": "Soots-kev-er", "Murati": "Moo-rah-tee",
+  "Fei-Fei Li": "Fay-Fay Lee", "Qualcomm": "Kwall-com", "Xeon": "Zee-on", "Ryzen": "Rye-zen", "Sora": "Sor-uh",
+  "Cohere": "Co-here", "Veo": "Vay-oh",
+  "Fourier": "Foo-ree-ay", "Fanuc": "Fan-uck", "FANUC": "Fan-uck", "KUKA": "Koo-kuh", "Yaskawa": "Yahs-kah-wah",
+  "Doosan": "Doo-sahn", "Hyundai": "Hun-day", "XPeng": "Ex-peng", "Xpeng": "Ex-peng", "1X": "One X"
  },
  "word": ["NASA", "NOAA", "LIGO", "CERN", "SETI", "ISRO", "JAXA", "DARPA", "NATO", "UNESCO", "OPEC", "FIFA",
           "LIDAR", "RADAR", "LASER", "SONAR", "COVID", "JUICE", "DART", "SOFIA", "VIPER", "LUCY", "PACE", "TESS",
-          "NISAR", "SHERLOC", "BART", "GENE", "SOMA", "APEC", "NIST", "CISA", "OLED", "AMOLED"],
+          "NISAR", "SHERLOC", "ALMA", "BART", "GENE", "SOMA", "APEC", "NIST", "CISA", "OLED", "AMOLED"],
  "spell": ["ESA", "ESO", "EU", "JPL", "JWST", "ISS", "SLS", "HST", "NSF", "NIH", "FDA", "MIT", "UCLA", "USC",
            "IBM", "AMD", "ARM", "TSMC", "ASML", "AI", "AGI", "LLM", "GPT", "GPU", "TPU", "CPU", "NPU", "API",
            "SDK", "UTC", "PT", "ET", "CEO", "CTO", "USA", "UK", "US", "UN", "DNA", "RNA", "MRI", "CT", "EV",
            "AV", "AR", "VR", "XR", "IoT", "SAR", "LEO", "GEO", "MEO", "AU", "SEC", "FTC", "FCC", "BBC", "NSA",
            "ADHD", "ANT", "DNS", "DTL", "GLM", "IRS", "MCP", "MMX", "NGC", "RAI", "RTX", "TV", "VLT", "ZTF",
-           "BMW", "GXO", "MTG", "FCI", "DMV", "MGM", "MAI", "SVG"]
+           "BMW", "GXO", "MTG", "FCI", "DMV", "MGM", "MAI", "SVG", "ULA", "CNSA", "ELT", "ABB"]
 }

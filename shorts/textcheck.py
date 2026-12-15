@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Finds pictures and video frames that show text (slates, title cards, captions, contact info, web addresses),
+so a short never shows them. Script only: numpy + Pillow, no model, no install.
+
+  python shorts/textcheck.py FILE [FILE ...]      prints TEXT or CLEAN per file (videos: clean time ranges)
+
+How it works: text is rows of small, high contrast strokes. For each row the picture is cut into short windows and
+the strokes counted; a text line is a horizontal run of busy windows that is a few pixels tall with quiet rows
+above and below (the gap between lines). Busy textures (trees, rock, lattice towers) are busy in every row, so
+they make tall blocks, not thin lines, and don't count.
+"""
+import json, os, subprocess, sys
+import numpy as np
+from PIL import Image
+
+WORK_W = 640
+
+
+def _box_mean(a, k):
+    """Mean over a k x k box (integral image), same size as a."""
+    p = k // 2; a = np.pad(a, p + 1, mode='edge').astype(np.float64)
+    c = a.cumsum(0).cumsum(1)
+    s = c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]
+    return (s / (k * k))[:a.shape[0] - 2 * p - 1 - (k - 1) + p * 2, :][:, :a.shape[1] - 2 * p - 1 - (k - 1) + p * 2][:a.shape[0], :a.shape[1]]
+
+
+def _gray(im):
+    if not isinstance(im, Image.Image): im = Image.fromarray(np.asarray(im).astype(np.uint8))
+    im = im.convert('L'); w, h = im.size
+    if w != WORK_W: im = im.resize((WORK_W, max(8, round(h * WORK_W / w))), Image.BILINEAR)
+    return np.asarray(im).astype(np.float32)
+
+
+def _runs(row):
+    """Longest run of True in a 1-D bool array, and where it is."""
+    if not row.any(): return 0, 0, 0
+    d = np.diff(np.concatenate(([0], row.astype(np.int8), [0])))
+    st, en = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+    i = int(np.argmax(en - st)); return int(en[i] - st[i]), int(st[i]), int(en[i])
+
+
+def _close(m, gap):
+    """Fill gaps up to `gap` px along each row (spaces between words)."""
+    c = np.concatenate([np.zeros((m.shape[0], 1), np.int32), np.cumsum(m, 1, dtype=np.int32)], 1)
+    w = m.shape[1]; lo = np.clip(np.arange(w) - gap, 0, w); hi = np.clip(np.arange(w) + gap + 1, 0, w)
+    left = (c[:, np.arange(w) + 1] - c[:, lo]) > 0; right = (c[:, hi] - c[:, np.arange(w)]) > 0
+    return m | (left & right)
+
+
+def text_lines(im):
+    """Text lines found in a picture: list of (y0, y1, x0, x1) at 640 px width."""
+    g = _gray(im); h, w = g.shape
+    mean = _box_mean(g, 31)[:h, :w]
+    found = []
+    for s in ((g - mean) > 24, (mean - g) > 24):  # light text on dark, dark text on light
+        t = (s[:, 1:] != s[:, :-1]).astype(np.float32)  # stroke edges along each row
+        k = 24; c = np.concatenate([np.zeros((h, 1), np.float32), np.cumsum(t, 1)], 1)
+        dens = np.zeros((h, w), np.float32); dens[:, k // 2:k // 2 + c.shape[1] - k] = (c[:, k:] - c[:, :-k]) / k
+        m = _close(dens >= 0.16, 10)
+        cov = m.mean(1)
+        runs = [_runs(m[y]) for y in range(h)]
+        rowok = np.array([r[0] >= 64 for r in runs])
+        y = 0
+        while y < h:
+            if not rowok[y]: y += 1; continue
+            y0 = y
+            while y < h and rowok[y]: y += 1
+            y1 = y; bh = y1 - y0
+            if not 5 <= bh <= 56: continue
+            x0 = int(np.median([runs[r][1] for r in range(y0, y1)])); x1 = int(np.median([runs[r][2] for r in range(y0, y1)]))
+            if x1 - x0 < 64: continue
+            # quiet rows just above and below the line (the space between text lines)
+            above = m[max(0, y0 - 7):max(0, y0 - 2), x0:x1]; below = m[min(h, y1 + 2):min(h, y1 + 7), x0:x1]
+            q = [a.mean() for a in (above, below) if a.size]
+            if q and max(q) > 0.35: continue
+            # strokes inside the line: letters fill a fair share of the line but not all of it
+            fill = s[y0:y1, x0:x1].mean()
+            if not 0.08 <= fill <= 0.65: continue
+            found.append((y0, y1, x0, x1))
+    return _merge(found)
+
+
+def _merge(ls):
+    out = []
+    for b in sorted(ls):
+        if out and b[0] <= out[-1][1] + 2 and min(b[3], out[-1][3]) > max(b[2], out[-1][2]):
+            a = out[-1]; out[-1] = (a[0], max(a[1], b[1]), min(a[2], b[2]), max(a[3], b[3]))
+        else: out.append(b)
+    return out
+
+
+def has_text(im):
+    """True when the picture shows real text: two or more text lines, or one line across almost a third of the width (a title or a web address)."""
+    ls = text_lines(im)
+    return len(ls) >= 2 or any(x1 - x0 >= 0.3 * WORK_W for _, _, x0, x1 in ls)
+
+
+def video_clean(path, scan=60, step=1.0):
+    """Seconds of a video with no text on screen: list of [start, end], longest first. Samples one frame a second."""
+    o = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+                        '-of', 'csv=p=0', path], capture_output=True, text=True).stdout.strip().split(',')
+    vw, vh = int(o[0]), int(o[1]); fh = max(8, round(vh * WORK_W / vw)) // 2 * 2
+    r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-t', str(scan), '-i', path, '-vf',
+                        f'fps={1 / step},scale={WORK_W}:{fh}', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'],
+                       capture_output=True, stdin=subprocess.DEVNULL)
+    n = len(r.stdout) // (WORK_W * fh)
+    fr = np.frombuffer(r.stdout[:n * WORK_W * fh], np.uint8).reshape(n, fh, WORK_W) if n else []
+    ok = [not has_text(Image.fromarray(f)) and f.std() > 12 for f in fr]  # also skips black and blank frames
+    out, i = [], 0
+    while i < len(ok):
+        if not ok[i]: i += 1; continue
+        j = i
+        while j < len(ok) and ok[j]: j += 1
+        # a frame stands for the second around it; keep half a second clear of any text frame
+        out.append([round(i * step + (0.5 if i else 0), 2), round(j * step - (0.5 if j < len(ok) else 0), 2)]); i = j
+    return sorted([o for o in out if o[1] - o[0] >= 2], key=lambda o: o[0] - o[1])
+
+
+if __name__ == '__main__':
+    for f in sys.argv[1:]:
+        if f.lower().endswith(('.mp4', '.webm', '.mov')): print(f, 'CLEAN' if (c := video_clean(f)) else 'TEXT', json.dumps(c))
+        else:
+            ls = text_lines(Image.open(f))
+            print(f, 'TEXT' if has_text(Image.open(f)) else 'CLEAN', len(ls))
