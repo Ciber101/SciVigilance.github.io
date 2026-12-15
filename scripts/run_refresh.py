@@ -217,6 +217,10 @@ def main():
             top_changed = bool(((results.get('write') if isinstance(results.get('write'), dict) else {}).get('explainers') or {}).get('top_changed'))
             step('audio', lambda: do_audio(top_changed), results)
         if 'publish' in steps: step('publish', lambda: do_publish(results, push=not a.no_push), results)
+        if 'write' in steps:  # keep the week's stories for the Sunday newsletter (no network, no AI)
+            try:
+                import newsletter; newsletter.collect()
+            except Exception as x: log(f'  newsletter collect skipped: {x}')
         if 'publish' in steps and results.get('publish') not in ('pushed', 'no changes', 'committed (not pushed)'):
             log(f"===== PUBLISH FAILED: {results.get('publish')}")
         log(f'===== done in {time.time() - t0:.0f}s: ' + json.dumps({k: v for k, v in results.items()}, default=str)[:600])

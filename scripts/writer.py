@@ -162,9 +162,22 @@ def opinion_free(sentence, source):
     return all(m.group(0).lower() in source.lower() for m in OPINION.finditer(sentence))
 
 
+# Quoted praise and feelings are still opinions (Tommy: "NO opinions EVER"), even when the source prints them.
+QUOTED = re.compile(r"[“”\"]|\b(said|says|saying|called|calls|noted|added|told)\b", re.I)
+FEEL = re.compile(r"\b(celebrat\w*|extraordinar\w*|deeply|moved|proud|honou?red|thrill\w*|delight\w*|excit\w*|historic|milestone|"
+                  r"great|greatest|wonderful|beautiful|amazing|incredibl[ey]|happy|pleased|grateful|hope[sd]?|hopeful|believe[sd]?|"
+                  r"important|makes? a difference|matters|never easy|demanding|challenging|tested us|best|worst|love[sd]?|"
+                  r"fantastic|tremendous|excellent|outstanding|brilliant|dream|inspir\w*|honou?r)\b", re.I)
+
+
+def fact_only(sentence):
+    """False for a sentence that carries a view: an opinion word, or a quote that praises or expresses a feeling."""
+    return not OPINION.search(sentence) and not (QUOTED.search(sentence) and FEEL.search(sentence))
+
+
 def keep_checked(text, source):
     """Drop sentences with numbers the source doesn't have, or opinion words the source doesn't use."""
-    kept = [s for s in sentences(re.sub(r'\s+', ' ', text or '')) if numbers_ok(s, source) and opinion_free(s, source)]
+    kept = [s for s in sentences(re.sub(r'\s+', ' ', text or '')) if numbers_ok(s, source) and opinion_free(s, source) and fact_only(s)]
     return ' '.join(kept).strip()
 
 
