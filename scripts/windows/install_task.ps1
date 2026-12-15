@@ -25,11 +25,16 @@ Write-Host "Python: $pyExe"
 # Remember where Python and Claude live, because Task Scheduler runs with a thinner PATH than your terminal.
 $work = Join-Path $repo 'work'; New-Item -ItemType Directory -Force -Path $work | Out-Null
 Set-Content -Path (Join-Path $work 'python.txt') -Value $pyExe -Encoding ascii
-$claude = Get-Command claude -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($claude) {
-  Set-Content -Path (Join-Path $work 'claude.txt') -Value $claude.Source -Encoding ascii
-  Write-Host "Claude: $($claude.Source)"
-} else { Write-Warning 'claude is not on PATH; the writer will fall back to Ollama.' }
+# Prefer a real claude.exe: Python can't start the claude.ps1 shim that Get-Command often finds first.
+$cands = @(Join-Path $env:USERPROFILE '.local\bin\claude.exe') +
+         @(Get-Command claude -All -CommandType Application -ErrorAction SilentlyContinue | ForEach-Object Source) +
+         @(Join-Path $env:APPDATA 'npm\claude.cmd')
+$claudePath = $cands | Where-Object { $_ -and $_ -match '\.(exe|cmd|bat)$' -and (Test-Path $_) } |
+              Sort-Object { if ($_ -like '*.exe') { 0 } else { 1 } } | Select-Object -First 1
+if ($claudePath) {
+  Set-Content -Path (Join-Path $work 'claude.txt') -Value $claudePath -Encoding ascii
+  Write-Host "Claude: $claudePath"
+} else { Write-Warning 'No claude.exe or claude.cmd found; the writer will fall back to Ollama.' }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Warning 'git is not on PATH; the refresh needs it.' }
 
 $action  = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c `"$cmd`"" -WorkingDirectory $repo

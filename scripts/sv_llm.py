@@ -67,7 +67,22 @@ def find_claude():
     cands += [os.path.join(home, '.local', 'bin', 'claude.exe'), os.path.join(home, '.local', 'bin', 'claude'),
               os.path.join(home, '.claude', 'local', 'claude.exe'), os.path.join(home, '.claude', 'local', 'claude'),
               os.path.join(appdata, 'npm', 'claude.cmd'), os.path.join(local, 'Programs', 'claude', 'claude.exe')]
-    return next((c for c in cands if c and os.path.isfile(c)), None)
+    found = [c for c in cands if c and os.path.isfile(c)]
+    # Python can start .exe, .cmd and .bat directly; a .ps1 shim needs PowerShell, so prefer a sibling .exe/.cmd.
+    for c in found:
+        if not c.lower().endswith('.ps1'):
+            return c
+        base = c[:-4]
+        for ext in ('.exe', '.cmd'):
+            if os.path.isfile(base + ext):
+                return base + ext
+    return found[0] if found else None
+
+
+def claude_cmd(exe):
+    if exe.lower().endswith('.ps1'):
+        return ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', exe]
+    return [exe]
 
 
 def claude_json(system, user, timeout=1500):
@@ -79,8 +94,8 @@ def claude_json(system, user, timeout=1500):
     # The long instructions go in through stdin, not as an argument: multi-line arguments break the
     # claude.cmd shim that npm installs on Windows.
     # An empty argument can get lost through a .cmd/.bat shim, so there we allow only Read instead of no tools.
-    tools = 'Read' if exe.lower().endswith(('.cmd', '.bat')) else ''
-    cmd = [exe, '-p', '--tools', tools, '--output-format', 'json', '--model', model,
+    tools = 'Read' if exe.lower().endswith(('.cmd', '.bat', '.ps1')) else ''
+    cmd = claude_cmd(exe) + ['-p', '--tools', tools, '--output-format', 'json', '--model', model,
            '--no-session-persistence', '--strict-mcp-config',
            '--system-prompt', 'You are a careful news writer. Follow the instructions in the message exactly and reply with JSON only.']
     t0 = time.time()
@@ -88,14 +103,16 @@ def claude_json(system, user, timeout=1500):
         r = subprocess.run(cmd, input='INSTRUCTIONS:\n' + system + '\n\nINPUT:\n' + user, capture_output=True, text=True, encoding='utf-8',
                            errors='replace', timeout=timeout, cwd=WORK)
     except subprocess.TimeoutExpired:
-        raise LLMError(f'claude timed out after {timeout}s')
+        raise LLMError(f'claude ({exe}) timed out after {timeout}s')
+    except OSError as e:
+        raise LLMError(f'could not start claude ({exe}): {e}')
     try:
         out = json.loads(r.stdout)
     except Exception:
-        raise LLMError(f'claude exit {r.returncode}: {(r.stderr or r.stdout)[-400:]}')
+        raise LLMError(f'claude ({exe}) exit {r.returncode}: {(r.stderr or r.stdout)[-400:]}')
     if out.get('is_error') or out.get('subtype') not in (None, 'success'):
         raise LLMError(f"claude error: {out.get('subtype')} {out.get('terminal_reason')} {str(out.get('result'))[:300]}")
-    print(f'  claude ok in {time.time() - t0:.0f}s', file=sys.stderr)
+    print(f'  claude ok in {time.time() - t0:.0f}s ({exe})', file=sys.stderr)
     return extract_json(out.get('result') or '')
 
 
