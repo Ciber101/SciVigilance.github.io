@@ -97,7 +97,7 @@ def page_info(url, limit):
 
 # Case matters: "US", "U.S.", "a.i. solutions", "Artemis I" and "Phase I" are not first person.
 FIRST_PERSON = re.compile(
-    r"\b(?:[Ww]e|[Oo]urs?|[Uu]s|[Mm]y)\b(?![.’'])|\b[Ww]e['’](?:re|ve|ll|d)\b|\bI['’](?:m|ve|ll|d)\b"
+    r"\b(?:[Ww]e|[Oo]urs?|[Uu]s|[Mm]y)\b|\b[Ww]e['’](?:re|ve|ll|d)\b|\bI['’](?:m|ve|ll|d)\b"
     r"|(?<![.\w])(?<!Artemis )(?<!Apollo )(?<!Gemini )(?<!Phase )(?<!Stage )(?<!Block )(?<!Type )(?<!Part )(?<!Mark )I\b(?![.\w-])"
     r"(?=\s+(?:am|was|have|had|think|believe|feel|will|would|can|could|do|did|don't|want|love|hope|guess|know|see|saw|just|really|found|got|need|mean)\b)")
 JUNK = re.compile(r'(appeared first on|brought to you by|click here|read more|continue reading|sponsored|this article|this post|'
