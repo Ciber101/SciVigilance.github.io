@@ -1,77 +1,91 @@
 {
- "updated": "2026-12-11T00:20:00-08:00",
- "updated_pt": "Dec 11, 2026, 12:20 AM PT",
+ "updated": "2026-12-15T13:20:00-08:00",
+ "updated_pt": "Dec 15, 2026, 1:20 PM PT",
  "stories": [
   {
-   "title": "Neuralink says its brain-computer interface users can now control a robot arm with seven degrees of freedom",
+   "title": "Tuesday Labs positions its small humanoid Voxel as a home assistant priced at $20,000",
    "tag": "Robots",
-   "date": "2026-12-09",
+   "date": "2026-12-15",
    "paragraphs": [
-    "Neuralink announced this week that users of its N1 brain-computer interface implant can independently control robot arms. The company recently received FDA approval to start the LINK Pivotal Study, investigating independent robotic arm use with an implantable BCI. The current hardware approved for the study is a robotic arm with seven joints and a gripper: participants control seven degrees of freedom (DoF) at once — six to position and orient the hand in 3D space and a seventh to open and close the gripper — letting them complete everyday tasks without switching modes, The Robot Report reports.",
-    "According to The Robot Report, Neuralink worked with clinical trial participants for the past two years through virtual and in-person sessions, and has highlighted three key advancements in recent months: a compound calibration task enabling simultaneous control of multiple degrees of freedom instead of one at a time; nonlinear velocity mapping and low-speed independent-use data to reduce stick-slip motion; and continuous learning to filter and auto-classify independent-use data to expand dynamic range.",
-    "Typical interfaces for controlling robotic arms require users to move in one or two axes at a time, toggling between modes, but natural reaching happens all at once. Neuralink found that neural activity during compound movement formed a distinct representation in its foundation model's latent space rather than a simple superposition of isolated movements, and built naturalistic compound calibration tasks in response. The combination of multi-axis and single-axis calibration has resulted in visibly more natural movement and reduced eating cycle times by over 40%, The Robot Report reports.",
-    "Noland Arbaugh, the world's first human Neuralink user, spoke about his experiences at the 2026 Robotics Summit & Expo, an event produced by The Robot Report, and gave a live demonstration of the BCI by playing a virtual game of chess against an audience member. One study participant told Neuralink: “This was the first Thanksgiving in nine years that I was able to feed myself, and my mom was able to sit down next to me and eat her own meal as opposed to feeding me… I already can't imagine my life without the BCI and without this arm.” Neuralink says seven DoF is only the starting point, with next steps including full decoding of hands, fingers and arms (over 27 DoF on each side), stimulation feedback for sensation and proprioception, foundation modeling, shared autonomy, and ultimately abilities beyond those of able-bodied humans."
+    "Tuesday Labs has built a small humanoid robot named Voxel that the startup positions as a domestic assistant. Its first job will be tidying homes, the kind of pick and place work that robotic arms do in logistics centers. The company says the robot is not ready for that work yet. Chief executive Ros Shinkle has prioritized the robot's ability to emote in various ways, including dancing, offering fist bumps and standing around looking quizzical.",
+    "Tuesday hired a Pixar animator to develop the robot's motions, and the robot has an orange plastic shell. At a public demonstration outside San Francisco's Ferry Building, passersby touched the teleoperated robot, fist bumped it and took pictures. Shinkle previously worked as an engineer at Boston Dynamics, where she said she was frustrated by people anthropomorphizing the robots she programmed. She decided to lean into that reaction rather than resist it.",
+    "The article points to Figure AI's experiments with humanoid robots doing tasks in homes, where the task performed best, making a bed, was completed just 67% of the time. Sunday, a robotics startup founded by Tony Zhao, began in-home beta testing this month with about 20 homes and reported that its robots folded 1,860 garments across 121 assigned tasks, almost always without teleoperator control. Voxel costs $20,000 for delivery in 2028, and beta tests are planned in employee homes in the middle of next year."
    ],
    "sources": [
     {
-     "name": "The Robot Report",
-     "url": "https://www.therobotreport.com/inside-neuralinks-brain-controlled-robot-arm/",
-     "date": "2026-12-09"
+     "name": "TechCrunch",
+     "url": "https://techcrunch.com/2026/12/15/will-a-cuter-robot-get-physical-ai-into-homes-faster/",
+     "date": "2026-12-15"
     }
    ],
    "image": {
-    "url": "https://www.therobotreport.com/wp-content/uploads/2026/12/neuralink-study-featured.jpg",
-    "credit": "Neuralink via The Robot Report",
-    "alt": "A Neuralink study participant beside a white robotic arm controlled with the N1 brain-computer interface"
+    "url": "https://techcrunch.com/wp-content/uploads/2026/12/IMG_2412-rotated.jpg?resize=900,1200",
+    "credit": "TechCrunch",
+    "alt": "Tuesday Labs positions its small humanoid Voxel as a home assistant priced at $20,000"
    }
   },
   {
-   "title": "Teradyne Robotics sues China's Dobot over cobot patents at Europe's Unified Patent Court",
+   "title": "TARSBOT robots enter production lines at an Aptiv smart factory",
    "tag": "Robots",
-   "date": "2026-12-10",
+   "date": "2026-12-15",
    "paragraphs": [
-    "Teradyne Robotics A/S, the Denmark-based subsidiary of Teradyne that owns Universal Robots, is suing Chinese collaborative robot arm maker Dobot and several of its European distributors, alleging infringement of patents related to Universal Robots' technology. The case is before the Unified Patent Court's local division in Copenhagen, where Teradyne brought a similar patent case against JAKA Robotics in August 2026. The new suit names Shenzhen Dobot and its German subsidiary Dobot Europe, as well as distributors Diatom, LW Learningwellsw and Dobotnu, The Robot Report reports.",
-    "According to The Robot Report, patent tracker IPverse lists Nov. 18 as the filing date and identifies two European patents: EP1996376, concerning a programmable robot and its user interface, and EP3530420, concerning a robot joint. Both trace back to a Universal Robots application filed in 2007. Teradyne also asserted both patents in its August suit against JAKA's German subsidiary, along with a third, EP3045273. Teradyne Robotics president Jean-Pierre Hathout said: “Protecting our intellectual property means addressing every link in the chain that brings infringing products to market.”",
-    "Teradyne said it filed in Copenhagen because some of the alleged infringement took place in Denmark, and that a ruling would cover 17 of the 18 EU member states participating in the UPC, with Romania excluded; the company says its infringement claim also covers the United Kingdom, Spain, Poland and Switzerland, outside the UPC system. Dobot posted a statement on its social media channels on Dec. 10, 2026. The suit is Teradyne Robotics' second patent case of 2026; the company settled a copyright dispute in Germany against Elite Robots on confidential terms on Oct. 1. Universal Robots launched its Gen 7 cobot platform in September 2026, with three new g-Series arms and a redesigned controller, teach pendant and tool flange."
+    "TARS Robotics says its A-Series industrial embodied AI robots have entered operation in real production-line environments at an Aptiv smart factory. Under the collaboration, Aptiv expects to complete the deployment of 100 units by the end of this year. The company says the robots will cover 8 manufacturing process categories and 33 application scenarios, including flexible assembly, coordinated inspection and production management.",
+    "The team led by Dr. Ding Wenchao, TARS Robotics' co-founder and chief scientist, developed AWE, or AI World Engine, a foundation model the company describes as trained for the physical world and not only for the information world. The company argues that embodied intelligence will not mature merely by attaching a large language model to a robot, and says the model must integrate vision, language, touch, proprioception and action.",
+    "TARS Robotics says it has reached cooperation agreements with several industrial customers and expects deployments approaching 10,000 units by 2027. Ding said, \"As data and pretraining improve, evaluation may become the central bottleneck for embodied AI.\" The article notes that public benchmarks for embodied AI are often small, narrow, tied to specific setups and vulnerable to overfitting."
    ],
    "sources": [
     {
-     "name": "The Robot Report",
-     "url": "https://www.therobotreport.com/teradyne-robotics-sues-chinas-dobot-over-cobot-patents/",
-     "date": "2026-12-10"
+     "name": "IEEE Spectrum",
+     "url": "https://spectrum.ieee.org/tarsbot-embodied-ai-factory-robots",
+     "date": "2026-12-15"
     }
    ],
    "image": {
-    "url": "https://www.therobotreport.com/wp-content/uploads/2026-09-09_2026_Gen-7_Jake_Images-08-featured.jpg",
-    "credit": "Universal Robots via The Robot Report",
-    "alt": "The UR17g-1300 collaborative robot arm with a Weiss Robotics Intrapal end effector"
+    "url": "https://spectrum.ieee.org/media-library/humanoid-robots-with-multi-jointed-arms-assembling-components-in-a-high-tech-factory.png?id=68721547&width=980",
+    "credit": "IEEE Spectrum",
+    "alt": "TARSBOT robots enter production lines at an Aptiv smart factory"
    }
   },
   {
-   "title": "Reflection Robotics emerges from stealth with RM-1, a robot foundation model for existing factory arms",
+   "title": "IEEE Spectrum's video roundup features the biped robot Kangaroo at the beach",
    "tag": "Robots",
-   "date": "2026-12-09",
+   "date": "2026-12-11",
    "paragraphs": [
-    "Reflection Robotics has revealed RM-1, its first foundation model, intended to be compatible with millions of existing factory robot arms. The startup was co-founded in 2025 by Arsalan Mousavian, Clemens Eppner and Christopher Xie; Mousavian and Eppner worked together at Nvidia on robotic manipulation research, while Xie focused on computer vision at Meta. The team closed a $12 million seed round in July, co-led by Cota Capital and Fusion Fund, with plans to train a deep-learning model that could be quickly taught precise tasks.",
-    "According to SiliconANGLE, Mousavian says the transformer-based model can reliably learn tasks like sorting and fastening after just a brief demonstration, and he considers RM-1 a “new category of robot foundation model,” distinct from vision-language-action and world-action models. It is trained on a comparatively sparse dataset of tens of thousands of hours of video. The company also designed a special camera system that attaches to robotic arms, enabling what Mousavian calls “sub-millimeter precision” for tasks like screwing in fasteners or flipping a tricky switch.",
-    "SiliconANGLE reports that Reflection is working with several large manufacturers to get RM-1 operating on production lines, eschewing vertical integration in favor of working across existing robot brands and custom end effectors. Mousavian says existing automation takes six to twelve months to install at a cost of millions of dollars, and speeding that process is key. Dieter Fox, who leads a robotics lab at the Allen Institute for AI and supervised Xie's PhD thesis, said industrial placement tasks “turn out to be much more difficult than one would often think,” and that adding generative AI's ability to perceive context can help robot arms deal with the messiness of the real world."
+    "IEEE Spectrum's weekly Video Friday column features Kangaroo, a biped humanoid robot that went to a beach to test its mobility beyond the controlled environment of a lab. The roundup also highlights a tube-launched drone, which the publication says it would like even more if it could land back in the tube.",
+    "The videos are collected weekly by the robotics team at IEEE Spectrum. The column is written by Evan Ackerman, a senior editor at the publication who has written over 6,000 articles on robotics and technology since 2007. IEEE Spectrum also posts a weekly calendar of upcoming robotics events for the next few months and asks readers to send in their own events."
    ],
    "sources": [
     {
-     "name": "SiliconANGLE",
-     "url": "https://siliconangle.com/2026-12-09/reflection-robotics-launches-with-new-model-to-revolutionize-electronics-manufacturing",
-     "date": "2026-12-09"
-    },
-    {
-     "name": "AI.info",
-     "url": "https://ai.info/news/reflection-robotics-rm-1-factory-robots",
-     "date": "2026-12-09"
+     "name": "IEEE Spectrum",
+     "url": "https://spectrum.ieee.org/video-friday-pal-robotics-kangaroo",
+     "date": "2026-12-11"
     }
    ],
    "image": {
-    "url": "https://ai.info/.netlify/images?url=%2Fmedia%2Fai-generated-images%2Fauto%2Faa98c9d1-33aa-4720-8fc6-746a5372f98f.jpg&w=1200&h=630&fit=cover&fm=jpg&q=85",
-    "credit": "AI.info",
-    "alt": "An industrial robot arm fastening components on a circuit board inside a metal enclosure"
+    "url": "https://spectrum.ieee.org/media-library/headless-humanoid-robot-balancing-on-a-white-box-platform-on-a-boardwalk-by-a-sunny-seaside-beach.png?id=68906533&width=980",
+    "credit": "IEEE Spectrum",
+    "alt": "IEEE Spectrum's video roundup features the biped robot Kangaroo at the beach"
+   }
+  },
+  {
+   "title": "Robot Talk episode 174 looks at resilient aquatic robots with Nina Mahmoudian",
+   "tag": "Robots",
+   "date": "2026-12-11",
+   "paragraphs": [
+    "Robohub's Robot Talk episode 174 is a conversation between host Claire and Nina Mahmoudian, a professor of mechanical engineering at Purdue University, about enhancing resilience and endurance for robots on long-term missions. Her research integrates machine learning, adaptive control, mission planning and multi-robot coordination to enable resilient, energy-aware autonomy across underwater, surface and aerial systems.",
+    "According to the episode description, her work advances adaptation to changing dynamics and degraded operating conditions, as well as autonomous docking and recovery. She has led research programs to improve mission efficiency and endurance for sustained monitoring and exploration of oceans, lakes and rivers, and the episode discusses that research."
+   ],
+   "sources": [
+    {
+     "name": "Robohub",
+     "url": "https://robohub.org/robot-talk-episode-174-resilient-aquatic-robots-with-nina-mahmoudian/",
+     "date": "2026-12-11"
+    }
+   ],
+   "image": {
+    "url": "https://robohub.org/wp-content/uploads/2026/12/Nina-Mahmoudian_preferred-340x425.jpg",
+    "credit": "Robohub",
+    "alt": "Robot Talk episode 174 looks at resilient aquatic robots with Nina Mahmoudian"
    }
   }
  ]
