@@ -32,20 +32,12 @@ def lines(d):
 def text_hash(d): return hashlib.sha1('\n'.join(lines(d)).encode('utf-8')).hexdigest()
 
 TTS_DIR = os.environ.get('KOKORO_DIR', '/workspace/tts')
-PRON_PATHS = [os.path.join(ROOT, 'pronunciations.json'), '/workspace/shorts/pc/pronunciations.json']
 
 def respell(line):
-    """Apply pronunciations.json 'say' (word respellings) and 'spell' (acronyms read letter by letter)."""
-    import re
-    p = next((x for x in PRON_PATHS if os.path.exists(x)), None)
-    if not p: return line
-    pr = json.load(open(p, encoding='utf-8')); say = pr.get('say', {}); spell = set(pr.get('spell', []))
-    def fix(w):
-        m = re.match(r"^(\W*)(.*?)(\W*)$", w); pre, core, post = m.groups()
-        if core in say: return pre + say[core] + post
-        if core in spell: return pre + ' '.join(core) + post
-        return w
-    return ' '.join(fix(w) for w in line.split())
+    """Spoken form of a line: numbers, dates, units, acronyms and names via tts_normalize + pronounce.json."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import tts_normalize
+    return tts_normalize.normalize(line)
 
 def kokoro_wav(d, out, voice='af_heart'):
     import numpy as np, soundfile as sf
@@ -65,7 +57,7 @@ def main():
     if cmd == 'hash': print(text_hash(d)); return
     if cmd == 'script':
         o = sys.argv[2]; os.makedirs(o, exist_ok=True)
-        json.dump({'lines': lines(d), 'pause': 0.6}, open(os.path.join(o, 'script.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        json.dump({'lines': [respell(x) for x in lines(d)], 'lines_raw': lines(d), 'pause': 0.6}, open(os.path.join(o, 'script.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         print(text_hash(d), len(lines(d)), 'lines'); return
     if cmd == 'kokoro':
         wav = '/tmp/tsaudio/kokoro.wav'; os.makedirs('/tmp/tsaudio', exist_ok=True)

@@ -142,10 +142,12 @@ def ollama_json(system, user, timeout=3600):
     body = json.dumps({'model': model, 'stream': False, 'format': 'json',
                        'options': {'temperature': 0.3, 'num_ctx': 32768},
                        'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}).encode()
-    t0 = time.time()
+    from qwen_lock import qwen_lock  # one Qwen job at a time on the PC (site, shorts, newsletter, long forms, X bot)
     try:
-        r = json.load(urllib.request.urlopen(urllib.request.Request(base + '/api/chat', body, {'Content-Type': 'application/json'}),
-                                             timeout=timeout))
+        with qwen_lock(os.environ.get('SV_JOB', os.path.basename(sys.argv[0]) or 'script')):
+            t0 = time.time()
+            r = json.load(urllib.request.urlopen(urllib.request.Request(base + '/api/chat', body, {'Content-Type': 'application/json'}),
+                                                 timeout=timeout))
     except Exception as ex:
         raise LLMError(f'ollama call failed: {ex}')
     print(f'  ollama ({model}) ok in {time.time() - t0:.0f}s', file=sys.stderr)
