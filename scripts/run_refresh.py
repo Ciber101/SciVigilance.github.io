@@ -56,6 +56,17 @@ def git(*args, timeout=300):
 def ok(r): return bool(r) and r.returncode == 0
 
 
+def ensure_identity():
+    # Also store the bot identity in the repo's own config, so any git call (a rebase's inner commits,
+    # an older copy of this script, a manual fix) can commit without asking who it is.
+    for k, v in (('user.name', 'SciVigil Bot'), ('user.email', 'scivigil-bot@users.noreply.github.com')):
+        r = run(['git', 'config', '--local', '--get', k], timeout=30)
+        if not ok(r) or not r.stdout.strip(): run(['git', 'config', '--local', k, v], timeout=30)
+
+
+_SELF = open(os.path.abspath(__file__), 'rb').read()
+
+
 def git_clean_state():
     # A rebase or merge left half done (crash, power cut, conflict) would block every later run.
     gd = os.path.join(ROOT, '.git')
@@ -196,7 +207,7 @@ def push_main():
         if ok(git('push', 'origin', 'HEAD:main', timeout=600)):
             # Only call it pushed once GitHub's main really has this run's data.
             git('fetch', '-q', 'origin', 'main')
-            if ok(git('diff', '--quiet', 'HEAD', 'origin/main', '--', 'data')):
+            if ok(git('merge-base', '--is-ancestor', 'HEAD', 'origin/main')):
                 return 'pushed'
             log('  push said ok but GitHub main does not match this run; retrying')
         if not sync():
@@ -223,15 +234,22 @@ def main():
     if os.path.exists(lock) and time.time() - os.path.getmtime(lock) < 3 * 3600:
         log('another refresh is still running (work/refresh.lock); exiting'); print('REFRESH_BUSY another refresh is running', flush=True); return 0
     open(lock, 'w').write(str(os.getpid()))
-    t0 = time.time(); results = {}
+    t0 = time.time(); results = {}; relaunched = False
     try:
         log(f'===== SciVigilance refresh start ({", ".join(sorted(steps))})')
+        ensure_identity()
         git_clean_state()
         if 'fetch' in steps:
             # Data left half written by a crashed run gets rebuilt anyway; drop it so the pull can't conflict.
             git('checkout', '--', 'data', 'audio', 'img/backgrounds')
         if 'publish' in steps and not a.no_push and not sync():
             log('  pull from GitHub failed; carrying on with the local copy')
+        if os.environ.get('SV_REFRESH_REEXEC') != '1' and open(os.path.abspath(__file__), 'rb').read() != _SELF:
+            # The pull brought a newer copy of this script: run that one, so fixes apply on this run already.
+            log('  run_refresh.py changed on GitHub; restarting with the new copy')
+            os.remove(lock); LOG.close(); relaunched = True
+            return subprocess.call([sys.executable, os.path.abspath(__file__), *sys.argv[1:]],
+                                   env={**os.environ, 'SV_REFRESH_REEXEC': '1'})
         if 'fetch' in steps: step('fetch', do_fetch, results)
         if 'write' in steps: step('write', lambda: do_write(a.force_explainers), results)
         if 'audio' in steps:
@@ -246,7 +264,7 @@ def main():
             log(f"===== PUBLISH FAILED: {results.get('publish')}")
         log(f'===== done in {time.time() - t0:.0f}s: ' + json.dumps({k: v for k, v in results.items()}, default=str)[:600])
     finally:
-        os.remove(lock)
+        if not relaunched: os.remove(lock)
     bad = 'publish' in steps and results.get('publish') not in ('pushed', 'no changes', 'committed (not pushed)')
     failed = [k for k, v in results.items() if v == 'FAILED']
     print(f"{'REFRESH_FAILED' if bad else 'REFRESH_OK'} publish={results.get('publish', '-')} minutes={(time.time() - t0) / 60:.0f}"
