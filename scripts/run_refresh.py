@@ -32,13 +32,13 @@ def log(*a):
     if LOG: LOG.write(line + '\n'); LOG.flush()
 
 
-def run(cmd, timeout=1800, cwd=ROOT):
+def run(cmd, timeout=1800, cwd=ROOT, tail=25):
     log('$', ' '.join(cmd[1:] if cmd[:3] == PY else cmd))
     try:
         r = subprocess.run(cmd, cwd=cwd, env=ENV, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     except subprocess.TimeoutExpired:
         log(f'  timed out after {timeout}s'); return None
-    for ln in (r.stdout + r.stderr).strip().splitlines()[-25:]:
+    for ln in (r.stdout + r.stderr).strip().splitlines()[-tail:]:
         log('  ' + ln)
     if r.returncode != 0: log(f'  exit {r.returncode}')
     return r
@@ -68,11 +68,18 @@ def do_fetch():
     return out
 
 
+def _writer(*args):
+    # Run as a child process so every writer message (and any Claude / Ollama error) lands in the log.
+    r = run(PY + [os.path.join(SCRIPTS, 'writer.py'), *args], timeout=5400, tail=80)
+    try:
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        return {}
+
+
 def do_write(force_explain=False):
-    sys.path.insert(0, SCRIPTS)
-    import writer
-    res = {'summaries': writer.summaries()}
-    res['explainers'] = writer.explainers(force=force_explain)
+    res = {'summaries': _writer('summaries')}
+    res['explainers'] = _writer('explainers', *(['--force'] if force_explain else []))
     return res
 
 

@@ -9,12 +9,28 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $cmd  = Join-Path $repo 'scripts\windows\run_refresh.cmd'
 Write-Host "Repo: $repo"
 
-$py = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } else { 'python' }
-& $py -m pip install --user -r (Join-Path $repo 'requirements.txt')
-
-foreach ($tool in 'git', 'claude') {
-  if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { Write-Warning "$tool is not on PATH; the refresh needs it." }
+# Pick a regular (not free-threaded "3.14t") Python: Pillow's wheels don't load in the free-threaded build.
+$probe = "import sys,sysconfig; print(sys.executable if not sysconfig.get_config_var('Py_GIL_DISABLED') else '')"
+$pyExe = $null
+foreach ($c in @(@('py','-3.14'), @('py','-3.13'), @('py','-3.12'), @('py','-3'), @('python'))) {
+  if (-not (Get-Command $c[0] -ErrorAction SilentlyContinue)) { continue }
+  $args2 = @($c | Select-Object -Skip 1) + @('-c', $probe)
+  $out = (& $c[0] @args2 2>$null | Select-Object -Last 1)
+  if ($LASTEXITCODE -eq 0 -and $out -and (Test-Path $out)) { $pyExe = $out.Trim(); break }
 }
+if (-not $pyExe) { throw 'No regular (non free-threaded) Python 3 found. Install Python 3.13 or 3.14 from python.org.' }
+Write-Host "Python: $pyExe"
+& $pyExe -m pip install --user --quiet -r (Join-Path $repo 'requirements.txt')
+
+# Remember where Python and Claude live, because Task Scheduler runs with a thinner PATH than your terminal.
+$work = Join-Path $repo 'work'; New-Item -ItemType Directory -Force -Path $work | Out-Null
+Set-Content -Path (Join-Path $work 'python.txt') -Value $pyExe -Encoding ascii
+$claude = Get-Command claude -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($claude) {
+  Set-Content -Path (Join-Path $work 'claude.txt') -Value $claude.Source -Encoding ascii
+  Write-Host "Claude: $($claude.Source)"
+} else { Write-Warning 'claude is not on PATH; the writer will fall back to Ollama.' }
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Warning 'git is not on PATH; the refresh needs it.' }
 
 $action  = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c `"$cmd`"" -WorkingDirectory $repo
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddHours(1).AddMinutes(7) `

@@ -122,9 +122,12 @@ def summaries(max_new=None):
     cache = load('summaries.json', {}) or {}
     live = {a['url'] for a in items if a.get('url')}
     cache = {u: v for u, v in cache.items() if u in live}
+    # A rejected draft gets up to 3 tries over later runs (the writer may have been the fallback model);
+    # "too little source text" is final.
+    retry = lambda u: u in cache and not cache[u].get('s') and cache[u].get('why', '').startswith('rejected') and cache[u].get('tries', 1) < 3
     todo, seen = [], set()
     for a in items:
-        if a.get('url') and a['url'] not in cache and a['url'] not in seen:
+        if a.get('url') and (a['url'] not in cache or retry(a['url'])) and a['url'] not in seen:
             seen.add(a['url']); todo.append(a)
     todo = todo[:max_new]
     if not todo:
@@ -158,7 +161,8 @@ def summaries(max_new=None):
                    or re.search(r"\b(we|our|us|we're|we’re|i)\b", s, re.I)
                    or re.search(r'\b(the article|the source|tomorrow)\b', s, re.I))
             if bad:
-                cache[a['url']] = {'s': '', 'why': 'rejected (empty, too short or copied)'}; rej += 1
+                tries = (cache.get(a['url']) or {}).get('tries', 0) + 1
+                cache[a['url']] = {'s': '', 'why': f'rejected (empty, too short or copied) by {writer}', 'tries': tries}; rej += 1
             else:
                 cache[a['url']] = {'s': s}; made += 1
     save('summaries.json', cache)

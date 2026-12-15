@@ -55,15 +55,32 @@ def extract_json(text):
     raise LLMError('no JSON object in model output')
 
 
+def find_claude():
+    """Task Scheduler runs with a thinner PATH than a terminal, so look in the usual places too."""
+    cands = [os.environ.get('SV_CLAUDE')]
+    try:
+        cands.append(open(os.path.join(WORK, 'claude.txt'), encoding='utf-8-sig').read().strip())
+    except Exception:
+        pass
+    cands.append(shutil.which('claude'))
+    home, appdata, local = os.path.expanduser('~'), os.environ.get('APPDATA', ''), os.environ.get('LOCALAPPDATA', '')
+    cands += [os.path.join(home, '.local', 'bin', 'claude.exe'), os.path.join(home, '.local', 'bin', 'claude'),
+              os.path.join(home, '.claude', 'local', 'claude.exe'), os.path.join(home, '.claude', 'local', 'claude'),
+              os.path.join(appdata, 'npm', 'claude.cmd'), os.path.join(local, 'Programs', 'claude', 'claude.exe')]
+    return next((c for c in cands if c and os.path.isfile(c)), None)
+
+
 def claude_json(system, user, timeout=1500):
-    exe = os.environ.get('SV_CLAUDE') or shutil.which('claude')
+    exe = find_claude()
     if not exe:
-        raise LLMError('claude CLI not found on PATH (set SV_CLAUDE)')
+        raise LLMError('claude CLI not found (not on PATH, not in work/claude.txt, not in the usual install folders; set SV_CLAUDE)')
     model = os.environ.get('SV_CLAUDE_MODEL', 'sonnet')
     os.makedirs(WORK, exist_ok=True)
     # The long instructions go in through stdin, not as an argument: multi-line arguments break the
     # claude.cmd shim that npm installs on Windows.
-    cmd = [exe, '-p', '--tools', '', '--output-format', 'json', '--model', model,
+    # An empty argument can get lost through a .cmd/.bat shim, so there we allow only Read instead of no tools.
+    tools = 'Read' if exe.lower().endswith(('.cmd', '.bat')) else ''
+    cmd = [exe, '-p', '--tools', tools, '--output-format', 'json', '--model', model,
            '--no-session-persistence', '--strict-mcp-config',
            '--system-prompt', 'You are a careful news writer. Follow the instructions in the message exactly and reply with JSON only.']
     t0 = time.time()
