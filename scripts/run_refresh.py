@@ -44,8 +44,35 @@ def run(cmd, timeout=1800, cwd=ROOT, tail=25):
     return r
 
 
+BOT = ['-c', 'user.name=SciVigil Bot', '-c', 'user.email=scivigil-bot@users.noreply.github.com']
+
+
 def git(*args, timeout=300):
-    return run(['git', *args], timeout=timeout)
+    # Every git call carries the bot identity, so a rebase never stops to ask who is committing.
+    return run(['git', *BOT, *args], timeout=timeout)
+
+
+def ok(r): return bool(r) and r.returncode == 0
+
+
+def git_clean_state():
+    # A rebase or merge left half done (crash, power cut, conflict) would block every later run.
+    gd = os.path.join(ROOT, '.git')
+    if os.path.isdir(os.path.join(gd, 'rebase-merge')) or os.path.isdir(os.path.join(gd, 'rebase-apply')):
+        log('  a rebase was left unfinished; aborting it'); git('rebase', '--abort')
+    if os.path.exists(os.path.join(gd, 'MERGE_HEAD')):
+        log('  a merge was left unfinished; aborting it'); git('merge', '--abort')
+    u = git('diff', '--name-only', '--diff-filter=U')
+    if ok(u) and u.stdout.strip():
+        log('  files left in conflict; resetting the data folders to the last commit')
+        git('reset', '-q'); git('checkout', 'HEAD', '--', 'data', 'audio', 'img/backgrounds')
+
+
+def sync():
+    r = git('pull', '--rebase', '--autostash', '-X', 'theirs', 'origin', 'main', timeout=600)
+    if not ok(r):
+        git_clean_state()
+    return ok(r)
 
 
 def step(name, fn, results):
@@ -116,12 +143,17 @@ def do_publish(results, push=True):
     bad = json_ok()
     if bad:
         log('  broken JSON, not publishing:', bad)
-        for f in bad: git('checkout', '--', 'data/' + f.split(':')[0])
+        for f in bad: git('checkout', 'HEAD', '--', 'data/' + f.split(':')[0])
         return 'blocked'
     git('add', '-A', 'data', 'audio', 'img/backgrounds')
     st = git('status', '--porcelain', '--', 'data', 'audio', 'img/backgrounds')
     if not st or not st.stdout.strip():
-        return 'no changes'
+        # Nothing new, but an earlier run may have committed and failed to push: send that up now.
+        ahead = git('rev-list', '--count', 'origin/main..HEAD')
+        if not push or not ok(ahead) or ahead.stdout.strip() == '0':
+            return 'no changes'
+        log(f'  {ahead.stdout.strip()} earlier commit(s) not on GitHub yet; pushing them')
+        return push_main()
     s = (results.get('write') or {}).get('summaries') or {}
     e = (results.get('write') or {}).get('explainers') or {}
     try:
@@ -131,13 +163,24 @@ def do_publish(results, push=True):
         counts = 'news'
     msg = (f"Site refresh {time.strftime('%Y-%m-%d %H:%M')} PT: {counts}, {s.get('new', 0)} new summaries"
            + (', explainers rewritten' if e.get('changed') else '') + (f" (writer: {e.get('writer') or s.get('writer')})" if (e.get('writer') or s.get('writer')) else ''))
-    git('-c', 'user.name=SciVigil Bot', '-c', 'user.email=scivigil-bot@users.noreply.github.com', 'commit', '-q', '-m', msg)
+    if not ok(git('commit', '-q', '-m', msg)):
+        return 'commit failed'
     if not push:
         return 'committed (not pushed)'
+    return push_main()
+
+
+def push_main():
     for attempt in range(3):
-        r = git('push', 'origin', 'HEAD:main', timeout=600)
-        if r and r.returncode == 0: return 'pushed'
-        git('pull', '--rebase', '-X', 'theirs', 'origin', 'main')
+        if ok(git('push', 'origin', 'HEAD:main', timeout=600)):
+            # Only call it pushed once GitHub's main really has this run's data.
+            git('fetch', '-q', 'origin', 'main')
+            if ok(git('diff', '--quiet', 'HEAD', 'origin/main', '--', 'data')):
+                return 'pushed'
+            log('  push said ok but GitHub main does not match this run; retrying')
+        if not sync():
+            log('  could not rebase onto GitHub main; this run stays committed locally and goes up next run')
+            return 'push failed'
         time.sleep(10)
     return 'push failed'
 
@@ -161,18 +204,24 @@ def main():
     t0 = time.time(); results = {}
     try:
         log(f'===== SciVigilance refresh start ({", ".join(sorted(steps))})')
-        if 'publish' in steps and not a.no_push:
-            git('pull', '--rebase', '--autostash', 'origin', 'main')
+        git_clean_state()
+        if 'fetch' in steps:
+            # Data left half written by a crashed run gets rebuilt anyway; drop it so the pull can't conflict.
+            git('checkout', '--', 'data', 'audio', 'img/backgrounds')
+        if 'publish' in steps and not a.no_push and not sync():
+            log('  pull from GitHub failed; carrying on with the local copy')
         if 'fetch' in steps: step('fetch', do_fetch, results)
         if 'write' in steps: step('write', lambda: do_write(a.force_explainers), results)
         if 'audio' in steps:
             top_changed = bool(((results.get('write') or {}).get('explainers') or {}).get('top_changed'))
             step('audio', lambda: do_audio(top_changed), results)
         if 'publish' in steps: step('publish', lambda: do_publish(results, push=not a.no_push), results)
+        if 'publish' in steps and results.get('publish') not in ('pushed', 'no changes', 'committed (not pushed)'):
+            log(f"===== PUBLISH FAILED: {results.get('publish')}")
         log(f'===== done in {time.time() - t0:.0f}s: ' + json.dumps({k: v for k, v in results.items()}, default=str)[:600])
     finally:
         os.remove(lock)
-    return 0
+    return 1 if 'publish' in steps and results.get('publish') not in ('pushed', 'no changes', 'committed (not pushed)') else 0
 
 
 if __name__ == '__main__':

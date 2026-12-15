@@ -12,7 +12,7 @@ as fallback) only turns source text into plain sentences. Guards, same spirit as
   - card summaries that copy 10+ words in a row from the source are rejected
   - blocklisted terms / urls (data/blocklist.json) are never written
 If writing fails, the previous files are kept as they are."""
-import argparse, concurrent.futures, datetime, html, json, os, re, sys, urllib.request
+import argparse, concurrent.futures, datetime, html, json, os, re, sys, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sv_llm
@@ -162,10 +162,12 @@ def summaries(max_new=None):
     made = rej = 0; writer = None
     for c in range(0, len(work), 40):
         chunk = work[c:c + 40]
+        t0 = time.time()
         try:
             out, writer = sv_llm.ask_json(f'summaries-{c // 40}', SUM_SYSTEM, json.dumps({'items': chunk}, ensure_ascii=False))
+            print(f'summaries: batch of {len(chunk)} written by {writer} in {time.time() - t0:.0f}s', file=sys.stderr)
         except sv_llm.LLMError as ex:
-            print('summaries: writer failed for a batch, will retry next run:', ex, file=sys.stderr); continue
+            print(f'summaries: writer failed for a batch after {time.time() - t0:.0f}s, will retry next run:', ex, file=sys.stderr); continue
         got = {str(x.get('id')): x.get('s') or '' for x in (out.get('items') or []) if isinstance(x, dict)}
         for w in chunk:
             a, text = src_of[w['id']]
@@ -268,18 +270,33 @@ def explainers(force=False):
         print('explainers: too few fresh candidates; keeping old files'); return {'changed': False, 'top_changed': False, 'writer': None}
     texts = fetch_all([a['url'] for a in cands.values()], 5000)
     cands = {k: a for k, a in cands.items() if len(texts.get(a['url'], '')) >= 500}  # unreadable pages can't back any facts
-    blocks = [f"[{k}] {a['source']} | {a['date']} | {a['title']}\n{texts[a['url']]}" for k, a in cands.items()]
-    try:
-        out, writer = sv_llm.ask_json('explainers', EXP_SYSTEM, 'Candidates:\n\n' + '\n\n'.join(blocks))
-    except sv_llm.LLMError as ex:
-        print('explainers: writer failed; keeping old files:', ex, file=sys.stderr)
-        return {'changed': False, 'top_changed': False, 'writer': None}
-    terms = blocklist(); iso, pt = stamp(); res = {'changed': False, 'top_changed': False, 'writer': writer}
     plan = [('top', 'top_stories.json', 'SAR', 2, 4, 4, 6), ('science', 'science_stories.json', 'S', 1, 4, 1, 6),
             ('ai', 'ai_stories.json', 'A', 1, 4, 1, 6), ('robots', 'robot_stories.json', 'R', 1, 4, 1, 6)]
+
+    # One small call per set instead of one huge one: each finishes in a few minutes, the four run side by side,
+    # and one failing set no longer throws away the other three.
+    def write_set(key, allowed):
+        blocks = [f"[{k}] {a['source']} | {a['date']} | {a['title']}\n{texts[a['url']]}" for k, a in cands.items() if k[0] in allowed]
+        if not blocks:
+            return key, {}, None
+        msg = (f'Write ONLY the "{key}" set this time. Reply with JSON only: {{"{key}": [...]}}\n\nCandidates:\n\n' + '\n\n'.join(blocks))
+        t0 = time.time()
+        try:
+            out, writer = sv_llm.ask_json(f'explainers-{key}', EXP_SYSTEM, msg)
+            print(f'explainers: {key} written by {writer} in {time.time() - t0:.0f}s', file=sys.stderr)
+            return key, out, writer
+        except sv_llm.LLMError as ex:
+            print(f'explainers: {key} writer failed after {time.time() - t0:.0f}s; keeping old file:', ex, file=sys.stderr)
+            return key, {}, None
+
+    workers = 1 if os.environ.get('SV_WRITER', 'auto') == 'ollama' else 4
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+        outs = {k: (o, w) for k, o, w in ex.map(lambda p: write_set(p[0], p[2]), plan)}
+    writers = sorted({w for _, w in outs.values() if w})
+    terms = blocklist(); iso, pt = stamp(); res = {'changed': False, 'top_changed': False, 'writer': '+'.join(writers) or None}
     for key, fname, allowed, min_par, max_par, lo, hi in plan:
         stories, titles = [], set()
-        for s in out.get(key) or []:
+        for s in (outs[key][0] or {}).get(key) or []:
             built = _build_story(s, cands, allowed, texts, terms, min_par, max_par)
             if not built or built[0]['title'].lower() in titles: continue
             story, ids = built
