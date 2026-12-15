@@ -83,7 +83,7 @@ def step(name, fn, results):
         log(f'== {name} done in {time.time() - t0:.0f}s')
     except Exception:
         log(f'== {name} FAILED\n' + traceback.format_exc())
-        results[name] = None
+        results[name] = 'FAILED'
 
 
 def do_fetch():
@@ -155,8 +155,8 @@ def do_publish(results, push=True):
             return 'no changes'
         log(f'  {ahead.stdout.strip()} earlier commit(s) not on GitHub yet; pushing them')
         return push_main()
-    s = (results.get('write') or {}).get('summaries') or {}
-    e = (results.get('write') or {}).get('explainers') or {}
+    s = (results.get('write') if isinstance(results.get('write'), dict) else {}).get('summaries') or {}
+    e = (results.get('write') if isinstance(results.get('write'), dict) else {}).get('explainers') or {}
     try:
         lat = json.load(open(os.path.join(ROOT, 'data', 'latest.json'), encoding='utf-8'))
         counts = f"news {len(lat.get('articles', []))} / AI {len(lat.get('ai', []))} / robots {len(lat.get('robots', []))}"
@@ -200,7 +200,7 @@ def main():
     LOG = open(os.path.join(LOGS, time.strftime('refresh-%Y-%m-%d.log')), 'a', encoding='utf-8')
     lock = os.path.join(WORK, 'refresh.lock')
     if os.path.exists(lock) and time.time() - os.path.getmtime(lock) < 3 * 3600:
-        log('another refresh is still running (work/refresh.lock); exiting'); return 0
+        log('another refresh is still running (work/refresh.lock); exiting'); print('REFRESH_BUSY another refresh is running', flush=True); return 0
     open(lock, 'w').write(str(os.getpid()))
     t0 = time.time(); results = {}
     try:
@@ -214,7 +214,7 @@ def main():
         if 'fetch' in steps: step('fetch', do_fetch, results)
         if 'write' in steps: step('write', lambda: do_write(a.force_explainers), results)
         if 'audio' in steps:
-            top_changed = bool(((results.get('write') or {}).get('explainers') or {}).get('top_changed'))
+            top_changed = bool(((results.get('write') if isinstance(results.get('write'), dict) else {}).get('explainers') or {}).get('top_changed'))
             step('audio', lambda: do_audio(top_changed), results)
         if 'publish' in steps: step('publish', lambda: do_publish(results, push=not a.no_push), results)
         if 'publish' in steps and results.get('publish') not in ('pushed', 'no changes', 'committed (not pushed)'):
@@ -222,7 +222,11 @@ def main():
         log(f'===== done in {time.time() - t0:.0f}s: ' + json.dumps({k: v for k, v in results.items()}, default=str)[:600])
     finally:
         os.remove(lock)
-    return 1 if 'publish' in steps and results.get('publish') not in ('pushed', 'no changes', 'committed (not pushed)') else 0
+    bad = 'publish' in steps and results.get('publish') not in ('pushed', 'no changes', 'committed (not pushed)')
+    failed = [k for k, v in results.items() if v == 'FAILED']
+    print(f"{'REFRESH_FAILED' if bad else 'REFRESH_OK'} publish={results.get('publish', '-')} minutes={(time.time() - t0) / 60:.0f}"
+          + (f" failed_steps={','.join(failed)}" if failed else ''), flush=True)
+    return 1 if bad else 0
 
 
 if __name__ == '__main__':
