@@ -89,9 +89,23 @@ def numbers_ok(sentence, source):
     return all(n in src for n in re.findall(r'\d+(?:\.\d+)?', sentence.replace(',', '')))
 
 
+# SciVigil publishes facts only, never opinions (Tommy's rule). A sentence with one of these words is dropped
+# unless the source itself uses the word (then it's the source's claim, which the prompt says to attribute).
+OPINION = re.compile(r"\b(groundbreaking|ground-breaking|breakthrough|revolutionary|revolutioni[sz]e\w*|game[- ]chang\w+|exciting|excitingly|"
+                     r"impressive|remarkabl[ey]|stunning|incredibl[ey]|amazing|astonishing|fascinating|mind-blowing|unprecedented|"
+                     r"huge|massive|monumental|landmark|historic|thrilling|staggering|jaw-dropping|transformative|paradigm|"
+                     r"major leap|giant leap|crucial|vital|importantly|significantly|notably|interestingly|"
+                     r"this (could|may|might|will) (change|transform|reshape|revolution\w*|pave)|pav(e|es|ing) the way|"
+                     r"why (it|this) matters|it remains to be seen|only time will tell|exciting times)\b", re.I)
+
+
+def opinion_free(sentence, source):
+    return all(m.group(0).lower() in source.lower() for m in OPINION.finditer(sentence))
+
+
 def keep_checked(text, source):
-    """Drop sentences with numbers the source doesn't have."""
-    kept = [s for s in sentences(re.sub(r'\s+', ' ', text or '')) if numbers_ok(s, source)]
+    """Drop sentences with numbers the source doesn't have, or opinion words the source doesn't use."""
+    kept = [s for s in sentences(re.sub(r'\s+', ' ', text or '')) if numbers_ok(s, source) and opinion_free(s, source)]
     return ' '.join(kept).strip()
 
 
@@ -106,11 +120,11 @@ def blocked(blob, terms): return any(t in blob.lower() for t in terms)
 # ---------- card summaries ----------
 SUM_SYSTEM = ("You write short explainers for the news cards of SciVigilance, a science and AI news site. "
               "You get a JSON list of items, each with an id, a headline and source text. For EACH item write 2 to 4 plain sentences "
-              "in your own words, using ONLY facts in that item's source text: first what happened, then why it matters. "
+              "in your own words, using ONLY facts in that item's source text: first what happened, then the context or next step the source states. "
               "Do not copy phrases from the source. Do not add any fact, number, name or claim that is not in the source. "
               "If the source says little, write only 2 short sentences. Write in the third person about the organization or researchers "
               "(never 'we' or 'our'). Keep tense exactly as the source: if something is planned, proposed or a study suggests it, say so; "
-              "never state it as done or proven. No headings, no lists, no quotes, no dashes, no mention of 'the article' or 'the source'. "
+              "never state it as done or proven. NO OPINIONS EVER: only facts the source gives, no judgment or hype words (like groundbreaking, exciting, impressive, remarkable, huge, game changer), no predictions or takes of your own, no 'this matters because'. No headings, no lists, no quotes, no dashes, no mention of 'the article' or 'the source'. "
               "If an item's source text is too thin or off topic, use an empty string. "
               'Reply with JSON only: {"items": [{"id": "...", "s": "..."}]}')
 
@@ -176,6 +190,7 @@ EXP_SYSTEM = """You are the writer for SciVigilance, a site with daily space, sc
 Rules for every story:
 - Use ONLY facts stated in the cited candidates' text. Never invent numbers, names, dates, quotes or claims. Every number you write must appear in the cited text.
 - Attribute claims to who made them ("NASA says", "the researchers report"). Keep tense exactly as the source: planned stays planned, a study suggests stays suggests. No speculation, no hype words.
+- NO OPINIONS EVER. Only facts the sources give. No judgment or hype words (groundbreaking, exciting, impressive, remarkable, stunning, huge, major leap, game changer), no predictions, takes or "what this means" of your own. If the source gives an expert's view, attribute it to them.
 - Plain, clear English for a curious general reader. Third person. No headings, lists, emoji or dashes inside sentences. You may quote one short line in quotation marks if the text has it.
 - Cite 1 to 3 candidate ids per story in "sources". A story may combine candidates only if they cover the same news.
 - "tag" is one of: Space, Physics, Biology, Health, Earth, Tech, AI, Robots.
@@ -229,7 +244,7 @@ def _build_story(s, cands, allowed, texts, terms, min_par, max_par):
     pars = [keep_checked(p, src_text) for p in (s.get('paragraphs') or []) if isinstance(p, str)]
     pars = [p for p in pars if len(words(p)) >= 12][:max_par]
     title = re.sub(r'\s+', ' ', str(s.get('title') or '')).strip()
-    if len(pars) < min_par or not title or not numbers_ok(title, src_text): return None
+    if len(pars) < min_par or not title or not numbers_ok(title, src_text) or not opinion_free(title, src_text): return None
     tag = s.get('tag') if s.get('tag') in TAGS else ({'A': 'AI', 'R': 'Robots'}.get(ids[0][0]) or (cands[ids[0]].get('tags') or ['Space'])[0])
     story = {'title': title, 'tag': tag, 'date': max(cands[i]['date'] for i in ids), 'paragraphs': pars,
              'sources': [{'name': cands[i]['source'], 'url': cands[i]['url'], 'date': cands[i]['date']} for i in ids]}
