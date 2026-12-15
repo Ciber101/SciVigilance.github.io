@@ -22,18 +22,28 @@ A multi-page static site for daily space and science news, built for GitHub Page
 ## Local preview
 Serve the folder with any static server, e.g. `python -m http.server` or `npx serve`, then open `Digest.html` (`index.html` only redirects there).
 
-## Daily SciVigilance site refresh (every 3 hours PT)
-Scheduled at **4:07, 10:07, 16:07, and 22:07 America/Los_Angeles**. The hero line shows a live countdown to the next run.
-
-Run these from the repo root (same order the automation uses):
+## Site refresh (every 3 hours, fully scripted)
+One command does the whole refresh end to end and pushes to `main`:
 
 ```bash
-python3 scripts/update_news.py          # news + AI feed; also calls update_background
-python3 scripts/update_background.py    # rebuild/refresh hourly NASA/ESA/Webb/Hubble/Rubin pool
-python3 scripts/update_x.py             # Latest from X (from data/x_raw.json)
-python3 scripts/update_x_featured.py    # Frontier Voices (from data/x_raw_featured.json)
-python3 scripts/update_shorts.py        # YouTube Shorts list
+python scripts/run_refresh.py            # pull, fetch, write, audio, publish
+python scripts/run_refresh.py --no-push  # dry run: everything but the push
 ```
+
+On Windows it runs from Task Scheduler every 3 hours at :07 past 1, 4, 7, 10, 13, 16, 19 and 22 PT.
+One-time setup: `powershell -ExecutionPolicy Bypass -File scripts\windows\install_task.ps1 -RunNow`.
+Needs Python 3, git (signed in to push), and the `claude` CLI signed in. Logs go to `logs/` (not committed).
+
+What it does:
+1. `git pull --rebase`
+2. `update_news.py` (science, AI, robots feeds + background pool), `update_shorts.py`, X rebuilds from the saved raw files
+3. `writer.py`: card explainers for new cards every run; "Top stories, explained" and the Science / AI / Robots explainers every ~6 hours (`SV_EXPLAIN_HOURS`)
+4. Top stories read-aloud with the Chatterbox voice in `SV_VOICE_DIR` when the stories change (old audio is removed if the voice setup isn't found)
+5. checks every `data/*.json` parses, commits, pushes
+
+The only model step is the writing. `scripts/sv_llm.py` calls Claude Code headless (`claude -p`, no tools, model `SV_CLAUDE_MODEL`, default sonnet) and falls back to local Ollama (`SV_OLLAMA_MODEL`, default the first qwen model) if that fails. Python picks the stories and checks the output: stories can only cite articles the script fetched, sentences with numbers not in the source are dropped, and `data/blocklist.json` is honored. `SV_WRITER=files` writes the prompt to `work/llm/` so a run can be tested by hand.
+
+The old single steps still work on their own (`update_news.py`, `update_background.py`, `update_x*.py`, `update_shorts.py`). `summarize.py` is replaced by `writer.py summaries`.
 
 ### Backgrounds (`scripts/update_background.py`)
 - Builds a pool of **~150+** real space photos stored as compressed ~1920px JPGs in `img/backgrounds/`.

@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""The only model step of the site refresh: writing.
+
+  python scripts/writer.py summaries          -> data/summaries.json   (2 to 4 sentence explainer per news card, new cards only)
+  python scripts/writer.py explainers [--force]-> data/top_stories.json, science_stories.json, ai_stories.json, robot_stories.json
+                                                  (only when the last write is older than SV_EXPLAIN_HOURS, default 5.5)
+
+Python does all the fetching, picking and checking. The model (scripts/sv_llm.py: Claude Code first, local Ollama
+as fallback) only turns source text into plain sentences. Guards, same spirit as the old summarize.py:
+  - stories can only cite source ids that Python gave it, so every link is a real article we read
+  - any sentence with a number that is not in the cited source text is dropped
+  - card summaries that copy 10+ words in a row from the source are rejected
+  - blocklisted terms / urls (data/blocklist.json) are never written
+If writing fails, the previous files are kept as they are."""
+import argparse, concurrent.futures, datetime, html, json, os, re, sys, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sv_llm
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, 'data')
+D = lambda f: os.path.join(DATA, f)
+UA = {'User-Agent': 'Mozilla/5.0 (SciVigilance explainer; +https://ciber101.github.io/SciVigilance.github.io/)'}
+BOILER = re.compile(r'(subscribe|newsletter|cookie|getty images|all rights reserved|sign up|advertis|written, fact-checked)', re.I)
+TAGS = {'Space', 'Physics', 'Biology', 'Health', 'Earth', 'Tech', 'AI', 'Robots'}
+
+
+# ---------- small helpers ----------
+def load(f, default=None):
+    try:
+        return json.load(open(D(f), encoding='utf-8'))
+    except Exception:
+        return default
+
+
+def save(f, obj):
+    tmp = D(f) + '.tmp'
+    json.dump(obj, open(tmp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    os.replace(tmp, D(f))
+
+
+def now_pt():
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.datetime.now(ZoneInfo('America/Los_Angeles'))
+    except Exception:  # Windows without tzdata: fall back to a fixed offset (PST/PDT by month)
+        utc = datetime.datetime.now(datetime.timezone.utc)
+        off = -7 if 3 < utc.month < 11 else -8
+        return utc.astimezone(datetime.timezone(datetime.timedelta(hours=off)))
+
+
+def stamp():
+    t = now_pt().replace(second=0, microsecond=0)
+    return t.isoformat(), t.strftime('%b %d, %Y, %I:%M %p PT').replace(' 0', ' ')
+
+
+def page_text(url, limit):
+    try:
+        h = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read(1500000).decode('utf8', 'ignore')
+    except Exception:
+        return ''
+    h = re.sub(r'<(script|style|nav|footer|header|aside|figure|form)[^>]*>.*?</\1>', ' ', h, flags=re.S | re.I)
+    ps = [html.unescape(re.sub(r'<[^>]+>', ' ', p)) for p in re.findall(r'<p[^>]*>(.*?)</p>', h, re.S | re.I)]
+    ps = [re.sub(r'\s+', ' ', p).strip() for p in ps]
+    ps = [p for p in ps if len(p) > 80 and not BOILER.search(p)]
+    return ' '.join(ps)[:limit]
+
+
+def fetch_all(urls, limit):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        return dict(zip(urls, ex.map(lambda u: page_text(u, limit), urls)))
+
+
+def words(s): return re.findall(r"[a-z0-9']+", s.lower())
+
+
+def overlap(a, b, n=10):
+    bw = words(b); grams = {tuple(bw[i:i + n]) for i in range(len(bw) - n + 1)}
+    aw = words(a); return any(tuple(aw[i:i + n]) in grams for i in range(len(aw) - n + 1))
+
+
+def sentences(s):
+    parts = re.split(r'([.!?]["”’)]?)\s+(?=[A-Z0-9"“])', s.strip())
+    return [x.strip() for x in (a + b for a, b in zip(parts[0::2], parts[1::2] + [''])) if x.strip()]
+
+
+def numbers_ok(sentence, source):
+    src = source.replace(',', '')
+    return all(n in src for n in re.findall(r'\d+(?:\.\d+)?', sentence.replace(',', '')))
+
+
+def keep_checked(text, source):
+    """Drop sentences with numbers the source doesn't have."""
+    kept = [s for s in sentences(re.sub(r'\s+', ' ', text or '')) if numbers_ok(s, source)]
+    return ' '.join(kept).strip()
+
+
+def blocklist():
+    b = load('blocklist.json', {}) or {}
+    return [t.lower() for t in b.get('terms', []) + b.get('urls', [])]
+
+
+def blocked(blob, terms): return any(t in blob.lower() for t in terms)
+
+
+# ---------- card summaries ----------
+SUM_SYSTEM = ("You write short explainers for the news cards of SciVigilance, a science and AI news site. "
+              "You get a JSON list of items, each with an id, a headline and source text. For EACH item write 2 to 4 plain sentences "
+              "in your own words, using ONLY facts in that item's source text: first what happened, then why it matters. "
+              "Do not copy phrases from the source. Do not add any fact, number, name or claim that is not in the source. "
+              "If the source says little, write only 2 short sentences. Write in the third person about the organization or researchers "
+              "(never 'we' or 'our'). Keep tense exactly as the source: if something is planned, proposed or a study suggests it, say so; "
+              "never state it as done or proven. No headings, no lists, no quotes, no dashes, no mention of 'the article' or 'the source'. "
+              "If an item's source text is too thin or off topic, use an empty string. "
+              'Reply with JSON only: {"items": [{"id": "...", "s": "..."}]}')
+
+
+def summaries(max_new=None):
+    max_new = max_new or int(os.environ.get('SV_MAX_NEW', '120'))
+    latest = load('latest.json', {}) or {}
+    items = (latest.get('articles') or []) + (latest.get('ai') or []) + (latest.get('robots') or [])
+    cache = load('summaries.json', {}) or {}
+    live = {a['url'] for a in items if a.get('url')}
+    cache = {u: v for u, v in cache.items() if u in live}
+    todo, seen = [], set()
+    for a in items:
+        if a.get('url') and a['url'] not in cache and a['url'] not in seen:
+            seen.add(a['url']); todo.append(a)
+    todo = todo[:max_new]
+    if not todo:
+        save('summaries.json', cache)
+        print(f'summaries: nothing new ({len(cache)} cached)')
+        return {'new': 0, 'writer': None}
+    texts = fetch_all([a['url'] for a in todo], 2200)
+    work, src_of = [], {}
+    for i, a in enumerate(todo):
+        page = texts.get(a['url'], '')
+        feed = a.get('summary') or ''
+        text = (feed + ' ' + page).strip() if len(page) > 300 else feed
+        if len(words(text)) < 25:
+            cache[a['url']] = {'s': '', 'why': 'too little source text'}; continue
+        k = f'k{i}'
+        src_of[k] = (a, text)
+        work.append({'id': k, 'headline': a['title'], 'source_text': text})
+    made = rej = 0; writer = None
+    for c in range(0, len(work), 40):
+        chunk = work[c:c + 40]
+        try:
+            out, writer = sv_llm.ask_json(f'summaries-{c // 40}', SUM_SYSTEM, json.dumps({'items': chunk}, ensure_ascii=False))
+        except sv_llm.LLMError as ex:
+            print('summaries: writer failed for a batch, will retry next run:', ex, file=sys.stderr); continue
+        got = {str(x.get('id')): x.get('s') or '' for x in (out.get('items') or []) if isinstance(x, dict)}
+        for w in chunk:
+            a, text = src_of[w['id']]
+            s = keep_checked(got.get(w['id'], ''), text + ' ' + a['title'])
+            sents = sentences(s)[:4]; s = ' '.join(sents)
+            bad = (not s or len(words(s)) < 15 or overlap(s, text + ' ' + a['title'])
+                   or re.search(r"\b(we|our|us|we're|we’re|i)\b", s, re.I)
+                   or re.search(r'\b(the article|the source|tomorrow)\b', s, re.I))
+            if bad:
+                cache[a['url']] = {'s': '', 'why': 'rejected (empty, too short or copied)'}; rej += 1
+            else:
+                cache[a['url']] = {'s': s}; made += 1
+    save('summaries.json', cache)
+    print(f'summaries: {len(cache)} cached, {made} new, {rej} rejected, {len(todo)} processed, writer={writer}')
+    return {'new': made, 'writer': writer}
+
+
+# ---------- "explained" articles ----------
+EXP_SYSTEM = """You are the writer for SciVigilance, a site with daily space, science, AI and robotics news. You get candidate stories, each with an id (S = science, A = AI, R = robots), source name, date, headline and the article text we fetched. Write four sets of short explained articles from them.
+
+Rules for every story:
+- Use ONLY facts stated in the cited candidates' text. Never invent numbers, names, dates, quotes or claims. Every number you write must appear in the cited text.
+- Attribute claims to who made them ("NASA says", "the researchers report"). Keep tense exactly as the source: planned stays planned, a study suggests stays suggests. No speculation, no hype words.
+- Plain, clear English for a curious general reader. Third person. No headings, lists, emoji or dashes inside sentences. You may quote one short line in quotation marks if the text has it.
+- Cite 1 to 3 candidate ids per story in "sources". A story may combine candidates only if they cover the same news.
+- "tag" is one of: Space, Physics, Biology, Health, Earth, Tech, AI, Robots.
+- Title: a plain factual headline in sentence case, under 110 characters.
+
+The four sets:
+- "top": 4 to 6 of the biggest stories across all candidates, space first and foremost, then the most important AI, science and robot news. Each has 3 or 4 paragraphs of 60 to 110 words.
+- "science": 2 to 4 stories from S ids only. Natural sciences only (space, physics, chemistry, biology, earth, medicine). No policy, economics, education, wildfire, smoke or pollution-exposure stories. 2 or 3 paragraphs of 50 to 90 words.
+- "ai": 2 to 4 stories from A ids only, about AI models, research and tools. Skip funding, lawsuits and business deals. 2 or 3 paragraphs of 50 to 90 words.
+- "robots": 2 to 4 stories from R ids only, about real robots, humanoids, drones or self-driving machines. 2 or 3 paragraphs of 50 to 90 words.
+Prefer the newest candidates. A story can appear in "top" and in its section, but rewrite it shorter for the section.
+
+Reply with JSON only:
+{"top": [{"title": "...", "tag": "...", "sources": ["S1"], "paragraphs": ["...", "..."]}], "science": [...], "ai": [...], "robots": [...]}"""
+
+
+def _related_score(a, pool):
+    stop = set('the a an of to in on for and or with from by is are was be as at its it this that new how why what can could may will after over into than more most first about their they has have just out up'.split())
+    k = {w for w in re.findall(r"[a-z0-9][a-z0-9'-]{2,}", a['title'].lower()) if w not in stop}
+    return len({b['source'] for b in pool if b is not a and len(k & set(words(b['title'] + ' ' + b.get('summary', '')))) >= 2})
+
+
+def _recent(items, days):
+    cut = (now_pt().date() - datetime.timedelta(days=days)).isoformat()
+    return [a for a in items if (a.get('date') or '') >= cut]
+
+
+def pick_candidates():
+    latest = load('latest.json', {}) or {}
+    terms = blocklist()
+    ok = lambda a: not blocked(a['title'] + ' ' + a['url'], terms)
+    sci = [a for a in latest.get('articles', []) if 'AI' not in (a.get('tags') or []) and ok(a)]
+    ai = [a for a in latest.get('ai', []) if ok(a)]
+    rob = [a for a in latest.get('robots', []) if ok(a)]
+    every = sci + ai + rob
+    sci = sorted(_recent(sci, 3), key=lambda a: (_related_score(a, every), 'Space' in (a.get('tags') or []), a.get('ts', '')), reverse=True)[:14]
+    ai = _recent(ai, 3)[:10]  # already ranked by update_news.py (frontier labs first)
+    rob = _recent(rob, 4)[:8]
+    cands = {}
+    for prefix, lst in (('S', sci), ('A', ai), ('R', rob)):
+        for i, a in enumerate(lst, 1):
+            cands[f'{prefix}{i}'] = a
+    return cands
+
+
+def _build_story(s, cands, allowed, texts, terms, min_par, max_par):
+    if not isinstance(s, dict): return None
+    ids = [i for i in (s.get('sources') or []) if i in cands and i[0] in allowed][:3]
+    if not ids: return None
+    src_text = ' '.join(cands[i]['title'] + ' ' + (cands[i].get('summary') or '') + ' ' + texts.get(cands[i]['url'], '') for i in ids)
+    pars = [keep_checked(p, src_text) for p in (s.get('paragraphs') or []) if isinstance(p, str)]
+    pars = [p for p in pars if len(words(p)) >= 12][:max_par]
+    title = re.sub(r'\s+', ' ', str(s.get('title') or '')).strip()
+    if len(pars) < min_par or not title or not numbers_ok(title, src_text): return None
+    tag = s.get('tag') if s.get('tag') in TAGS else ({'A': 'AI', 'R': 'Robots'}.get(ids[0][0]) or (cands[ids[0]].get('tags') or ['Space'])[0])
+    story = {'title': title, 'tag': tag, 'date': max(cands[i]['date'] for i in ids), 'paragraphs': pars,
+             'sources': [{'name': cands[i]['source'], 'url': cands[i]['url'], 'date': cands[i]['date']} for i in ids]}
+    blob = json.dumps(story, ensure_ascii=False)
+    if blocked(blob, terms) or re.search('[ÃÂ�]|â€', blob): return None
+    return story, ids
+
+
+def explainers(force=False):
+    hours = float(os.environ.get('SV_EXPLAIN_HOURS', '5.5'))
+    old = load('top_stories.json', {}) or {}
+    try:
+        age = (now_pt() - datetime.datetime.fromisoformat(old['updated'])).total_seconds() / 3600
+    except Exception:
+        age = 999
+    if not force and age < hours:
+        print(f'explainers: last written {age:.1f}h ago, next after {hours}h')
+        return {'changed': False, 'top_changed': False, 'writer': None}
+    cands = pick_candidates()
+    if len(cands) < 4:
+        print('explainers: too few fresh candidates; keeping old files'); return {'changed': False, 'top_changed': False, 'writer': None}
+    texts = fetch_all([a['url'] for a in cands.values()], 5000)
+    cands = {k: a for k, a in cands.items() if len(texts.get(a['url'], '')) >= 500}  # unreadable pages can't back any facts
+    blocks = [f"[{k}] {a['source']} | {a['date']} | {a['title']}\n{texts[a['url']]}" for k, a in cands.items()]
+    try:
+        out, writer = sv_llm.ask_json('explainers', EXP_SYSTEM, 'Candidates:\n\n' + '\n\n'.join(blocks))
+    except sv_llm.LLMError as ex:
+        print('explainers: writer failed; keeping old files:', ex, file=sys.stderr)
+        return {'changed': False, 'top_changed': False, 'writer': None}
+    terms = blocklist(); iso, pt = stamp(); res = {'changed': False, 'top_changed': False, 'writer': writer}
+    plan = [('top', 'top_stories.json', 'SAR', 2, 4, 4, 6), ('science', 'science_stories.json', 'S', 1, 4, 1, 6),
+            ('ai', 'ai_stories.json', 'A', 1, 4, 1, 6), ('robots', 'robot_stories.json', 'R', 1, 4, 1, 6)]
+    for key, fname, allowed, min_par, max_par, lo, hi in plan:
+        stories, titles = [], set()
+        for s in out.get(key) or []:
+            built = _build_story(s, cands, allowed, texts, terms, min_par, max_par)
+            if not built or built[0]['title'].lower() in titles: continue
+            story, ids = built
+            if key != 'top':
+                img = cands[ids[0]].get('image')
+                if img and img.startswith('https://'):
+                    story['image'] = {'url': img, 'credit': cands[ids[0]]['source'], 'alt': story['title']}
+            titles.add(story['title'].lower()); stories.append(story)
+        stories = stories[:hi]
+        if len(stories) < lo:
+            print(f'explainers: {key} has {len(stories)} usable stories (need {lo}); keeping old {fname}'); continue
+        prev = load(fname, {}) or {}
+        new = {'updated': iso, 'updated_pt': pt, 'stories': stories}
+        if key == 'top' and prev.get('audio') and [s['paragraphs'] for s in prev.get('stories', [])] == [s['paragraphs'] for s in stories]:
+            new['audio'] = prev['audio']
+        save(fname, new)
+        res['changed'] = True
+        if key == 'top': res['top_changed'] = True
+        print(f'explainers: wrote {fname} with {len(stories)} stories')
+    return res
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('what', choices=['summaries', 'explainers'])
+    ap.add_argument('--force', action='store_true')
+    a = ap.parse_args()
+    r = summaries() if a.what == 'summaries' else explainers(a.force)
+    print(json.dumps(r))
