@@ -288,6 +288,8 @@ def add_outro(job):
     if sc and sc.get('lines'):
         if sc['lines'][-1].strip() != OUTRO: sc['lines'].append(OUTRO)
         sc['outro_gap'] = 1.3  # end card is on screen about a second before the outro line
+        sc['outro_say'] = 'Like the video, if you want.'  # comma and period: read as a statement, not a question
+        sc['outro_exaggeration'] = 0.55  # a little more lift than the story lines, so it sounds encouraging
         jsave(p, sc)
 
 

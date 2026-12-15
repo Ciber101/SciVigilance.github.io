@@ -145,12 +145,12 @@ CODE_GAP = 0.0  # no added pauses (sample-4 style)
 SENT_GAP = 0.25
 hot = " ".join(PRON.get("whisper_hints", []))
 
-def synth(text, seed):
+def synth(text, seed, exag=None):
     torch.manual_seed(seed)
     for t in range(3):
         try:
             with torch.inference_mode():
-                w = tts.generate(text, exaggeration=EXAG, cfg_weight=CFGW, **VOICE_KW)
+                w = tts.generate(text, exaggeration=EXAG if exag is None else exag, cfg_weight=CFGW, **VOICE_KW)
             return trim(w.squeeze().float().cpu().numpy().astype(np.float32))
         except torch.cuda.OutOfMemoryError:
             gc.collect(); torch.cuda.empty_cache(); make_room(3.0)
@@ -202,22 +202,45 @@ def score(spoken, ws):
     crit = [e for e in errs if any(len(x) >= 6 or x in hard or x in NUMW or x in SMALLW for x in e.split(" -> ")[0].split())]
     return sm.ratio(), errs, crit, hw, sm
 
+def falls(a):
+    """True when the pitch drops toward the end of the take (a statement), False when it rises (sounds like a question)."""
+    fr, hop = int(SR * 0.04), int(SR * 0.01); f0 = []
+    lo, hi = int(SR / 350), int(SR / 70)
+    for i in range(0, len(a) - fr, hop):
+        x = a[i:i + fr] - a[i:i + fr].mean()
+        if np.sqrt((x * x).mean()) < 0.02: continue
+        ac = np.correlate(x, x, "full")[fr - 1:]
+        if ac[0] <= 0: continue
+        k = lo + int(np.argmax(ac[lo:hi]))
+        if ac[k] / ac[0] > 0.45: f0.append(SR / k)
+    if len(f0) < 12: return True
+    n = len(f0); mid = np.median(f0[n // 4: 3 * n // 4]); end = np.median(f0[-max(3, n // 5):])
+    return end <= mid * 0.97
+
+
+OUTRO_LI = len(cfg["lines"]) - 1 if cfg.get("outro_say") else -1
 out, chunks_all, t, report = [], [], 0.0, []
 for li, line in enumerate(cfg["lines"]):
     chunks, per = prep_line(line); spoken = " ".join(c[0] for c in chunks)
+    exag = None
+    if li == OUTRO_LI:  # the outro: said as an encouraging statement, never with a question's rising end
+        chunks = [(tts_normalize.normalize(cfg["outro_say"]) if tts_normalize else cfg["outro_say"], False)]
+        exag = cfg.get("outro_exaggeration", 0.55)
     best = None
-    for attempt in range(5):
+    for attempt in range(8 if li == OUTRO_LI else 5):
         parts = []
         for ci, (txt, code) in enumerate(chunks):
-            a = synth(txt, 1000 * li + 17 * attempt + ci)
+            a = synth(txt, 1000 * li + 17 * attempt + ci, exag)
             if parts: parts.append(np.zeros(int(SR*SENT_GAP), np.float32))
             parts.append(a)
         a = np.concatenate(parts); ws = transcribe(a)
         r, errs, crit, hw, sm = score(spoken, ws)
-        print(f"line {li+1} try {attempt+1}: match={r:.2f} crit={crit}", flush=True)
-        if best is None or (len(crit), -r) < (len(best[2]), -best[1]): best = (a, r, crit, errs, hw, sm)
-        if not crit and r >= 0.93: break
-    a, r, crit, errs, hw, sm = best
+        fl = falls(a) if li == OUTRO_LI else True
+        print(f"line {li+1} try {attempt+1}: match={r:.2f} crit={crit}" + ("" if fl else " rising end"), flush=True)
+        key = (len(crit), not fl, -r)
+        if best is None or key < best[6]: best = (a, r, crit, errs, hw, sm, key)
+        if not crit and r >= 0.93 and fl: break
+    a, r, crit, errs, hw, sm, _ = best
     report.append({"line": line, "spoken": spoken, "match": round(r, 3), "errors": errs, "critical": crit})
     # word timing: map each display word to its spoken tokens, align tokens to whisper tokens
     sw = line.split(); owner, ref = [], []
