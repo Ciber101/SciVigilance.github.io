@@ -197,8 +197,8 @@ def commons(q, n=4):
         ii = (p.get('imageinfo') or [{}])[0]; em = ii.get('extmetadata', {})
         lic = html.unescape(re.sub('<[^>]+>', '', em.get('LicenseShortName', {}).get('value', ''))).strip()
         if not OK_LIC.match(lic) or ii.get('width', 0) < 1000 or 'jpeg' not in ii.get('mime', '') and 'png' not in ii.get('mime', ''): continue
-        art = html.unescape(re.sub('<[^>]+>', '', em.get('Artist', {}).get('value', ''))).strip()[:60] or 'Wikimedia Commons'
-        out.append({'url': ii.get('thumburl') or ii['url'], 'title': p['title'].replace('File:', '').rsplit('.', 1)[0][:70],
+        art = html.unescape(re.sub('<[^>]+>', '', em.get('Artist', {}).get('value', ''))).strip() or 'Wikimedia Commons'
+        out.append({'url': ii.get('thumburl') or ii['url'], 'title': p['title'].replace('File:', '').rsplit('.', 1)[0],
                     'credit': art, 'license': 'PD' if 'public' in lic.lower() else lic})
         if len(out) >= n: break
     return out
@@ -221,7 +221,7 @@ def nasa_videos(q, n=2):
         except Exception: continue
         mp4 = [a for a in assets if a.endswith('.mp4')]
         url = next((a for k in ('~large', '~medium', '~orig') for a in mp4 if k + '.mp4' in a), None)
-        if url: out.append({'url': url.replace('http://', 'https://'), 'title': meta.get('title', '')[:70],
+        if url: out.append({'url': url.replace('http://', 'https://'), 'title': meta.get('title', ''),
                             'credit': (meta.get('center') or 'NASA').replace('JPL', 'NASA/JPL'), 'license': 'Public domain', 'video': True})
         if len(out) >= n: break
     return out
@@ -237,8 +237,8 @@ def commons_videos(q, n=2):
         ii = (p.get('imageinfo') or [{}])[0]; em = ii.get('extmetadata', {})
         lic = html.unescape(re.sub('<[^>]+>', '', em.get('LicenseShortName', {}).get('value', ''))).strip()
         if not OK_LIC.match(lic) or ii.get('width', 0) < 1000 or ii.get('size', 0) > 300e6: continue
-        art = html.unescape(re.sub('<[^>]+>', '', em.get('Artist', {}).get('value', ''))).strip()[:60] or 'Wikimedia Commons'
-        out.append({'url': ii['url'], 'title': p['title'].replace('File:', '').rsplit('.', 1)[0][:70], 'credit': art,
+        art = html.unescape(re.sub('<[^>]+>', '', em.get('Artist', {}).get('value', ''))).strip() or 'Wikimedia Commons'
+        out.append({'url': ii['url'], 'title': p['title'].replace('File:', '').rsplit('.', 1)[0], 'credit': art,
                     'license': 'PD' if 'public' in lic.lower() else lic, 'video': True})
         if len(out) >= n: break
     return out
@@ -249,11 +249,10 @@ def media(job, slot, story, meta):
     found = []
     # the story's own picture only when it is US government work (public domain); publisher photos are not ours to use
     if story.get('image', {}).get('url') and re.search(r'\b(NASA|JPL|NOAA|USGS)\b', story['image'].get('credit', '')):
-        found.append({'url': story['image']['url'], 'title': story['image'].get('alt', story['title'])[:70],
+        found.append({'url': story['image']['url'], 'title': story['image'].get('alt', story['title']),
                       'credit': story['image']['credit'], 'license': 'Public domain'})
     for q in (meta.get('search') or [])[:5]:
-        if slot == 'space': found += nasa_images(q, 3)
-        found += commons(q, 3)
+        for m in (nasa_images(q, 3) if slot == 'space' else []) + commons(q, 3): m['q'] = q; found.append(m)
     got, seen = [], set()
     for m in found:
         if m['url'] in seen or len(got) >= 12: continue
@@ -263,7 +262,7 @@ def media(job, slot, story, meta):
         if size: m.update(key=key, w=size[0], h=size[1]); got.append(m)
     os.makedirs(os.path.join(job, 'vid'), exist_ok=True); vids = []
     for q in (meta.get('search') or [])[:4]:
-        vids += (nasa_videos(q, 2) if slot == 'space' else []) + commons_videos(q, 1)
+        for m in (nasa_videos(q, 2) if slot == 'space' else []) + commons_videos(q, 1): m['q'] = q; vids.append(m)
     for m in vids:
         if m['url'] in seen or sum(1 for g in got if g.get('video')) >= 4: continue
         seen.add(m['url']); n = sum(1 for g in got if g.get('video')) + 1
@@ -293,11 +292,37 @@ def voice(job):
 
 
 # ------------------------------------------------------------------ shots
+def clip(s, n):
+    """Shorten to n chars at a word boundary (never mid word)."""
+    s = re.sub(r'\s+', ' ', s or '').strip()
+    if len(s) <= n: return s
+    cut = s[:n + 1].rsplit(' ', 1)[0].rstrip(' ,;:|-_(')
+    cut = re.sub(r'(\s+(?:a|an|and|at|by|for|from|in|of|on|or|the|to|with))+$', '', cut, flags=re.I)
+    return cut if len(cut) >= n // 3 else s[:n].rstrip()
+
+
 def short_credit(m):
-    who = re.sub(r'\s+', ' ', m.get('credit') or '').strip()
+    who = clip(m.get('credit'), 34)
     lic = m.get('license', '')
     lic = '' if lic == 'source' else (', PD' if lic.lower().startswith(('pd', 'public')) else f', {lic}')
-    return f"{m['title'][:48]} | {who[:40]}{lic}".strip(' |')
+    return f"{clip(m['title'], 40)} | {who}{lic}".strip(' |')
+
+
+STOP = set('the and for with from that this was were are has have its into over after about than their they them will would also more most said says new first'.split())
+
+
+def match_score(text, m):
+    """How well a picture or clip fits a narration line: shared words with its title count double, with its search once."""
+    tw = words(text) - STOP
+    return 2 * len(tw & (words(m.get('title', '')) - STOP)) + len(tw & (words(m.get('q', '')) - STOP))
+
+
+def best(items, text, used, need=None, min_score=0):
+    pool = [m for m in items if (need is None or m.get('dur', 0) >= need)]
+    scored = sorted(pool, key=lambda m: (m['key'] in used, -match_score(text, m)))
+    for m in scored:
+        if match_score(text, m) >= min_score and m['key'] not in used: return m
+    return None if min_score else (scored[0] if scored else None)
 
 
 def shots(job, slot, meta, creds):
@@ -306,31 +331,34 @@ def shots(job, slot, meta, creds):
     beats = meta.get('beats') or []; qi = meta.get('quote_line', -1); q = meta.get('quote') or {}
     rnd = random.Random(hashlib.md5(job.encode()).hexdigest())
     sh, ovs, labels = [], [], []
-    imgs = [m for m in creds if not m.get('video')]; vids = [dict(m) for m in creds if m.get('video')]; ii = 0
+    imgs = [m for m in creds if not m.get('video')]; vids = [m for m in creds if m.get('video')]; used = set()
+    # each line starts when its first word is spoken, so the headline, picture and caption change together
+    starts = [0.0] + [round(max(0.0, (ln['words'][0][1] if ln.get('words') else ln['start']) - 0.08), 2) for ln in lines[1:]]
     for i, ln in enumerate(lines):
-        t0 = 0.0 if i == 0 else round(ln['start'], 2)
-        t1 = round(lines[i + 1]['start'], 2) if i + 1 < len(lines) else dur
+        t0 = starts[i]; t1 = starts[i + 1] if i + 1 < len(lines) else dur
+        b = beats[i] if i < len(beats) else {}
+        text = ' '.join([ln.get('text', ''), b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
         need = t1 - t0 + 0.6
-        v = next((x for x in vids if not x.get('used') and x['dur'] >= need), None) if i % 2 == 0 and i != qi else None
+        # a clip only when its own title names something in this line (no stray press conference footage)
+        v = best(vids, text, used, need, min_score=2) if i != qi else None
         if v:
-            ss = round(max(0.0, min(3.0, v['dur'] - need)), 2); v['used'] = 1
+            used.add(v['key']); ss = round(max(0.0, min(3.0, v['dur'] - need)), 2)
+            # landscape clips sit in the media card under the headline, so text never covers a face
             sh.append([t0, 'vid' if v['w'] / v['h'] < 1.0 else 'vfit', v['key'], ss])
             labels.append([t0, t1, short_credit(v)])
         elif i == qi and q.get('text'):
-            m = imgs[ii % len(imgs)]; ii += 1
+            m = best(imgs, text, used); used.add(m['key'])
             sh.append([t0, 'quote', m['key'], q['text'], '', q.get('who', '')])
-            labels.append([t0, t1, (q.get('who') or '')[:60]])
+            labels.append([t0, t1, clip(q.get('who'), 60)])
         else:
-            m = imgs[ii % len(imgs)]; ii += 1
-            wide = m['w'] / m['h'] > 1.25
-            if wide and (i % 2 == 1 or m['w'] < 1600):
-                sh.append([t0, 'fit', m['key'], 1.0, 1.05])
+            m = best(imgs, text, used); used.add(m['key'])
+            if m['w'] / m['h'] > 1.25 and m['w'] >= 1600 and i % 2 == 0:
+                a = [round(0.42 + rnd.uniform(-0.05, 0.05), 3), 0.5]; b2 = [round(0.58 + rnd.uniform(-0.05, 0.05), 3), 0.5]
+                if i % 4 == 0: a, b2 = b2, a
+                sh.append([t0, 'pan', m['key'], a, b2, 1.15, 1.2])
             else:
-                a = [round(0.5 + rnd.uniform(-0.08, 0.08), 3), round(0.5 + rnd.uniform(-0.06, 0.06), 3)]
-                b = [round(0.5 + rnd.uniform(-0.08, 0.08), 3), round(0.5 + rnd.uniform(-0.06, 0.06), 3)]
-                sh.append([t0, 'img', m['key'], a, b, 1.0, round(1.06 + rnd.uniform(0, 0.05), 3)])
+                sh.append([t0, 'fit', m['key'], 1.0, round(1.05 + rnd.uniform(0, 0.03), 3)])
             labels.append([t0, t1, short_credit(m)])
-        b = beats[i] if i < len(beats) else {}
         ovs.append([t0, t1, b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
     src = ', '.join(s['name'] for s in (meta.get('sources') or [])[:2])
     jsave(os.path.join(job, 'shots.json'), {'dur': dur, 'topic': TOPIC[slot], 'source': src, 'shots': sh, 'ovs': ovs, 'labels': labels})

@@ -13,8 +13,9 @@ Layout (YouTube Shorts / TikTok safe zones: top bar < 150 px, right rail x > 900
 title and channel overlay y > 1560):
   brand bar   y 150    SCIVIGIL wordmark + topic pill
   headline    y 230+   kicker, headline (1 or 2 lines, auto fit), subline, all measured so nothing touches
-  captions    small, right-aligned at x 900, y ~1385 (left of the right rail), 1 to 3 words, active word orange
-  credit      y 1480   small, centered, inside the safe zone
+  media card  y 650-1350, every picture and landscape clip sits here, so headline text never covers a face
+  captions    small, right-aligned at x 975, y ~1500, 1 to 3 words, active word orange
+  credit      y 1592   small, centered, cut at word boundaries
   end card    last 2.2 s: wordmark, tagline, source
 Shots: img (Ken Burns cover), pan, fit / vfit (media card on blurred fill), vid (cover crop), quote (text card).
 """
@@ -27,10 +28,10 @@ W, H, FPS = 1080, 1920, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORANGE, WHITE, INK, NAVY = (255, 106, 0), (255, 248, 240), (12, 12, 16), (10, 16, 36)
 SAFE_L, SAFE_R = 70, 1010
-CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1385, 1488, 150, 232
-CAP_R, CAP_SIZE, CAP_MAXW = 900, 44, 560  # small captions, bottom right, left of YouTube's buttons (Tommy, Dec 15)
+CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1500, 1592, 150, 232
+CAP_R, CAP_SIZE, CAP_MAXW = 940, 44, 600  # small captions low at the bottom right, above the credit line (Tommy, Dec 15)
 END_CARD = 2.2
-MEDIA_Y, MEDIA_H = 930, 560  # media card band 650-1210, under the headline, above captions
+MEDIA_Y, MEDIA_H = 1000, 700  # media card band 650-1350, under the headline, above captions
 TOPIC_NAMES = {'space': 'SPACE', 'science': 'SCIENCE', 'ai': 'AI', 'robots': 'ROBOTICS', 'robotics': 'ROBOTICS'}
 
 # ------------------------------------------------------------------ fonts
@@ -54,6 +55,11 @@ def font(weight, size):
 
 
 def spaced(s, n=1): return (' ' * n).join(s)
+
+
+def caps(s):
+    """Upper case, but keep acronym plurals (OTVs, CPUs, LLMs) with a small s."""
+    return ' '.join(t if re.fullmatch(r"[^\w]*[A-Z0-9]{2,}s[^\w]*", t) else t.upper() for t in str(s).split(' '))
 
 
 def wrap(d, text, f, maxw, maxlines):
@@ -202,7 +208,7 @@ def frame_of(job, i, t, preview=False):
         else: z = s[5] + (s[6] - s[5]) * p; cx = s[3][0] + (s[4][0] - s[3][0]) * p
         bg = blur_fill(im, k).copy()
         cw = iw / z; fw = 980; fh = min(MEDIA_H, int(fw * ih / cw)); ch = cw * fh / fw
-        x0 = min(max(cx * iw - cw / 2, 0), iw - cw); y0 = max(0, (ih - ch) / 2)
+        x0 = min(max(cx * iw - cw / 2, 0), iw - cw); y0 = max(0, (ih - ch) * 0.35)
         fg = np.asarray(im.resize((fw, fh), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))).astype(np.float32)
         return card(bg, fg, MEDIA_Y)
     if kind in ('vid', 'vfit'):
@@ -263,7 +269,7 @@ def caption_img(chunk_id, words, active, scale):
     key = (chunk_id, active, round(scale, 2))
     if key in _CAP: return _CAP[key]
     f = font('black', int(CAP_SIZE * scale)); tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
-    toks = [clean_word(w[0]).upper() for w in words]
+    toks = [caps(clean_word(w[0])) for w in words]
     lines = wrap(tmp, ' '.join(toks), f, CAP_MAXW, 2) or [' '.join(toks)]
     sw = max(3, int(5 * scale)); pad = 16
     lw = max(tmp.textlength(l, font=f) for l in lines)
@@ -321,9 +327,9 @@ def headline(d, ov, t0, t, t1, kick, big, sub):
     y = HEAD_Y + yo
     if kick:
         kf = font('bold', 30)
-        d.text((SAFE_L, y), spaced(kick.upper()), font=kf, fill=a(ORANGE), anchor='lt')
+        d.text((SAFE_L, y), spaced(caps(kick)), font=kf, fill=a(ORANGE), anchor='lt')
         y += 30 + 18
-    f, lines, sz = fit_text(d, big.upper(), 'black', 112, 64, SAFE_R - SAFE_L, 2)
+    f, lines, sz = fit_text(d, caps(big), 'black', 112, 64, SAFE_R - SAFE_L, 2)
     for ln in lines:
         d.text((SAFE_L, y + int(sz * 0.86)), ln, font=f, fill=a(WHITE), anchor='ls')
         y += int(sz * 1.0)
@@ -359,6 +365,7 @@ def credit(d, txt, fade):
     if not txt: return
     f = font('medium', 25)
     while d.textlength(txt, font=f) > 900 and f.size > 18: f = font('medium', f.size - 1)
+    while d.textlength(txt, font=f) > 900 and ' ' in txt: txt = txt.rsplit(' ', 1)[0].rstrip(' ,;:|') + '…'
     tw = d.textlength(txt, font=f)
     d.rounded_rectangle((W / 2 - tw / 2 - 16, CREDIT_Y - 19, W / 2 + tw / 2 + 16, CREDIT_Y + 19), 19, fill=(0, 0, 0, int(120 * fade)))
     d.text((W / 2, CREDIT_Y), txt, font=f, fill=(225, 225, 230, int(235 * fade)), anchor='mm')
