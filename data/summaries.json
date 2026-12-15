@@ -53,9 +53,6 @@
  "https://arstechnica.com/security/2026/12/msft-president-says-ai-models-converse-using-language-humans-dont-understand/": {
   "s": "The president of Microsoft says the language AI models use to converse with each other is one humans don't understand. He floated pre-release testing, or even halting, of models deemed too dangerous."
  },
- "https://blog.google/products-and-platforms/products/search/nano-banana-3-search/": {
-  "s": "Nano Banana 3, described by Google as its best and most precise image model, is rolling out globally in Search. Users can create and edit images step by step, with transparent backgrounds, if they are signed in and 18 or older."
- },
  "https://blog.google/products/marketingplatform/analytics/end-of-year-analytics/": {
   "s": "Google Analytics' Ask Advisor brings conversational Gemini insights to year-end review: diagnose 2026 performance, see what worked, and plan 2027."
  },
@@ -141,265 +138,271 @@
  },
  "https://www.nasa.gov/news-release/nasa-sets-coverage-for-crew-13-dragon-space-station-relocation/": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.space.com/astronomy/nasas-next-generation-roman-space-telescope-arrives-at-its-orbital-parking-spot-to-start-unveiling-the-cosmos": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "NASA's Nancy Grace Roman Space Telescope reached its orbital destination at Lagrange point 2—about 1.5 million kilometers from Earth in the direction away from the Sun—on December 8, one day after managers released the telescope's first images of nebulas and galaxy clusters. The position provides exceptionally stable optical performance and an unobstructed view of a wide swath of sky, while keeping the telescope far enough from Earth, the Sun, and the Moon that heat from those bodies cannot interfere with its infrared observations. Although the spacecraft was designed for a five-year lifespan, mission teams expect it could operate for at least 20 years because it has used so little propellant, and it carries a refueling interface in case a future mission makes the journey to service it."
  },
  "https://openai.com/index/dynamic-weird-machine-programming": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.livescience.com/physics-mathematics/particle-physics/scientists-zapped-a-superconductor-with-lasers-solving-a-40-year-old-quantum-mystery": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Cuprate superconductors—compounds containing copper in a negatively charged ion—have puzzled researchers since the 1980s because they exhibit superconductivity at much higher temperatures than most known superconductors, with the HgBaCaCuO family remaining superconductive at around minus 220 degrees Fahrenheit (minus 140 degrees Celsius). New research suggests that conflict between quantum states may explain the unusual behavior that has confounded scientists for roughly four decades."
  },
  "https://phys.org/news/2026-12-stabilizing-tail-longer-mrna-therapeutics.html": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://theconversation.com/ketamine-is-a-confusingly-effective-miracle-drug-for-depression-a-neuroscientist-explains-its-curious-biochemistry-297395": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-agent-preview/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Google has introduced a redesigned agent in Google Flow that allows users to plan, generate, score, and edit multi-shot videos of up to 60 seconds in a single continuous chat thread. Users can describe a project in plain language, and the agent can help plan individual shots, create visuals, add narration, and synchronize music to each cut."
  },
  "https://www.sciencedaily.com/releases/2026/12/261214203434.htm": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.universetoday.com/articles/trappist-1-system-could-be-plagued-by-false-positive-biosignatures-says-paper": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "A new paper published in The Astrophysical Journal by researchers at the University of California, Riverside, warns that spectroscopic searches for signs of life on planets in the TRAPPIST-1 system could be prone to false positives. The host star, an extremely dim M dwarf, absorbs so much ultraviolet radiation that its chemistry can change in ways that mimic biological processes—for instance, allowing methane to accumulate through geological means in a pattern indistinguishable from microbial production when viewed from a distance. Complicating matters further, there is not yet conclusive evidence that any of TRAPPIST-1's seven rocky planets harbor a viable atmosphere, and only three orbit close enough to the star for liquid water to persist on their surfaces."
  },
  "https://www.sciencealert.com/one-of-the-most-common-sleep-ruining-conditions-has-a-substantial-genetic-basis-scientists-find": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://news.mit.edu/2026/from-earth-new-view-of-universe-1211": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
- },
- "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "With National Science Foundation support, researchers at MIT's Plasma Science and Fusion Center are exploring how facilities built for inertial confinement fusion can recreate conditions found inside stars, allowing scientists to study nuclear reactions that cannot be observed directly on Earth. Stars produce elements heavier than iron through a process in which atomic nuclei capture free neutrons during extreme events such as supernovae, and understanding this process requires experimental conditions that do not naturally exist on Earth. The research aims to illuminate how stars form elements and why the universe contains the distribution of elements it does."
  },
  "https://phys.org/news/2026-12-global-tally-cities-villages-wooden.html": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Researchers from Leiden University published the most comprehensive global dataset of building material stocks to date, called MaterialCities, in the journal Scientific Data, estimating that all human settlements together contain approximately 436 billion metric tons of building material. The dataset was built by combining satellite imagery—including nighttime lights and building-height data—with local construction information, and it covers everything from large cities to small rural settlements. Six countries account for about half of the total stock, with China alone representing 25 percent, and the dataset is designed to support disaster recovery planning and assessments of material inequality around the world."
  },
  "https://www.nasa.gov/image-article/great-egret-at-nasa-kennedy/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "A great egret was photographed taking flight on November 24, 2026, over the wetlands of Merritt Island Wildlife Refuge, which shares a border with NASA's Kennedy Space Center in Florida. The refuge and surrounding area are home to more than 330 native and migratory bird species, as well as 25 mammal species, 117 fish species, and 65 amphibian and reptile species."
  },
  "https://www.space.com/space-exploration/asteroid-comet-missions/two-asteroids-snuggle-close-together-space-photo-of-the-day-for-dec-15-2026": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.livescience.com/chemistry/the-dna-discovery-rosalind-franklin-made-before-watson-and-crick": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Researchers studying the history of DNA's discovery are reexamining what crystallographer Rosalind Franklin may have understood before James Watson and Francis Crick built their double-helix model. A 2026 paper in the Journal of the History of Biology investigates the role of a photograph labeled 'Photograph 49' in understanding the history of Franklin's more famous Photograph 51, which Crick and Watson used—after Maurice Wilkins showed it to them without Franklin's knowledge—to build the model for which the three men shared the Nobel Prize in Medicine in 1962."
  },
  "https://theconversation.com/dentistry-violence-proteins-and-species-interbreeding-here-are-2026s-biggest-discoveries-in-human-evolution-295613": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.sciencedaily.com/releases/2026/12/261212075415.htm": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.universetoday.com/articles/hunting-hidden-black-holes-with-space-based-atomic-clocks": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Researchers at UC Berkeley have proposed, in a paper published in Physical Review D, a new type of space-based gravitational-wave detector that would use ultra-precise atomic clocks aboard satellites floating 10 million kilometers apart. Unlike the planned Laser Interferometer Space Antenna, which is scheduled to launch around 2035, this system would be sensitive to the 'decihertz' frequency range—between 10 millihertz and 1 hertz—a gap that includes signals from elusive intermediate-mass black hole mergers. Each satellite would house an ensemble of 10 million strontium atoms held in an optical lattice, and gravitational waves would be detected by measuring subtle shifts in the frequency and arrival time of one-way laser beams sent between satellites."
  },
  "https://phys.org/news/2026-12-bacteria-cleaner-cellulose-pfos-common.html": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://science.nasa.gov/svs/multimedia-nasa-finds-new-structures-at-solar-systems-edge/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "During the first six months of its mission, NASA's Interstellar Mapping and Acceleration Probe discovered new structures at the outer boundary of the heliosphere—the Sun-generated bubble that shields the solar system from harmful cosmic radiation. Among the new features is a wispy formation called the 'filament,' which suggests the heliosphere's edges are scalloped and change over time, while other observations sharpened details of previously identified structures including the heliosphere's tail and surrounding interstellar magnetic fields. The data also pinpointed the solar system's location within the local stellar neighborhood with unprecedented precision, revealing it sits where two interstellar clouds converge. These findings were presented at the American Geophysical Union's 2026 Annual Meeting in San Francisco on December 8."
  },
  "https://theconversation.com/nasa-is-narrowing-down-potential-sites-for-its-lunar-return-heres-how-space-agencies-decide-where-to-land-292554": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "NASA has narrowed the candidate landing sites for its Artemis IV crewed lunar mission—planned for 2028—to nine locations, all near the lunar south pole within the South Pole-Aitken basin, the oldest impact crater on the Moon. Studies suggest the nine sites are 1.6 times less likely to suffer a devastating lunar impact than the Apollo landing sites were, addressing the micrometeorite risk that posed an unrecognized danger during Apollo missions when astronauts spent nearly 300 hours on the surface. The south pole region also holds the largest concentration of the Moon's water, in the form of ice found in deep craters, and the basin is expected to contain important geologic records of the early solar system and inner planets."
  },
  "https://www.space.com/space-exploration/artemis/kazakhstan-home-of-baikonur-cosmodrome-signs-us-led-artemis-accords-for-moon-exploration": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Kazakhstan became the 79th signatory to the Artemis Accords on December 13, joining the U.S.-led framework for responsible lunar and deep-space exploration despite its longstanding ties to the Russian space program through the Baikonur Cosmodrome. Baikonur was the launch site for the first artificial satellite, Sputnik 1, in October 1957 and for the first human spaceflight by Yuri Gagarin in April 1961, and Russia continues to run operations there. Russia has aligned with China's competing International Lunar Research Station initiative, making Kazakhstan's choice to sign the Artemis Accords particularly notable."
  },
  "https://www.livescience.com/health/neuroscience/brain-recordings-captured-in-the-twilight-between-life-and-death-are-revealing-more-about-what-happens-when-we-die": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "ICU physician and neuroscientist Dr. Tarvez Tucker, a professor at Oregon Health and Science University, argues in her new book 'The Brain at Twilight' (Columbia University Press, 2026) that death is not a single finite moment but a process during which the brain continues to show activity. She points to EEG recordings that capture brain activity after cardiac standstill and even after brain waves have apparently ceased as evidence that the boundary between life and death is more complex than commonly understood."
  },
  "https://www.sciencedaily.com/releases/2026/12/261214203101.htm": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.universetoday.com/articles/the-jwst-spots-exomoons-and-other-oddities-in-orion": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "A team of researchers used the James Webb Space Telescope to conduct the first population-scale survey of young planetary-mass objects in the Orion Nebula Cluster, observing several hundred sources over 36 hours at two near-infrared wavelengths. The campaign, led by Mary Anne Limbach of the University of Michigan, found three new exoplanet candidates young enough that they may still retain primordial atmospheres, as well as candidates for transiting exomoons and other unexpected phenomena including storms, flares, and objects called 'dippers.' The findings, published in The Astrophysical Journal Letters, more than doubled the published census of planetary-mass light curves and represent the first time a population of objects reaching down into the planetary mass regime has been monitored in this way."
  },
  "https://phys.org/news/2026-12-giant-virus-mutation.html": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Mimivirus, a giant virus that infects amoebae, has been found by researchers at Virginia Tech and Arizona State University to carry the lowest mutation rate ever recorded in any virus, approximately 28 times below the previous viral record, which was held by herpes simplex virus type 1. The virus's genome spans about 1.1 million DNA letters, far larger than typical viruses such as influenza A, which has about 13,500 genetic letters. An analysis of 343 giant viruses found that larger genomes tended to harbor more DNA repair genes, though whether these genes account for mimivirus's exceptional stability has not yet been tested. The findings raise the possibility that giant viruses may follow the same evolutionary pattern as cellular organisms, in which mutation rates tend to fall as genomes expand."
  },
  "https://theconversation.com/studying-spotted-lanternflies-pee-could-help-researchers-devise-ways-to-control-these-invasive-insects-299046": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://science.nasa.gov/missions/hubble/hubble-reveals-the-darker-side-of-star-formation/": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.livescience.com/space/the-moon/decembers-full-cold-moon-arrives-just-in-time-for-christmas-how-to-see-the-biggest-and-brightest-supermoon-since-2018": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.space.com/astronomy/black-holes/astronomers-discover-2-supermassive-black-holes-are-locked-in-a-record-breaking-cosmic-embrace": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Using NASA's Chandra space telescope, astronomers confirmed the tightest pair of binary supermassive black holes ever found at this stage of the universe's evolution—a system called MG B2016+112 located about 12 billion light-years from Earth, with the two black holes separated by only 570 light-years at a time when the universe was approximately 2 billion years old. The pair could only be identified through gravitational lensing, a phenomenon predicted by Albert Einstein in 1915, in which the gravity of an intervening object bends light and can cause a background source to appear multiple times in a single image. Researchers say the finding provides clues about how supermassive black holes and the galaxies they inhabit grew and interacted in the early universe."
  },
  "https://www.sciencedaily.com/releases/2026/12/261214203256.htm": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.universetoday.com/articles/this-galaxy-has-lots-of-gas-but-refuses-to-form-stars": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://phys.org/news/2026-12-dino-stroll-lays-foundation-future.html": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Dr. Anthony Romilio of the University of Queensland's Dinosaur Lab analyzed the 158-meter Lone Ranger trackway at Dinosaur Valley State Park in Texas, the site's longest documented dinosaur footprint trail, using digital visitor maps produced by the Texas Parks and Wildlife Department. The trackway was made roughly 110 million years ago by a juvenile Acrocanthosaurus walking at estimated speeds of between 1 and 8 km/h, keeping to a nearly straight course while making frequent small directional corrections. Romilio's study, published in Geosciences, introduces a method he calls comprehensive locomotor profiling, which combines footprint measurements, digital motion analysis, and physical estimates such as hip height."
  },
  "https://www.livescience.com/planet-earth/arctic/blood-red-heartbeat-pulses-at-the-center-of-surging-svalbard-glacier-earth-from-space": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "NASA's ITS_LIVE project created a time-lapse visualization from nearly a decade of satellite data showing Stonebreen, a surging glacier on Edgeøya island in Norway's Svalbard archipelago, repeatedly advancing in sudden bursts over eight years in a pattern described as pulsing like a heartbeat. Surging glaciers, which represent only about 1 percent of glaciers worldwide, owe their periodic speed bursts to the way water melts beneath them in summer. Stonebreen terminates in the Barents Sea and forms part of the Edgeøyjøkulen ice sheet, which covers about 530 square miles along the island's east coast."
  },
  "https://science.nasa.gov/image-article/apod-2026-december-15-filaments-on-the-rotating-sun/": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.space.com/space-exploration/on-this-day-in-space-december-14-2026": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "On December 14, 1962, NASA's Mariner 2 spacecraft flew within 21,564 miles (34,675 kilometers) of Venus after a three-and-a-half-month journey from Cape Canaveral, becoming the first spacecraft ever to successfully fly by another planet. The probe overcame several technical problems during the mission—including two solar array power failures and gyroscope issues—to take the first close-up scientific measurements of Venus's atmosphere, mass, and temperature, though it carried no cameras, so no photographs of Venus were captured. The mission also helped NASA learn how to operate a spacecraft at great distances from Earth."
  },
  "https://theconversation.com/when-drugs-hurt-patients-whose-responsibility-is-it-why-going-over-risks-and-benefits-is-only-one-step-in-preventing-harm-296399": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.sciencedaily.com/releases/2026/12/261214013817.htm": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.universetoday.com/articles/a-new-framework-to-probe-short-lived-phase-of-binary-stars": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
- },
- "https://phys.org/news/2026-12-human-dna-compression-genes.html": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.livescience.com/animals/dinosaurs/like-the-dinosaur-had-died-the-day-before-newfound-predator-with-short-arms-had-extremely-well-preserved-killing-claw": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.nasa.gov/image-article/cyclones-spinning-in-opposite-directions/": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.space.com/space-exploration/launches-spacecraft/rocket-lab-electron-surprise-launch-confidential-customer-insight-in-shining-armor": {
   "s": "Rocket Lab flew an unannounced mission on Dec. 14, lifting an Electron rocket from its New Zealand site at 7:34 a.m. EST and placing a single Earth imaging satellite for a confidential customer into low Earth orbit at 292 miles, or 470 kilometers. The company called the flight Insight In Shining Armor and said it was its 23rd launch of 2026 and its 102nd mission overall."
  },
  "https://www.sciencedaily.com/releases/2026/12/261213004658.htm": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.universetoday.com/articles/could-a-spacecraft-surf-its-own-gravitational-waves": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
- },
- "https://phys.org/news/2026-12-rare-celled-predator-tiny-animals.html": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://openai.com/index/enterprise-ai-in-2027": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.marktechpost.com/2026/12/14/best-inference-platforms-kimi-k3-1-pro-deepseek-v4-1-flash/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Both Kimi K3.1 Pro and DeepSeek V4.1 Flash are available on more than 30 inference hosts, but measured performance varies considerably: the difference in speed between the fastest and slowest Kimi K3.1 Pro providers is roughly nine times, with agent-task error rates diverging even further. DeepSeek V4.1 Flash carries an MIT license permitting self-hosting, fine-tuning, and commercial redistribution without revenue thresholds."
  },
  "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://www.marktechpost.com/2026/12/14/deepseek-v4-1-flash-1214-computer-use/": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://openai.com/index/is-insurance-the-answer": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Writer Dean Ball explores how the insurance industry could play a role in governing frontier AI by using independent technical assessments to price the risk of AI agents losing control inside research laboratories. The piece examines unresolved questions about how third-party AI assessment should function, including how assessors could be kept free from industry influence or political pressure and what consequences their findings should carry for model development and deployment."
  },
  "https://openai.com/business/customer-stories/ollive-ai-decisions-api": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Ollive AI is building what its co-founder describes as an insurance layer for AI liability, using OpenAI's Decisions API to check, conversation by conversation, whether AI agents have met the contractual and regulatory requirements of the healthcare and legal clients it serves. In a healthcare demonstration, the system flagged a case in which an agent disclosed a member ID before confirming the caller's identity. The company also connects the tool to Codex to investigate flagged incidents, trace the specific rule that was broken, and identify the point in a conversation where the violation occurred."
  },
  "https://simonwillison.net/2026/Dec/13/astra-is-a-beast/": {
   "s": "OpenAI's GPT-6.3 Astra has been generally available for about 48 hours, and early users are pointing to its ability to produce 2D and 3D animation and modeling. After OpenAI retired its Sora video model earlier this year, one writer found that Astra built an animated clip by first generating reference images with an image generation tool and then writing code, in response to a prompt asking for the most AI slop video possible. The prompts it sent for that imagery leaned on sentimental hyper realistic CGI, saturated color and glossy lighting, and one surprising detail, a pelican on a bicycle, traced back to ChatGPT's memory feature rather than the model weights."
  },
  "https://huggingface.co/blog/ibm-research/rad-tfm": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://huggingface.co/blog/phonon-small": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://simonwillison.net/2026/Dec/13/shot-scraper-video/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "A developer extended the shot-scraper command-line tool, used for taking screenshots and interacting with web pages from a terminal, by adding a video subcommand that records a sequence of browser actions as a video. The command reads a YAML file specifying the actions to perform against a website and was designed so that AI agents can write those instructions without difficulty."
  },
  "https://www.marktechpost.com/2026/12/15/genmo-mochi-2-world-model-robot-control/": {
   "s": "Genmo has introduced Mochi 2, a 45B sparse mixture of experts video diffusion model that predicts the next chunk of video from past frames and simulates and controls robots zero shot. The company reports 59.59 percent across nine suites of the MolmoSpaces simulated manipulation benchmark without DROID specific fine tuning, ahead of ZoeInside-VLA at 49.5 percent and NVIDIA's Cosmos3-Nano-Policy at 39.0 percent, and describes real time pipelined control on a single NVIDIA B200. Genmo says it kept and labeled failed interactions rather than discarding them and trained on video without action labels, and reports that an action head on Mochi 2 matched DINOv3's final accuracy after 28 hours of teleoperation instead of 113 hours. In the company's own blind WorldJudge test, Mochi 2 ranked first of nine video models at 1154.2 Elo."
  },
  "https://blogs.nvidia.com/blog/investing-when-models-keep-getting-better/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "A post in NVIDIA's Nemotron Labs blog series argues that as AI models improve every few months, a company's most durable competitive assets are its internal evaluations, knowledge, and workflows rather than any particular model. The post suggests that frontier models handle difficult reasoning tasks best, that open models can be adapted to frequent, well-defined tasks, and that many enterprise agents already pair both types."
  },
  "https://www.marktechpost.com/2026/12/13/aleph-alpha-bienenelfe-mini-moe-model/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Aleph Alpha released Bienenelfe-Mini, the smallest member of its Bienenelfe model family, a sparse mixture-of-experts language model for English and German with 11.9 billion total parameters and only 0.65 billion active parameters per token. The model runs on a single GPU, carries an Apache 2.0 license with open checkpoints from every training stage, and was pre-trained on approximately 10 trillion tokens. On Aleph Alpha's own evaluation framework, the post-trained model achieves an overall score of 65.5, with 63.0 in English and 68.0 in German."
  },
  "https://www.marktechpost.com/2026/12/13/how-llms-are-trained/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "s": "Large language models are built in two broad phases: pretraining, in which the network learns to predict the next token across trillions of tokens drawn from filtered web text, code, and other sources, followed by post-training, which applies supervised fine-tuning, preference optimization, and reinforcement learning. Research captured in the InstructGPT paper found that a 1.3-billion-parameter post-trained model was preferred over the 175-billion-parameter GPT-3 base model by evaluators, suggesting that training method can outweigh raw parameter count in shaping how a model behaves."
  },
  "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://simonwillison.net/2026/Dec/11/gpt-63-astra/": {
   "s": "OpenAI's GPT-6.3 Astra appears to be its last flagship model of 2026, and self reported benchmarks place it above Gemini 4 Neon and Claude Fable 5.2 on Terminal-Bench 4.1 at one tenth of Fable's cost per task. The company is tripling Astra usage for ChatGPT Plus, Pro and Business users and says API speeds rose 25 percent in both standard and fast modes. The model is multimodal beyond images, accepting audio directly, offering a video understanding tool and supporting persistent reasoning that can be given up to 24 hours to reach a conclusion."
  },
  "https://openai.com/index/introducing-gpt-6-3-astra": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://spectrum.ieee.org/tarsbot-embodied-ai-factory-robots": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://robohub.org/call-for-robot-holiday-videos-2026/": {
   "s": "",
-  "why": "rejected (empty, too short or copied)"
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  },
  "https://spectrum.ieee.org/video-friday-pal-robotics-kangaroo": {
   "s": "IEEE Spectrum's weekly Video Friday roundup features a biped humanoid robot called Kangaroo testing its mobility on a beach outside a controlled laboratory setting, along with a tube launched drone that the column's editor would like to see land back inside its tube. The roundup also maintains a calendar of upcoming robotics events."
+ },
+ "https://phys.org/news/2026-12-big-brown-indirect-echoes-hidden.html": {
+  "s": "A researcher at Johns Hopkins University found that big brown bats can detect objects hidden around corners by bouncing ultrasonic pulses off a reflective surface, using the redirected echoes much as a sonar mirror would work. Preliminary acoustic analyses suggest the bats deliberately aimed their calls at a panel to reach stationary targets they could not reach directly. When tasks grew more demanding, the animals adjusted their calls by firing them in rapid bursts, widening their frequency range, and shortening each pulse as they closed in on a target. The findings are scheduled to be presented at the 191st Meeting of the Acoustical Society of America, running December 15–17 in Baltimore."
+ },
+ "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/": {
+  "s": "Google is sharing case studies showing how scientists are using Gemini 4 models within its Google Antigravity platform to accelerate research across fields including quantum physics, enzyme engineering, and simulation software. Agentic workflows built on these tools are helping researchers verify mathematical proofs, improve the accuracy of protein structure predictions, and speed up open-source scientific software so that large computer simulations can finish in days rather than weeks. More than 10,000 researchers have participated in a free-access pilot program, and Google states it is continuing to expand access to the platform."
+ },
+ "https://phys.org/news/2026-12-parenting-genes-wider-family-contribute.html": {
+  "s": "",
+  "why": "rejected (empty, too short or copied) by claude",
+  "tries": 1
  }
 }
