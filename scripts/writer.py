@@ -95,7 +95,11 @@ def page_info(url, limit):
     return {'desc': desc, 'body': ' '.join(p for p in ps if len(p) > 80 and not BOILER.search(p))[:limit]}
 
 
-FIRST_PERSON = re.compile(r"\b(we|our|us|we're|we’re|i|i'm|my)\b", re.I)
+# Case matters: "US", "U.S.", "a.i. solutions", "Artemis I" and "Phase I" are not first person.
+FIRST_PERSON = re.compile(
+    r"\b(?:[Ww]e|[Oo]urs?|[Uu]s|[Mm]y)\b(?![.’'])|\b[Ww]e['’](?:re|ve|ll|d)\b|\bI['’](?:m|ve|ll|d)\b"
+    r"|(?<![.\w])(?<!Artemis )(?<!Apollo )(?<!Gemini )(?<!Phase )(?<!Stage )(?<!Block )(?<!Type )(?<!Part )(?<!Mark )I\b(?![.\w-])"
+    r"(?=\s+(?:am|was|have|had|think|believe|feel|will|would|can|could|do|did|don't|want|love|hope|guess|know|see|saw|just|really|found|got|need|mean)\b)")
 JUNK = re.compile(r'(appeared first on|brought to you by|click here|read more|continue reading|sponsored|this article|this post|'
                   r'in this (video|episode|article|post)|subscribe|sign up|^by [A-Z])', re.I)
 
