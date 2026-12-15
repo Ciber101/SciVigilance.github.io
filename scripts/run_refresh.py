@@ -33,10 +33,10 @@ def log(*a):
     if LOG: LOG.write(line + '\n'); LOG.flush()
 
 
-def run(cmd, timeout=1800, cwd=ROOT, tail=25):
+def run(cmd, timeout=1800, cwd=ROOT, tail=25, env=None):
     log('$', ' '.join(cmd[1:] if cmd[:3] == PY else cmd))
     try:
-        r = subprocess.run(cmd, cwd=cwd, env=ENV, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+        r = subprocess.run(cmd, cwd=cwd, env=env or ENV, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     except subprocess.TimeoutExpired:
         log(f'  timed out after {timeout}s'); return None
     for ln in (r.stdout + r.stderr).strip().splitlines()[-tail:]:
@@ -111,25 +111,45 @@ def do_write(force_explain=False):
     return res
 
 
+AUDIO_PENDING = os.path.join(ROOT, 'work', 'top_stories_audio_pending')
+NIGHT = os.environ.get('SV_NIGHT', '23:30-06:00')  # Tommy's sleep window: heavy GPU work only then (Dec 15)
+
+
+def night(now=None):
+    now = now or datetime.datetime.now()
+    a, b = [datetime.time(*map(int, x.split(':'))) for x in NIGHT.split('-')]
+    t = now.time()
+    return (a <= t or t < b) if a > b else (a <= t < b)
+
+
 def do_audio(top_changed):
+    """Top stories read aloud. The Chatterbox voice is heavy GPU work, so by day it only notes that new audio is
+    needed; the next run inside the night window makes it. Until then js/main.js hides the button for stale audio."""
     ts = os.path.join(SCRIPTS, 'top_stories_audio.py')
     d = json.load(open(os.path.join(ROOT, 'data', 'top_stories.json'), encoding='utf-8'))
-    if d.get('audio') and not top_changed:
+    if top_changed or not d.get('audio'):
+        os.makedirs(os.path.dirname(AUDIO_PENDING), exist_ok=True); open(AUDIO_PENDING, 'w').close()
+    if not os.path.exists(AUDIO_PENDING):
         return 'unchanged'
+    if not night() and '--audio-now' not in sys.argv:
+        log(f'  top stories audio waits for the night window ({NIGHT}) so the GPU stays free by day')
+        return 'deferred'
     vpy = os.path.join(VOICE_DIR, 'venv', 'Scripts', 'python.exe')
     if not os.path.exists(vpy): vpy = os.path.join(VOICE_DIR, 'venv', 'bin', 'python')
+    vcb = os.path.join(ROOT, 'shorts', 'voice_cb.py')  # site copy: pronunciation fixer + the shared GPU lock
     runs = os.path.join(VOICE_DIR, 'runs', 'top-stories')
-    if os.path.exists(os.path.join(VOICE_DIR, 'voice_cb.py')) and os.path.exists(vpy) and shutil.which('ffmpeg'):
+    if os.path.exists(vcb) and os.path.exists(vpy) and shutil.which('ffmpeg'):
         wav = os.path.join(runs, 'voice.wav')
         if os.path.exists(wav): os.remove(wav)
         run(PY + [ts, 'script', runs])
-        run([vpy, 'voice_cb.py', os.path.join('runs', 'top-stories')], timeout=3600, cwd=VOICE_DIR)
+        env = {**ENV, 'PYTHONIOENCODING': 'utf-8', 'SV_JOB': 'site-voice', 'SV_LOCK_WAIT': '5400'}
+        run([vpy, vcb, runs], timeout=7200, cwd=VOICE_DIR, env=env)
         if os.path.exists(wav):
             r = run(PY + [ts, 'finish', wav])
-            if r and r.returncode == 0: return 'chatterbox'
-    log('  no voice made (Chatterbox folder, its venv or ffmpeg missing, or it failed); removing old audio')
-    run(PY + [ts, 'clear'])
-    return 'cleared'
+            if r and r.returncode == 0:
+                os.remove(AUDIO_PENDING); return 'chatterbox'
+    log('  no voice made (voice venv, ffmpeg or the GPU lock); old audio stays hidden until a later night run')
+    return 'FAILED' if night() else 'deferred'
 
 
 def json_ok():
@@ -192,6 +212,7 @@ def main():
     ap.add_argument('--steps', default='fetch,write,audio,publish')
     ap.add_argument('--no-push', action='store_true')
     ap.add_argument('--force-explainers', action='store_true')
+    ap.add_argument('--audio-now', action='store_true', help='make the top stories audio now, even by day')
     a = ap.parse_args()
     steps = set(a.steps.split(','))
     os.makedirs(WORK, exist_ok=True); os.makedirs(LOGS, exist_ok=True)

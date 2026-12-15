@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SciVigil Shorts template v2: one fixed look, only the content changes.
 
-Run from a job folder (or pass it):  python render.py [JOB_DIR] [--frames 0.5,3,18] [--cpu]
+Run from a job folder (or pass it):  python render.py [JOB_DIR] [--frames 0.5,3,18] [--cpu] [--workers N]
 Job folder holds:
   shots.json   {dur, topic, source, shots, ovs, labels, quotes?}   (written by script, never by hand)
   timing.json  word timings from voice_cb.py (captions come from it)
@@ -18,7 +18,8 @@ title and channel overlay y > 1560):
   end card    last 2.2 s: wordmark, tagline, source
 Shots: img (Ken Burns cover), pan, fit / vfit (media card on blurred fill), vid (cover crop), quote (text card).
 """
-import json, os, re, subprocess, sys
+import contextlib, json, os, re, subprocess, sys, time
+from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -103,7 +104,13 @@ def img(job, k):
     if k not in IM:
         for ext in ('.jpg', '.png', '.jpeg', '.webp', ''):
             p = job.p('img', k + ext)
-            if os.path.exists(p): IM[k] = Image.open(p).convert('RGB'); break
+            if os.path.exists(p):
+                im = Image.open(p).convert('RGB'); iw, ih = im.size
+                # Shrink big sources once: resampling a 4000 px photo every frame is the slowest step of a render.
+                bw = ih * 9 / 16 if iw / ih > 9 / 16 else iw
+                f = min(1.0, 1.35 * W / bw, 2600 / max(iw, ih) if max(iw, ih) > 2600 else 1.0)
+                if f < 0.98: im = im.resize((max(1, round(iw * f)), max(1, round(ih * f))), Image.LANCZOS)
+                IM[k] = im; break
         else: raise SystemExit(f'missing image img/{k}.jpg')
     return IM[k]
 
@@ -112,13 +119,14 @@ def blur_fill(im, key, bright=0.55):
     if key is not None and key in BG: return BG[key]
     iw, ih = im.size; bw, bh = (ih * 9 / 16, ih) if iw / ih > 9 / 16 else (iw, iw * 16 / 9)
     x0, y0 = (iw - bw) / 2, (ih - bh) / 2
-    b = im.transform((270, 480), Image.EXTENT, (x0, y0, x0 + bw, y0 + bh), Image.BILINEAR).filter(ImageFilter.GaussianBlur(10))
+    b = im.resize((270, 480), Image.BILINEAR, box=(x0, y0, x0 + bw, y0 + bh)).filter(ImageFilter.GaussianBlur(10))
     b = np.asarray(b.resize((W, H), Image.BILINEAR)).astype(np.float32) * bright
     if key is not None: BG[key] = b
     return b
 
 
 _MASK = {}
+_SHADOW = {}
 
 
 def round_mask(w, h, r=28):
@@ -131,9 +139,11 @@ def round_mask(w, h, r=28):
 def card(bg, fg, y):
     """Paste fg (float array) as a rounded card with a soft shadow, centered at row y."""
     fh, fw = fg.shape[:2]; x = (W - fw) // 2; y = int(max(0, min(H - fh, y - fh // 2)))
-    sh = np.zeros((H, W), np.float32); sh[y + 18:y + fh + 18, x + 6:x + fw - 6] = 1
-    sh = np.asarray(Image.fromarray((sh * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(22))).astype(np.float32) / 255
-    bg *= (1 - 0.55 * sh)[..., None]
+    if (fw, fh, y) not in _SHADOW:  # same card size and place every frame of a shot: blur the shadow once
+        sh = np.zeros((H, W), np.float32); sh[y + 18:y + fh + 18, x + 6:x + fw - 6] = 1
+        sh = np.asarray(Image.fromarray((sh * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(22))).astype(np.float32) / 255
+        _SHADOW[(fw, fh, y)] = (1 - 0.55 * sh)[..., None]
+    bg *= _SHADOW[(fw, fh, y)]
     m = round_mask(fw, fh); reg = bg[y:y + fh, x:x + fw]; bg[y:y + fh, x:x + fw] = reg * (1 - m) + fg * m
     return bg
 
@@ -142,7 +152,7 @@ def cover(im, c, z):
     iw, ih = im.size; bw, bh = (ih * 9 / 16, ih) if iw / ih > 9 / 16 else (iw, iw * 16 / 9)
     w, h = bw / z, bh / z; cx, cy = c[0] * iw, c[1] * ih
     x0 = min(max(cx - w / 2, 0), iw - w); y0 = min(max(cy - h / 2, 0), ih - h)
-    return np.asarray(im.transform((W, H), Image.EXTENT, (x0, y0, x0 + w, y0 + h), Image.BICUBIC)).astype(np.float32)
+    return np.asarray(im.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + w, y0 + h))).astype(np.float32)
 
 
 def probe(f):
@@ -152,13 +162,23 @@ def probe(f):
 
 
 class Clip:
-    """Streams a video clip frame by frame (never loads it whole)."""
+    """Streams a video clip frame by frame (never loads it whole). A jump back or far ahead reopens it at that
+    spot, so render workers can each start mid-clip."""
     def __init__(self, path, ss, n, vf, w, h):
-        self.w, self.h, self.n, self.i, self.last = w, h, n, -1, None
-        self.p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-ss', str(ss), '-i', path, '-frames:v', str(n),
-                                   '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        self.path, self.ss, self.n, self.vf = path, ss, n, vf
+        self.w, self.h, self.p, self.last = w, h, None, None
+        self._open(0)
+
+    def _open(self, k):
+        if self.p:
+            with contextlib.suppress(Exception): self.p.kill()
+        self.i, self.last = k - 1, None
+        self.p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-ss', f'{self.ss + k / FPS:.3f}', '-i', self.path,
+                                   '-frames:v', str(max(1, self.n - k)), '-vf', self.vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
 
     def get(self, k):
+        if k < self.i or k > self.i + 45: self._open(k)
         while self.i < k:
             b = self.p.stdout.read(self.w * self.h * 3)
             if len(b) < self.w * self.h * 3: break
@@ -183,7 +203,7 @@ def frame_of(job, i, t, preview=False):
         bg = blur_fill(im, k).copy()
         cw = iw / z; fw = 980; fh = min(MEDIA_H, int(fw * ih / cw)); ch = cw * fh / fw
         x0 = min(max(cx * iw - cw / 2, 0), iw - cw); y0 = max(0, (ih - ch) / 2)
-        fg = np.asarray(im.transform((fw, fh), Image.EXTENT, (x0, y0, x0 + cw, y0 + ch), Image.BICUBIC)).astype(np.float32)
+        fg = np.asarray(im.resize((fw, fh), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))).astype(np.float32)
         return card(bg, fg, MEDIA_Y)
     if kind in ('vid', 'vfit'):
         f = job.p(s[2]) if not os.path.isabs(s[2]) else s[2]
@@ -378,10 +398,24 @@ def compose(job, t, preview=False):
     if s[1] == 'quote': quote(d, s, t, s[0], s[0] + shot_len(job, si))
     for t0, t1, txt in job.labels:
         if t0 <= t < t1: credit(d, txt, min(1, (t - t0) / 0.3, (t1 - t) / 0.2))
-    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh.putalpha(ov.split()[3].filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * 0.55)))
+    # text shadow: blur at half size (4x less work, looks the same at this radius)
+    a2 = ov.split()[3].resize((W // 2, H // 2), Image.BILINEAR).filter(ImageFilter.GaussianBlur(4.5)).resize((W, H), Image.BILINEAR)
+    sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh.putalpha(a2.point(lambda v: int(v * 0.55)))
     im = Image.alpha_composite(Image.alpha_composite(im, sh), ov)
     draw_caption(im, job, t)
     return im.convert('RGB')
+
+
+_JOB = None
+
+
+def _worker_init(d):
+    global _JOB
+    _JOB = Job(d)
+
+
+def _render_chunk(a, b):
+    return b''.join(compose(_JOB, fi / FPS).tobytes() for fi in range(a, b))
 
 
 def main(argv):
@@ -412,10 +446,24 @@ def main(argv):
             print('lock/ollama step skipped:', e)
     p = subprocess.Popen(enc, stdin=subprocess.PIPE)
     n = int(job.dur * FPS)
-    for fi in range(n):
-        p.stdin.write(compose(job, fi / FPS).tobytes())
-        if fi % 300 == 0: print(f'frame {fi}/{n}', flush=True)
+    workers = int(argv[argv.index('--workers') + 1]) if '--workers' in argv else max(1, min(8, (os.cpu_count() or 2) - 2))
+    t0 = time.time()
+    if workers <= 1:
+        for fi in range(n):
+            p.stdin.write(compose(job, fi / FPS).tobytes())
+            if fi % 300 == 0: print(f'frame {fi}/{n}', flush=True)
+    else:  # frames are drawn on the CPU: split them into 1 second chunks across worker processes, write them in order
+        import multiprocessing as mp
+        chunks = [(a, min(n, a + FPS)) for a in range(0, n, FPS)]
+        with mp.get_context('spawn').Pool(workers, initializer=_worker_init, initargs=(d,)) as pool:
+            todo, busy = deque(chunks), deque()
+            while todo or busy:
+                while todo and len(busy) < workers * 2: busy.append(pool.apply_async(_render_chunk, todo.popleft()))
+                p.stdin.write(busy.popleft().get())
+                done = n if not busy and not todo else (len(chunks) - len(todo) - len(busy)) * FPS
+                if done % 300 < FPS: print(f'frame {done}/{n}', flush=True)
     p.stdin.close(); rc = p.wait()
+    print(f'drew {n} frames in {time.time() - t0:.0f}s with {workers} worker(s)')
     if lock: lock.release('shorts-render')
     print(('RENDER_OK ' if rc == 0 else 'RENDER_FAILED ') + out)
     return rc

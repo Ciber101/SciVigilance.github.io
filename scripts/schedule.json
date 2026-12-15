@@ -1,5 +1,5 @@
 {
- "about": "Every SciVigil automation in one place, times in Pacific time (America/Los_Angeles). The n8n SciVigil Control page reads this file. Qwen, the voice and the GPU render run one at a time through scripts/qwen_lock.py, so a job that starts while another holds the lock waits its turn. Times are staggered so jobs rarely wait. Each command prints one last status line (NAME_OK / NAME_FAILED ...) and exits 0 on success.",
+ "about": "Every SciVigil automation in one place, times in Pacific time (America/Los_Angeles). The n8n SciVigil Control page reads this file. Qwen, the voice and the GPU render run one at a time through scripts/qwen_lock.py, so a job that starts while another holds the lock waits its turn. Heavy GPU work (Qwen long writing, the Chatterbox voice, video renders) runs in the night window while Tommy sleeps; daytime site runs stay light. Each command prints one last status line (NAME_OK / NAME_FAILED ...) and exits 0 on success.",
  "repo": "C:\\Users\\robbi\\SciVigilance.github.io",
  "timezone": "America/Los_Angeles",
  "jobs": [
@@ -16,15 +16,15 @@
     "qwen"
    ],
    "typical_minutes": 25,
-   "note": "Qwen writes only the top stories and gaps; the rest is script."
+   "note": "Every 3 hours. By day it updates news, summaries and the top stories with scripts and short Qwen calls; the top stories audio (Chatterbox) waits for the 12:07 or 3:07 AM run. The play button hides while the audio is older than the article."
   },
   {
    "id": "shorts",
    "name": "Shorts (space, AI, robotics)",
    "status": "built, first test run pending",
    "enabled": false,
-   "when": "daily 1:00 AM, the three made one after another between the 12:07 and 3:07 site runs",
-   "cron": "0 1 * * *",
+   "when": "nightly 11:30 PM, the three made one after another (about 45 to 60 minutes)",
+   "cron": "30 23 * * *",
    "command": "py -3.14 shorts\\make_short.py all",
    "ok": "SHORT_OK",
    "uses": [
@@ -32,8 +32,8 @@
     "voice",
     "gpu"
    ],
-   "typical_minutes": 75,
-   "note": "Makes the videos only. Uploading waits for Tommy's yes."
+   "typical_minutes": 60,
+   "note": "Makes the videos only. Uploading waits for Tommy's yes; when it is on, uploads go out at daytime slots (see uploads), not when the render finishes."
   },
   {
    "id": "x",
@@ -55,7 +55,7 @@
    "name": "Sunday newsletter",
    "status": "built, needs the Kit API key",
    "enabled": false,
-   "when": "Sunday 4:15 AM build, 5:00 AM send",
+   "when": "Sunday 4:15 AM build, 5:00 AM send (script only, no GPU)",
    "cron": "15 4 * * 0",
    "command": "py -3.14 scripts\\newsletter.py auto",
    "ok": "NEWSLETTER_OK",
@@ -70,8 +70,8 @@
    "name": "Long forms (robotics, AI, science)",
    "status": "planned",
    "enabled": false,
-   "when": "Monday, Wednesday, Friday 3:40 AM, after the 3:07 AM site run, ready by morning",
-   "cron": "40 3 * * 1,3,5",
+   "when": "Monday, Wednesday, Friday 12:45 AM (the nights of Sunday, Tuesday, Thursday), after the shorts, ready by morning",
+   "cron": "45 0 * * 1,3,5",
    "command": "py -3.14 longform\\make_longform.py",
    "ok": "LONGFORM_OK",
    "uses": [
@@ -79,8 +79,22 @@
     "voice",
     "gpu"
    ],
-   "typical_minutes": 150,
-   "note": "Can run into the 6:07 AM site run; the lock makes them take turns."
+   "typical_minutes": 240,
+   "note": "Estimated 3.5 to 4 hours each, mostly the 22 minute voice. One per night fits the window; the 3:07 AM site run takes its turn through the lock."
   }
- ]
+ ],
+ "night_window": {
+  "from": "23:30",
+  "to": "06:00",
+  "why": "Tommy's sleep window (his words, Dec 15): the PC does the heavy work then."
+ },
+ "uploads": {
+  "status": "planned, needs Tommy's yes before anything goes public",
+  "shorts_times": [
+   "09:00",
+   "12:30",
+   "17:00"
+  ],
+  "note": "One short per slot (space, AI, robotics), uploaded from the night's finished videos. Long forms go out at 07:00 on their day."
+ }
 }

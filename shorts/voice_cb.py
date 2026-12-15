@@ -22,9 +22,10 @@ except Exception as _e:
 # one GPU job at a time on the PC (Qwen, voice, render); voice_cb stops Ollama models, so it must hold the lock
 if qwen_lock:
     import atexit
-    if not qwen_lock.acquire("shorts-voice", wait=3 * 3600, hold=2 * 3600, pid=os.getpid()):
+    _who = os.environ.get("SV_JOB", "shorts-voice")
+    if not qwen_lock.acquire(_who, wait=float(os.environ.get("SV_LOCK_WAIT", 3 * 3600)), hold=2 * 3600, pid=os.getpid()):
         raise SystemExit("VOICE_FAILED Qwen/GPU lock busy")
-    atexit.register(qwen_lock.release, "shorts-voice")
+    atexit.register(qwen_lock.release, _who)
 SAY, ACCEPT = PRON.get("say", {}), {k.lower(): [a.lower() for a in v] for k, v in PRON.get("accept", {}).items()}
 DIG = "zero one two three four five six seven eight nine".split()
 SYM = {"+": "plus", "-": "minus", "−": "minus", ".": "point"}
