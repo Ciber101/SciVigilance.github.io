@@ -13,7 +13,7 @@ Layout (YouTube Shorts / TikTok safe zones: top bar < 150 px, right rail x > 900
 title and channel overlay y > 1560):
   brand bar   y 150    SCIVIGIL wordmark + topic pill
   headline    y 230+   kicker, headline (1 or 2 lines, auto fit), subline, all measured so nothing touches
-  captions    y 1180-1420, centered, 1 to 3 words, active word orange, pop-in
+  captions    small, right-aligned at x 900, y ~1385 (left of the right rail), 1 to 3 words, active word orange
   credit      y 1480   small, centered, inside the safe zone
   end card    last 2.2 s: wordmark, tagline, source
 Shots: img (Ken Burns cover), pan, fit / vfit (media card on blurred fill), vid (cover crop), quote (text card).
@@ -26,7 +26,8 @@ W, H, FPS = 1080, 1920, 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORANGE, WHITE, INK, NAVY = (255, 106, 0), (255, 248, 240), (12, 12, 16), (10, 16, 36)
 SAFE_L, SAFE_R = 70, 1010
-CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1300, 1488, 150, 232
+CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1385, 1488, 150, 232
+CAP_R, CAP_SIZE, CAP_MAXW = 900, 44, 560  # small captions, bottom right, left of YouTube's buttons (Tommy, Dec 15)
 END_CARD = 2.2
 MEDIA_Y, MEDIA_H = 930, 560  # media card band 650-1210, under the headline, above captions
 TOPIC_NAMES = {'space': 'SPACE', 'science': 'SCIENCE', 'ai': 'AI', 'robots': 'ROBOTICS', 'robotics': 'ROBOTICS'}
@@ -238,20 +239,23 @@ _CAP = {}
 
 
 def caption_img(chunk_id, words, active, scale):
+    """Small right-aligned caption block, sized to its text."""
     key = (chunk_id, active, round(scale, 2))
     if key in _CAP: return _CAP[key]
-    f = font('black', int(84 * scale)); tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
+    f = font('black', int(CAP_SIZE * scale)); tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
     toks = [clean_word(w[0]).upper() for w in words]
-    lines = wrap(tmp, ' '.join(toks), f, 860, 2) or [' '.join(toks)]
-    lh = int(f.size * 1.08); im = Image.new('RGBA', (W, lh * len(lines) + 40)); d = ImageDraw.Draw(im)
+    lines = wrap(tmp, ' '.join(toks), f, CAP_MAXW, 2) or [' '.join(toks)]
+    sw = max(3, int(5 * scale)); pad = 16
+    lw = max(tmp.textlength(l, font=f) for l in lines)
+    lh = int(f.size * 1.12); im = Image.new('RGBA', (int(lw) + 2 * pad, lh * len(lines) + 2 * pad)); d = ImageDraw.Draw(im)
     wi = 0
     for li, line in enumerate(lines):
-        y = 20 + li * lh; x = (W - d.textlength(line, font=f)) / 2
+        y = pad + li * lh; x = im.width - pad - d.textlength(line, font=f)
         for tok in line.split():
             col = ORANGE if wi == active else WHITE
-            d.text((x, y), tok, font=f, fill=(*col, 255), stroke_width=int(9 * scale), stroke_fill=(*INK, 255))
+            d.text((x, y), tok, font=f, fill=(*col, 255), stroke_width=sw, stroke_fill=(*INK, 255))
             x += d.textlength(tok + ' ', font=f); wi += 1
-    sh = Image.new('RGBA', im.size); sh.putalpha(im.split()[3].filter(ImageFilter.GaussianBlur(10)).point(lambda a: int(a * 0.6)))
+    sh = Image.new('RGBA', im.size); sh.putalpha(im.split()[3].filter(ImageFilter.GaussianBlur(6)).point(lambda a: int(a * 0.55)))
     out = Image.alpha_composite(sh, im); _CAP[key] = out
     return out
 
@@ -260,9 +264,9 @@ def draw_caption(base, job, t):
     for ci, c in enumerate(job.chunks):
         if c['t0'] <= t < c['t1']:
             act = max([k for k, w in enumerate(c['words']) if w[1] <= t] or [0])
-            age = t - c['t0']; sc = 1.0 + 0.10 * (1 - ease(min(1, age / 0.10)))
+            age = t - c['t0']; sc = 1.0 + 0.06 * (1 - ease(min(1, age / 0.10)))
             im = caption_img(ci, c['words'], act, sc)
-            base.alpha_composite(im, (0, int(CAP_Y - im.height / 2)))
+            base.alpha_composite(im, (int(CAP_R + 16 - im.width), int(CAP_Y - im.height / 2)))
             return
 
 
