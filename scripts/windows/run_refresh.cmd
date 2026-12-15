@@ -1,5 +1,5 @@
 @echo off
-rem Runs one SciVigilance site refresh. Task Scheduler calls this every 3 hours.
+rem Runs one SciVigilance site refresh. n8n SciVigil Control calls this twice a day (5:15 AM and 6 PM PT).
 rem install_task.ps1 writes the Python to use into work\python.txt (a regular build, not the free-threaded 3.14t).
 cd /d "%~dp0\..\.."
 set PYTHONUTF8=1

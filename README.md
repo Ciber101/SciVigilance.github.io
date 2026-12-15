@@ -22,7 +22,7 @@ A multi-page static site for daily space and science news, built for GitHub Page
 ## Local preview
 Serve the folder with any static server, e.g. `python -m http.server` or `npx serve`, then open `Digest.html` (`index.html` only redirects there).
 
-## Site refresh (every 3 hours, fully scripted)
+## Site refresh (twice a day, fully scripted)
 One command does the whole refresh end to end and pushes to `main`:
 
 ```bash
@@ -30,7 +30,7 @@ python scripts/run_refresh.py            # pull, fetch, write, audio, publish
 python scripts/run_refresh.py --no-push  # dry run: everything but the push
 ```
 
-On Windows it runs from Task Scheduler every 3 hours at :07 past 1, 4, 7, 10, 13, 16, 19 and 22 PT.
+It runs from the n8n SciVigil Control workflow at 5:15 AM and 6:00 PM PT (`scripts/schedule.json`). Heavy GPU work, like the top stories voice, only runs in the night window (11:30 PM to 6 AM); `--audio-now` forces it.
 One-time setup: `powershell -ExecutionPolicy Bypass -File scripts\windows\install_task.ps1 -RunNow`.
 Needs Python 3, git (signed in to push), and Ollama with a Qwen model for the few writing gaps. Logs go to `logs/` (not committed).
 

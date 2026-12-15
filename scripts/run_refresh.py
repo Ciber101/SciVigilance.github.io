@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""SciVigilance site refresh, end to end, no agent needed. Run it every 3 hours (Windows Task Scheduler:
-scripts/windows/install_task.ps1). Works on Windows and Linux.
+"""SciVigilance site refresh, end to end, no agent needed. Runs twice a day from the n8n SciVigil Control workflow
+(scripts/schedule.json; the old Windows task in scripts/windows/install_task.ps1 is retired). Works on Windows and Linux.
 
   python scripts/run_refresh.py               -> full run: pull, fetch, write, audio, publish
   python scripts/run_refresh.py --no-push     -> everything but the git commit/push

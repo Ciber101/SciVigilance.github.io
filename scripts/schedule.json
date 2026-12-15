@@ -8,15 +8,18 @@
    "name": "Site refresh",
    "status": "live",
    "enabled": true,
-   "when": "every 3 hours at :07 (12:07 AM, 3:07, 6:07, 9:07, 12:07 PM, 3:07, 6:07, 9:07)",
-   "cron": "7 */3 * * *",
+   "when": "twice a day: 5:15 AM (end of the night window, makes the top stories audio too) and 6:00 PM (light: no voice, no renders)",
+   "cron": [
+    "15 5 * * *",
+    "0 18 * * *"
+   ],
    "command": "scripts\\windows\\run_refresh.cmd",
    "ok": "REFRESH_OK",
    "uses": [
     "qwen"
    ],
    "typical_minutes": 25,
-   "note": "Every 3 hours. By day it updates news, summaries and the top stories with scripts and short Qwen calls; the top stories audio (Chatterbox) waits for the 12:07 or 3:07 AM run. The play button hides while the audio is older than the article."
+   "note": "Twice a day so the PC stays free for games by day (Tommy, Dec 15). The 6 PM run updates news, summaries and top stories with scripts and short Qwen calls; the top stories audio waits for the 5:15 AM run, and the play button hides while the audio is older than the article."
   },
   {
    "id": "shorts",
@@ -80,7 +83,7 @@
     "gpu"
    ],
    "typical_minutes": 240,
-   "note": "Estimated 3.5 to 4 hours each, mostly the 22 minute voice. One per night fits the window; the 3:07 AM site run takes its turn through the lock."
+   "note": "Estimated 3.5 to 4 hours each, mostly the 22 minute voice. One per night fits; it should finish before the 5:15 AM site run, which waits its turn through the lock if not."
   }
  ],
  "night_window": {
