@@ -4,6 +4,7 @@
   python scripts/newsletter.py collect          add this refresh's stories to the week's pool (run_refresh calls it)
   python scripts/newsletter.py build [--date D] build the issue           -> work/newsletter/D/email.html, email.txt, issue.json
   python scripts/newsletter.py draft [--date D] build, then save it as an unsent draft in Kit (needs the Kit API key)
+  python scripts/newsletter.py auto  [--date D] send if autosend is on, otherwise save a draft (the schedule uses this)
   python scripts/newsletter.py send  [--date D] build, then schedule it in Kit for Sunday 5:00 AM PT.
                                                 Only runs when work/newsletter_autosend.txt says yes (Tommy's call).
 Last line: NEWSLETTER_OK ... or NEWSLETTER_FAILED ...  (exit 0 / 1)
@@ -249,6 +250,9 @@ def main(argv):
     try:
         if cmd == 'collect':
             print(f'NEWSLETTER_OK collected {collect()} new stories'); return 0
+        if cmd == 'auto':
+            ok = os.path.join(WORK, 'newsletter_autosend.txt')
+            cmd = 'send' if os.path.exists(ok) and open(ok).read().strip().lower() == 'yes' else 'draft'
         if cmd not in ('build', 'draft', 'send'): print(__doc__); return 2
         d0 = os.path.join(WORK, 'newsletter', date.isoformat())
         if cmd in ('draft', 'send') and os.path.exists(os.path.join(d0, 'kit.json')):

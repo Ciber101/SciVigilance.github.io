@@ -2,7 +2,7 @@
 """Make one SciVigil short end to end with scripts. Qwen only writes the text.
 
   python shorts/make_short.py SLOT [--date YYYY-MM-DD] [--steps pick,write,media,voice,shots,mix,render] [--job DIR]
-SLOT: space | ai | robots.   Last line: SHORT_OK <job dir>  or  SHORT_FAILED <step>: <why>   (exit 0 / 1)
+SLOT: space | ai | robots | all (the three in a row).   Last line: SHORT_OK <job dir>  or  SHORT_FAILED <step>: <why>   (exit 0 / 1)
 
 Steps (each writes into the job folder, so a failed run can be resumed with --steps):
   pick    newest story for the slot from the site's explained stories (data/*_stories.json, top_stories.json),
@@ -372,6 +372,12 @@ def finish(job, slot, meta, creds):
 
 
 def main(argv):
+    if argv and argv[0] == 'all':  # the daily three, one after another; one failure doesn't stop the others
+        bad = []
+        for sl in ('space', 'ai', 'robots'):
+            print(f'##### {sl}', flush=True)
+            if main([sl] + argv[1:]) != 0: bad.append(sl)
+        print(f"SHORT_FAILED {','.join(bad)}" if bad else 'SHORT_OK all 3'); return 1 if bad else 0
     slot = argv[0] if argv and argv[0] in SLOT_FILES else None
     if not slot: print(__doc__); return 2
     opt = {argv[i]: argv[i + 1] for i in range(1, len(argv) - 1) if argv[i].startswith('--')}
