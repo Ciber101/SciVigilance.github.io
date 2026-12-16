@@ -256,7 +256,9 @@ def check(out, source):
         if re.search(r'[—–]|\s-\s', l): errs.append(f'line {i + 1} has a dash')
         if l.endswith('?'): errs.append(f'line {i + 1} is a question')
         if VIEW.search(l): errs.append(f'line {i + 1} states a view ("{VIEW.search(l).group(0)}"), facts only: {l}')
-        if re.search(r'\b\d[\d,.]*[.!]?$', l.strip()): errs.append(f'line {i + 1} ends on a bare number; say what it counts (years, km): {l}')
+        bn = re.search(r'\b(\d[\d,.]*?)[.!]?$', l.strip())   # 'persist at least 20.' where the source says 20 years (not 'Dec. 8.')
+        if bn and re.search(r'\b' + re.escape(bn.group(1)) + r'\s+(years?|months?|days?|hours?|minutes?|km|kilometers|miles|percent|meters|feet|kg|tons|light-years)\b', source, re.I):
+            errs.append(f'line {i + 1} ends on a bare number; say what it counts as the source does: {l}')
         if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
         for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
     dist = [i + 1 for i, l in enumerate(lines) if DIST.search(l)]
@@ -390,6 +392,11 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
             if best and best[0][0] >= 5:
                 q = best[1]; nq += 1; prevq = True
                 out.append({'kind': 'q', 'text': q['text'], 'hl': best[0][1], 'source': q['source'], 'date': q['date'], 'about': 'article sentence'}); continue
+        if not cand and RELEASED.search(say):
+            qs = [f'Q{k + 1}' for k, q in enumerate(quotes) if S.overlap(say, q['text'])[0] >= 3 or RELEASED.search(q['text'])]
+            errs.append(f"line {i + 1} says images were released or taken, and MEDIA has none of those images; "
+                        + (f"show it with {' or '.join(qs[:3])} and retell that sentence, or " if qs else '') + 'leave that fact out')
+            out.append(None); continue
         if not cand:
             have = sorted({m['about'] for m in creds if m.get('about')})
             qs = [f'Q{k + 1}' for k, q in enumerate(quotes) if S.has(sub['need'], q['text'])]
