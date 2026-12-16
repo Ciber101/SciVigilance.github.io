@@ -261,9 +261,18 @@ HYPE = re.compile(r'\b(breathtaking|stunning|spectacular|gorgeous|remarkable|imp
 
 
 def media_list(creds):
-    """What Qwen is shown: one line per usable picture or clip, by its cleaned title."""
-    return '\n'.join(f"M{k + 1}: {clip(no_ids(m['title']), 90)} ({'clip' if m.get('video') else 'diagram' if m.get('text') else 'picture'})"
-                     for k, m in enumerate(creds))
+    """What Qwen is shown: one line per usable picture or clip, by its cleaned title, with the items that look the same
+    on screen, then how many lines each subject can fill (one per different-looking item), so the plan fits before writing."""
+    rows, groups = [], {}
+    for k, m in enumerate(creds):
+        same = [f'M{j + 1}' for j, o in enumerate(creds) if j != k and alike(m['title'], o['title'])]
+        rows.append(f"M{k + 1}: {clip(no_ids(m['title']), 90)} ({'clip' if m.get('video') else 'diagram' if m.get('text') else 'picture'})"
+                    + (f" [looks like {', '.join(same[:4])}]" if same else ''))
+        g = groups.setdefault(m.get('about') or '?', [0, []]); g[0] += 1
+        if not any(alike(m['title'], creds[j]['title']) for j in g[1]): g[1].append(k)
+    fill = '; '.join(f"{a}: {n} items, {len(d)} different-looking" for a, (n, d) in sorted(groups.items(), key=lambda x: -x[1][0]))
+    return ('\n'.join(rows) + "\n\nHOW MANY LINES EACH SUBJECT CAN FILL (each item is shown once; never three look-alike items "
+            f"in a row, so put a line about another subject between them): {fill}")
 
 
 def quote_ok(snt):
@@ -319,6 +328,12 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
                         (f"show it with {' or '.join(qs)} and retell that sentence, or " if qs else '') +
                         f"rewrite it about what a picture shows ({', '.join(have[:10])})")
             out.append(None); continue
+        if same3(cand[0]) and not prevq and nq < MAX_QUOTES:   # a third look-alike shot: the sentence it retells instead
+            best = max(((S.overlap(say, q['text']), q) for q in quotes if not any(o and o.get('text') == q['text'] for o in out)),
+                       key=lambda x: x[0][0], default=None)
+            if best and best[0][0] >= 5:
+                q = best[1]; nq += 1; prevq = True
+                out.append({'kind': 'q', 'text': q['text'], 'hl': best[0][1], 'source': q['source'], 'date': q['date'], 'about': 'article sentence'}); continue
         m = creds[cand[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
         if same3(cand[0]) and quotes:
             errs.append(f"lines {i - 1}, {i} and {i + 1} would all show the same looking picture ({clip(no_ids(m['title']), 50)}); "
@@ -345,7 +360,7 @@ def write(job, story, creds):
             + f"QUOTES (article sentences):\n{qlist}\n\n"
             f"SOURCE TEXT:\n{body[:14000]}")
     errs, out, placed = [], None, []
-    for attempt in range(3):
+    for attempt in range(5):
         u = user + ('' if not errs else '\n\nYOUR LAST ANSWER FAILED THESE CHECKS, FIX THEM:\n- ' + '\n- '.join(errs[:14]))
         out, who = sv_llm.ask_json('short_script', SYSTEM, u)
         out = out or {}
