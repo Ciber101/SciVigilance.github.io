@@ -67,6 +67,20 @@ def ensure_identity():
 _SELF = open(os.path.abspath(__file__), 'rb').read()
 
 
+DATA_DIRS = ('data', 'audio', 'img/backgrounds', 'img/x')
+
+
+def data_paths():
+    """The site data folders that exist on disk or in git. Git stops a whole add or checkout on one missing path
+    (Dec 15, 6 PM: no audio folder after a failed voice, so nothing was committed)."""
+    out = []
+    for p in DATA_DIRS:
+        if os.path.exists(os.path.join(ROOT, p)): out.append(p); continue
+        r = run(['git', 'ls-files', '--', p], timeout=60, tail=1)
+        if r is not None and r.returncode == 0 and r.stdout.strip(): out.append(p)
+    return out
+
+
 def git_clean_state():
     # A rebase or merge left half done (crash, power cut, conflict) would block every later run.
     gd = os.path.join(ROOT, '.git')
@@ -77,7 +91,7 @@ def git_clean_state():
     u = git('diff', '--name-only', '--diff-filter=U')
     if ok(u) and u.stdout.strip():
         log('  files left in conflict; resetting the data folders to the last commit')
-        git('reset', '-q'); git('checkout', 'HEAD', '--', 'data', 'audio', 'img/backgrounds')
+        git('reset', '-q'); git('checkout', 'HEAD', '--', *data_paths())
 
 
 def sync():
@@ -133,6 +147,20 @@ def night(now=None):
     return (a <= t or t < b) if a > b else (a <= t < b)
 
 
+AUDIO_WHY = ['']
+
+
+def audio_why(v):
+    """One short reason from the voice run, for the run's last line (n8n shows only that line)."""
+    if v is None: return 'voice timed out'
+    out = [l.strip() for l in ((v.stdout or '') + (v.stderr or '')).splitlines() if l.strip()]
+    if v.returncode == 0: return ''
+    flags = [l[6:].strip() for l in out if l.startswith('FLAG:')]
+    if flags: return 'voice flagged ' + ' | '.join(flags)[:160]
+    last = next((l for l in reversed(out) if l.startswith(('VOICE_', 'Traceback')) or 'Error' in l), out[-1] if out else '')
+    return f'voice exit {v.returncode}: {last[:160]}'
+
+
 def do_audio(top_changed):
     """Top stories read aloud. The Chatterbox voice is heavy GPU work, so outside 5:30 PM to 6 AM (a daytime "Run now") it
     only notes that new audio is needed; the next scheduled run makes it. Until then js/main.js hides the button for stale audio."""
@@ -155,6 +183,8 @@ def do_audio(top_changed):
         run(PY + [ts, 'script', runs])
         env = {**ENV, 'PYTHONIOENCODING': 'utf-8', 'SV_JOB': 'site-voice', 'SV_LOCK_WAIT': '5400'}
         v = run([vpy, vcb, runs], timeout=7200, cwd=VOICE_DIR, env=env)
+        why = audio_why(v)
+        if why: AUDIO_WHY[0] = why
         if v is not None and v.returncode == 2:  # a word still sounded wrong after every take: ship no audio
             log('  voice check flagged a word (see voice_report.json); old audio stays hidden')
             if os.path.exists(wav): os.remove(wav)
@@ -180,8 +210,9 @@ def do_publish(results, push=True):
         log('  broken JSON, not publishing:', bad)
         for f in bad: git('checkout', 'HEAD', '--', 'data/' + f.split(':')[0])
         return 'blocked'
-    git('add', '-A', 'data', 'audio', 'img/backgrounds')
-    st = git('status', '--porcelain', '--', 'data', 'audio', 'img/backgrounds')
+    if not ok(git('add', '-A', '--', *data_paths())):
+        return 'add failed'
+    st = git('status', '--porcelain', '--', *data_paths())
     if not st or not st.stdout.strip():
         # Nothing new, but an earlier run may have committed and failed to push: send that up now.
         ahead = git('rev-list', '--count', 'origin/main..HEAD')
@@ -220,6 +251,16 @@ def push_main():
     return 'push failed'
 
 
+def carry_over():
+    """Data an earlier run wrote but never published (its publish failed or it stopped) is committed before this run
+    starts over, so those summaries reach the site instead of being thrown away."""
+    st = git('status', '--porcelain', '--', *data_paths())
+    if not ok(st) or not st.stdout.strip() or json_ok(): return
+    git('add', '-A', '--', *data_paths())
+    if ok(git('commit', '-q', '-m', f"Site refresh {time.strftime('%Y-%m-%d %H:%M')} PT: data from the last run that did not publish")):
+        log('  committed data left by an earlier run that did not publish')
+
+
 def main():
     global LOG
     ap = argparse.ArgumentParser()
@@ -244,7 +285,8 @@ def main():
         git_clean_state()
         if 'fetch' in steps:
             # Data left half written by a crashed run gets rebuilt anyway; drop it so the pull can't conflict.
-            git('checkout', '--', 'data', 'audio', 'img/backgrounds')
+            carry_over()
+            git('checkout', '--', *data_paths())
         if 'publish' in steps and not a.no_push and not sync():
             log('  pull from GitHub failed; carrying on with the local copy')
         if os.environ.get('SV_REFRESH_REEXEC') != '1' and open(os.path.abspath(__file__), 'rb').read() != _SELF:
@@ -271,7 +313,7 @@ def main():
     bad = 'publish' in steps and results.get('publish') not in ('pushed', 'no changes', 'committed (not pushed)')
     failed = [k for k, v in results.items() if v == 'FAILED']
     print(f"{'REFRESH_FAILED' if bad else 'REFRESH_OK'} publish={results.get('publish', '-')} minutes={(time.time() - t0) / 60:.0f}"
-          + (f" failed_steps={','.join(failed)}" if failed else ''), flush=True)
+          + (f" failed_steps={','.join(failed)}" if failed else '') + (f" audio_why={AUDIO_WHY[0]}" if AUDIO_WHY[0] else ''), flush=True)
     return 1 if bad else 0
 
 
