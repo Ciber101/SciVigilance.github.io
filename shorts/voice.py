@@ -158,8 +158,10 @@ def locate(phones, wk, s, e, pad=0.4):
         if best is None or key > best[0]: best = (key, i0, i1, got, ok)
     if not best: return None
     _, i0, i1, got, ok = best
-    a = max(win[i0][1] - 0.07, (win[i0 - 1][2] + 0.01) if i0 else 0.0)
-    b = min(win[i1][2] + 0.12, (win[i1 + 1][1] - 0.01) if i1 + 1 < len(win) else 1e9)
+    # start a little before its first sound; end where the next word starts (up to 0.3 s), so the last vowel
+    # dies away fully and nothing is clipped
+    a = max(win[i0][1] - 0.06, (win[i0 - 1][2] + 0.02) if i0 else 0.0)
+    b = min(win[i1][2] + 0.30, (win[i1 + 1][1] - 0.01) if i1 + 1 < len(win) else 1e9)
     return a, b, got, ok
 
 
@@ -345,19 +347,24 @@ def run(job):
         for f in os.listdir(GOLDEN):
             if f.endswith('.wav'): golden[f[:-4]] = sf.read(os.path.join(GOLDEN, f), dtype='float32')[0]
 
+    def tight(g):
+        """The picked take without the silence padded after it (keeps its own fade and 20 ms), so a splice adds no pause."""
+        loud = np.nonzero(np.abs(g) > 10 ** (-50 / 20) * (np.abs(g).max() + 1e-9))[0]
+        return g[:min(len(g), loud[-1] + int(0.02 * SR))] if len(loud) else g
+
     def splice(text, a, spans):
         """Put the picked take of each listed name in place of the name as said (not possessives), at the
         quietest points around where its sounds are (not Whisper's word edges, which can be off), loudness matched, with short crossfades."""
         ref = tokens(text); cuts = []
         for i, r in enumerate(ref):
-            if r in golden and i in spans and spans[i][0] is not None: cuts.append((spans[i], golden[r]))
+            if r in golden and i in spans and spans[i][0] is not None: cuts.append((spans[i], tight(golden[r])))
         if not cuts: return None
         out, last, fr, xf = [], 0, int(SR * 0.01), int(SR * 0.012)
         for (s0, e0), g in sorted(cuts, key=lambda c: c[0][0]):
             def q(t, lo, hi):
                 xs = range(max(0, int((t + lo) * SR)), max(1, min(len(a) - fr, int((t + hi) * SR))), fr // 2)
                 return min(xs, key=lambda x: float((a[x:x + fr] ** 2).mean())) if len(xs) else int(t * SR)
-            cs, ce = q(s0, -0.06, 0.03), q(e0, -0.03, 0.06)
+            cs, ce = q(s0, -0.03, 0.01), q(e0, -0.05, 0.0)  # edges come from the name's sounds: snap inward only
             if cs < last or ce <= cs: return None
             old = a[cs:ce]; g = g * (np.sqrt((old ** 2).mean() + 1e-9) / np.sqrt((g ** 2).mean() + 1e-9))
             out.append(a[last:cs]); out.append(g); last = ce
