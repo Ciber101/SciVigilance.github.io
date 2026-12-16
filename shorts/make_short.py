@@ -952,23 +952,26 @@ def diagram(m):
     return bool(m.get('text') or (not m.get('video') and S.PLACE.search(m.get('title', ''))))
 
 
-def card_dark(f):
+def card_dark(f, trim=True):
     """A gray frame that reads as a dark screen in the card, letterbox bars cut first (the L2 strip); the frame check's test."""
     import numpy as np
     f = f.astype(np.float32); r_ = np.where(f.max(1) > 16)[0]; c_ = np.where(f.max(0) > 16)[0]   # only true black bars
-    if len(r_) and len(c_): f = f[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
+    if trim and len(r_) and len(c_): f = f[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
     return bool(f.std() < 5 or f.mean() < 10 or ((f > 50).mean() < 0.02 and f.mean() < 22) or (f.shape[1] > 2.0 * f.shape[0] and f.mean() < 12))
 
 
 def seg_dark(job, m, a, b):
-    """True when most of the clip between a and b seconds reads dark (Dec 16: the galaxy collision animation's dark stretch)."""
+    """True when most of the clip between a and b seconds reads dark (Dec 16: the galaxy collision animation's dark stretch).
+    The whole frame is judged, black edges included: a clip on black is shown whole, so its black shows too."""
     import numpy as np
-    gw, gh, n = 96, 54, 0
+    gw, gh, n, st = 96, 54, 0, []
     for t in (a + (b - a) * x for x in (0.1, 0.4, 0.7, 0.95)):
         r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', f'{t:.2f}', '-i', os.path.join(job, m['key']), '-frames:v', '1',
                             '-vf', f'scale={gw}:{gh},format=gray', '-f', 'rawvideo', '-'], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
-        if len(r.stdout) == gw * gh: n += card_dark(np.frombuffer(r.stdout, np.uint8).reshape(gh, gw))
-        else: n += 1
+        if len(r.stdout) == gw * gh:
+            f = np.frombuffer(r.stdout, np.uint8).reshape(gh, gw); n += card_dark(f, trim=False); st.append(f'{f.mean():.0f}/{(f > 50).mean():.3f}')
+        else: n += 1; st.append('none')
+    print(f"    {clip(m['title'], 40)} {a:.1f}-{b:.1f} s: mean/bright {' '.join(st)}{' dark' if n * 2 >= 4 else ''}")
     return n * 2 >= 4
 
 
