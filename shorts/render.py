@@ -224,6 +224,16 @@ def probe(f):
     return tuple(map(int, o.strip().split(',')[:2]))
 
 
+def to_fps(f):
+    """The filter that brings a clip to the video's rate. A 24 or 25 fps clip taken to 30 by repeating frames stutters
+    on a slow turn (Dec 16), so its frames are blended in between instead."""
+    o = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate',
+                        '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.strip()
+    try: a, b = (o.split('/') + ['1'])[:2]; r = float(a) / float(b)
+    except Exception: r = 0
+    return f'framerate=fps={FPS}' if 20 <= r < FPS - 1 else f'fps={FPS}'
+
+
 class Clip:
     """Streams a video clip frame by frame (never loads it whole). A jump back or far ahead reopens it at that
     spot, so render workers can each start mid-clip."""
@@ -236,8 +246,10 @@ class Clip:
         if self.p:
             with contextlib.suppress(Exception): self.p.kill()
         self.i, self.last = k - 1, None
+        # Dec 16 (Tommy saw jitter): a render worker or a jump that opens the clip mid-shot keeps the pan where it was
+        vf = self.vf.replace('@T@', f'(t+{k / FPS:.4f})')
         self.p = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-ss', f'{self.ss + k / FPS:.3f}', '-i', self.path,
-                                   '-frames:v', str(max(1, self.n - k)), '-vf', self.vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                                   '-frames:v', str(max(1, self.n - k)), '-vf', vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
 
     def get(self, k):
@@ -502,35 +514,43 @@ _ART = {}
 
 
 def article_frame(job, s, t):
-    """s = [t, 'article', picture, word boxes, a0, a1, source, date]: the real article page (article_shot.py), scrolling
-    down with the voice while an orange underline is drawn under the article's words as they are said (Tommy, Dec 16)."""
+    """s = [t, 'article', picture, word boxes, a0, a1, source, date]: the real article page (article_shot.py), with a thin
+    orange underline drawn under the article's sentence while the line is said (Tommy, Dec 16)."""
     path = s[2] if os.path.isabs(s[2]) else job.p(s[2])
     if path not in _ART:
         im = Image.open(path).convert('RGB'); bx = [b for b in s[3] if b]
         _ART[path] = (im, bx)
     im, bx = _ART[path]; iw, ih = im.size
     a0, a1 = float(s[4]), float(s[5]); q = min(1.0, max(0.0, (t - a0) / max(0.3, a1 - a0)))
-    n = len(bx); k = q * n
-    z = 1.0 + 0.07 * ease(min(1.0, t / max(1.0, a1 + 0.5)))            # a slow push in toward the words
-    ww = iw / z; wh = ww * MEDIA_H / MEDIA_W
+    q = q * q * (3 - 2 * q) * 0.25 + q * 0.75                         # the pen moves at an even pace, easing a little in and out
+    # Tommy, Dec 16: a thin underline only, no highlight, no zoom. The page holds still while the sentence fits the view;
+    # only a sentence running past the view scrolls, smoothly down, as the underline reaches it.
+    sc = MEDIA_W / iw; wh = iw * MEDIA_H / MEDIA_W
+    lines = []                                                         # one underline per line of text: [x0, x1, bottom]
+    for b in bx:
+        if lines and abs(lines[-1][2] - b[3]) < 6 and b[0] > lines[-1][0]: lines[-1][1] = b[2]
+        else: lines.append([b[0], b[2], b[3]])
     ya, yb = bx[0][1], bx[-1][3]
-    cy = ya + (yb - ya) * ease(q) + 60                                 # the page scrolls down with the sentence
-    y0 = min(max(cy - wh * 0.40, 0), max(0, ih - wh))
-    x0 = min(max(min(b[0] for b in bx) - 30, 0), iw - ww) if z > 1.001 else 0   # the sentence's left edge stays in view
-    sc = MEDIA_W / ww
-    x0, y0 = max(0.0, x0), max(0.0, y0)   # Dec 16: a box past the picture's edge stopped the render
-    bx_ = (x0, y0, max(x0 + 1, min(float(iw), x0 + ww)), max(y0 + 1, min(float(ih), y0 + wh)))
+    top = 0.30 * wh                                                    # where the sentence starts in the view
+    if yb - ya <= wh * 0.62:
+        y0 = ya - top
+    else:                                                              # a long passage: the view follows the pen down
+        ys = ya + (yb - ya - wh * 0.62) * (q * q * (3 - 2 * q))
+        y0 = ys - top
+    y0 = min(max(y0, 0.0), max(0.0, ih - wh))
+    bx_ = (0.0, y0, float(iw), min(float(ih), y0 + wh))
     fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=bx_).convert('RGBA')
-    hl = Image.new('RGBA', fg.size, (0, 0, 0, 0)); d = ImageDraw.Draw(hl)
-    th = max(5, int(7 * sc * iw / 1080))
-    for j, b in enumerate(bx):
-        if j >= k: break
-        part = min(1.0, k - j)
-        X0, X1 = (b[0] - x0) * sc, (b[0] + (b[2] - b[0]) * part - x0) * sc
-        Y0, Y1 = (b[1] - y0) * sc, (b[3] - y0) * sc
-        if j + 1 < k and j + 1 < n and abs(bx[j + 1][3] - b[3]) < 6: X1 = (bx[j + 1][0] - x0) * sc   # one line under a run of words
-        d.rectangle((X0, Y0, X1, Y1), fill=(*ORANGE, 46))                                          # a light marker behind the words
-        d.rectangle((X0, Y1 - th, X1, Y1), fill=(*ORANGE, 255))                                    # the underline itself
+    S = 2                                                              # drawn at twice the size, then reduced: smooth edges
+    hl = Image.new('RGBA', (MEDIA_W * S, MEDIA_H * S), (0, 0, 0, 0)); d = ImageDraw.Draw(hl)
+    th = 4.5 * S
+    total = sum(l[1] - l[0] for l in lines); pen = q * total
+    for l in lines:
+        if pen <= 0: break
+        L = l[1] - l[0]; X0 = (l[0] - 0) * sc * S; X1 = (l[0] + min(L, pen)) * sc * S
+        Y = (l[2] - 3 - y0) * sc * S
+        if X1 - X0 > 1: d.rounded_rectangle((X0, Y - th / 2, X1, Y + th / 2), th / 2, fill=(*ORANGE, 255))
+        pen -= L
+    hl = hl.resize((MEDIA_W, MEDIA_H), Image.LANCZOS)
     fg = Image.alpha_composite(fg, hl)
     pc = tuple(int(v) for v in np.median(np.asarray(fg.convert('RGB'))[:6].reshape(-1, 3), 0))   # the page's own color
     band = np.zeros((MEDIA_H, MEDIA_W, 4), np.uint8); band[..., :3] = pc
@@ -579,7 +599,7 @@ def frame_of(job, i, t, preview=False):
             if kind == 'vid':
                 cxn = s[4] if len(s) > 4 else 0.5; z = s[5] if len(s) > 5 else 1.0
                 ch = int(vh / z); cw = int(ch * 9 / 16) // 2 * 2; x = int(min(max(vw * cxn - cw / 2, 0), vw - cw))
-                vf = f'fps={FPS},crop={cw}:{ch}:{x}:{(vh - ch) // 2},scale={W}:{H}:flags=lanczos'; ow, oh = W, H
+                vf = f'{to_fps(f)},crop={cw}:{ch}:{x}:{(vh - ch) // 2},scale={W}:{H}:flags=lanczos'; ow, oh = W, H
             else:
                 # the whole clip in the card: at most a small crop, the rest shown on a blurred copy of itself
                 cw, ch, x0, y0, x1, y1, pad = clip_box(f, float(s[3]), shot_len(job, i), vw, vh)
@@ -600,7 +620,7 @@ def frame_of(job, i, t, preview=False):
                            + (f',fillborders=left={pl}:right={MEDIA_W - sw - pl}:top={pt}:bottom={MEDIA_H - sh - pt}:mode=smear,'   # edge,
                               f'split[sa][sb];[sa]gblur=sigma=24[sc];[sb]crop={sw}:{sh}:{pl}:{pt}[sd];[sc][sd]overlay={pl}:{pt}' if pl or pt else ''))   # softened
                 else: fit = f'scale={MEDIA_W}:{MEDIA_H}:flags=lanczos'
-                vf = (f"fps={FPS},setpts=PTS-STARTPTS,crop={cw}:{ch}:'{x0}+({x1 - x0})*min(1,t/{D:.2f})':'{y0}+({y1 - y0})*min(1,t/{D:.2f})',"
+                vf = (f"{to_fps(f)},setpts=PTS-STARTPTS,crop={cw}:{ch}:'{x0}+({x1 - x0})*min(1,@T@/{D:.2f})':'{y0}+({y1 - y0})*min(1,@T@/{D:.2f})',"
                       + fit); ow, oh = MEDIA_W, MEDIA_H
             ss = float(s[3]) + (t if preview else 0)
             VID[key] = Clip(f, ss, n, vf, ow, oh)
