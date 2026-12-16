@@ -1045,7 +1045,7 @@ def storyboard(job):
 def article_pages(job, story):
     """The story's source articles: their pages (kept in art/) and their sentences, for the article shots."""
     d = jload(os.path.join(job, 'art', 'pages.json'))
-    if d is not None: return d
+    if d is not None and all('para' in x for x in d): return d
     os.makedirs(os.path.join(job, 'art'), exist_ok=True); d = []
     for n, s_ in enumerate(story.get('sources', [])[:3]):
         try: h = get(s_['url'], timeout=25)
@@ -1053,30 +1053,44 @@ def article_pages(job, story):
         fp = os.path.join(job, 'art', f'page{n}.html'); open(fp, 'w', encoding='utf-8').write(h)
         hh = re.sub(r'<(script|style|nav|footer|header|aside|figure|form)[^>]*>.*?</\1>', ' ', h, flags=re.S | re.I)
         ps = [re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', p_))).strip() for p_ in re.findall(r'<p[^>]*>(.*?)</p>', hh, re.S | re.I)]
-        snts = [x.strip() for p_ in ps if len(p_) > 60 for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
-        d.append({'url': s_['url'], 'name': s_.get('name', ''), 'date': s_.get('date') or story.get('date', ''), 'file': f'page{n}.html', 'sentences': snts})
+        sp_ = [(x.strip(), k) for k, p_ in enumerate(ps) if len(p_) > 60 for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
+        d.append({'url': s_['url'], 'name': s_.get('name', ''), 'date': s_.get('date') or story.get('date', ''), 'file': f'page{n}.html',
+                  'sentences': [x for x, _ in sp_], 'para': [k for _, k in sp_]})
     jsave(os.path.join(job, 'art', 'pages.json'), d)
     return d
 
 
+ART_SKIP = {'the', 'and', 'that', 'this', 'with', 'from', 'for', 'are', 'was', 'were', 'will', 'its', 'has', 'have', 'had', 'said',
+            'says', 'say', 'wrote', 'nasa', 'roman', 'telescope', 'space', 'about', 'into', 'than', 'also', 'which', 'what', 'more'}
+
+
+def stems(s): return {re.sub(r'(ing|ed|es|s)$', '', w) for w in words(s) if w not in ART_SKIP}
+
+
 def article_shot(job, story, say, used):
-    """The real article page for a line no picture shows: the source sentence that says what the line says, shot
-    from the article's own page (article_shot.py), its words underlined as the line is read. None if it can't be made."""
+    """The real article page for a line no picture shows: the article's own sentence (or two in a row) that says what
+    the line says, shot from its page (article_shot.py), its words underlined as the line is read. None if it can't
+    be made. Dec 16: the line about heat from Earth, the sun and the moon got the gravity sentence; matched by the
+    line's own words now, with a pair of sentences when the fact runs across two."""
     import article_shot as A
-    pages = article_pages(job, story); best = None
-    lw = words(say)
+    pages = article_pages(job, story); lw = stems(say); cands = []
     for pg in pages:
-        for snt in pg['sentences']:
-            if snt in used: continue
-            sc = (S.overlap(say, snt)[0], len(lw & words(snt)))
-            if best is None or sc > best[0]: best = (sc, pg, snt)
-    if not best or best[0][1] < 3: return None
-    _, pg, snt = best
-    rel = os.path.join('art', f'shot{len(used) + 1}.jpg')
-    r = A.capture(pg['url'], open(os.path.join(job, 'art', pg['file']), encoding='utf-8').read(), snt, os.path.join(job, rel))
-    if not r: return None
-    used.append(snt)
-    return {'img': rel.replace('\\', '/'), 'boxes': r['boxes'], 'text': snt, 'source': pg['name'], 'date': pg['date']}
+        ss, pa = pg['sentences'], pg.get('para') or []
+        for j, snt in enumerate(ss):
+            two = j + 1 < len(ss) and j + 1 < len(pa) and pa[j] == pa[j + 1] and len((snt + ' ' + ss[j + 1]).split()) <= 48   # two in one paragraph
+            for txt in ([snt] + ([snt + ' ' + ss[j + 1]] if two else [])):
+                if any(u in txt or txt in u for u in used): continue
+                hit = len(lw & stems(txt))
+                if hit >= 2: cands.append(((hit, -len(txt.split())), pg, txt))
+    cands.sort(key=lambda c: c[0], reverse=True)
+    for sc, pg, txt in cands[:3]:
+        rel = os.path.join('art', f'shot{len(used) + 1}.jpg')
+        r = A.capture(pg['url'], open(os.path.join(job, 'art', pg['file']), encoding='utf-8').read(), txt, os.path.join(job, rel))
+        if not r: continue
+        used.append(txt)
+        print(f"    article shot for: {clip(say, 50)} -> {clip(txt, 70)} ({sc[0]} words in common)")
+        return {'img': rel.replace('\\', '/'), 'boxes': r['boxes'], 'text': txt, 'source': pg['name'], 'date': pg['date']}
+    return None
 
 
 HOLD_MAX = 7.0  # seconds one still photo may stay on screen across lines; then a closer view of it (a second shot)
