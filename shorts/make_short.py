@@ -200,7 +200,9 @@ def source_text(job, story):
     """The story's text and its source articles' own text (kept in source.json), and the article sentences a quote
     card can show: 10 to 40 words, a fact (a number or a name), no opinion, no first person, no quote marks."""
     p = os.path.join(job, 'source.json'); d = jload(p)
-    if d and d.get('body'): return d
+    if d and d.get('body'):
+        d['quotes'] = [q for q in d.get('quotes', []) if quote_ok(q['text'])]  # older jobs kept page boilerplate
+        return d
     srcs = story.get('sources', [])
     body = ' '.join(story.get('paragraphs', [])); quotes, seen = [], set()
     for s in srcs[:2]:
@@ -209,12 +211,7 @@ def source_text(job, story):
         for snt in writer.sentences(info.get('body', '')):
             snt = re.sub(r'\s+', ' ', snt).strip()
             k = norm_q(snt)
-            if k in seen or not 10 <= len(snt.split()) <= 40 or not re.search(r'[.!]$', snt): continue
-            if re.search(r'[“”"?()]|\b(click|subscribe|newsletter|sign up|follow us|this article|read more|submitting|terms|privacy|'
-                         r'cookies?|staff writer|contributing|writer|editor|ph\.?d|she/her|he/him|they/them|copyright|all rights)\b', snt, re.I): continue
-            if HYPE.search(snt): continue
-            if writer.FIRST_PERSON.search(snt) or VIEW.search(snt) or writer.OPINION.search(snt): continue
-            if not re.search(r'\d|\b[A-Z][a-z]+\s+[A-Z]', snt[1:]): continue
+            if k in seen or not quote_ok(snt): continue
             seen.add(k); quotes.append({'text': snt, 'source': s.get('name', ''), 'date': s.get('date') or story.get('date', '')})
     d = {'body': body, 'quotes': quotes[:16]}
     jsave(p, d)
@@ -230,6 +227,15 @@ def media_list(creds):
     """What Qwen is shown: one line per usable picture or clip, by its cleaned title."""
     return '\n'.join(f"M{k + 1}: {clip(no_ids(m['title']), 90)} ({'clip' if m.get('video') else 'diagram' if m.get('text') else 'picture'})"
                      for k, m in enumerate(creds))
+
+
+def quote_ok(snt):
+    """An article sentence a quote card can show: 10 to 40 words, a fact, no page boilerplate, opinion or first person."""
+    if not 10 <= len(snt.split()) <= 40 or not re.search(r'[.!]$', snt): return False
+    if re.search(r'[“”"?()]|\b(click|subscribe|newsletter|sign up|follow us|this article|read more|submitting|terms|privacy|'
+                 r'cookies?|staff writer|contributing|writer|editor|ph\.?d|she/her|he/him|they/them|copyright|all rights)\b', snt, re.I): return False
+    if HYPE.search(snt) or writer.FIRST_PERSON.search(snt) or VIEW.search(snt) or writer.OPINION.search(snt): return False
+    return bool(re.search(r'\d|\b[A-Z][a-z]+\s+[A-Z]', snt[1:]))
 
 
 def place_lines(says, beats, shows, creds, quotes, story, body):
