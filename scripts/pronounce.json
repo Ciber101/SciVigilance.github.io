@@ -2,7 +2,7 @@
  "_note": "SciVigil pronunciation list for every voice script (site read-aloud, shorts, long forms). say: exact word or phrase -> how the voice should say it (captions keep the original). word: all-caps names read as a word. spell: all-caps names read letter by letter (short all-caps are spelled anyway). Add any word tts_flags.json reports.",
  "say": {
   "SciVigilance": "Sigh-Vigilance", "SciVigil": "Sigh-Vigil",
-  "NASA": "Nassa", "Nasa": "Nassa", "ESA": "Eesuh", "IMAP": "Eye-map", "JAXA": "Jacksuh", "APEC": "Ay-peck", "CISA": "Siss-uh", "SHERLOC": "Sherlock",
+  "NASA": "Nassa", "Nasa": "Nassa", "ESA": "Eesuh", "ESO": "Eeso", "CNES": "Seeness", "IMAP": "Eye-map", "JAXA": "Jacksuh", "APEC": "Ay-peck", "CISA": "Siss-uh", "SHERLOC": "Sherlock",
   "Moon Base": "Moon Bayss", "Moon base": "Moon bayss", "moon base": "moon bayss", "Moonbase": "Moon bayss",
   "OpenAI": "Open A I", "xAI": "x A I", "ChatGPT": "Chat G P T", "SpaceX": "Space X", "Qwen": "Kwen",
   "GPT-4o": "G P T four oh", "GPT-4o-mini": "G P T four oh mini", "o1": "oh one", "o3": "oh three", "o4-mini": "oh four mini",
@@ -18,22 +18,22 @@
   "Rubin": "Roo-bin", "Vera Rubin": "Veera Roo-bin", "Meteosat": "Mee-tee-oh-sat", "EUMETSAT": "You-met-sat",
   "Shenzhen": "Shen-jen", "Hangzhou": "Hahng-joe", "Beijing": "Bay-jing", "Xiaomi": "Shao-mee", "Huawei": "Wah-way",
   "Baidu": "By-doo", "Tencent": "Ten-sent", "Moonshot": "Moonshot", "Kimi": "Kee-mee", "Zhipu": "Jee-poo",
-  "Anthropic": "An-throp-ick", "Mistral": "Miss-trahl", "Gemini": "Jem-in-eye", "Gemma": "Jemma",
+  "Anthropic": "Anthropic", "Mistral": "Miss-trahl", "Gemini": "Jem-in-eye", "Gemma": "Jemma",
   "Hugging Face": "Hugging Face", "Boston Dynamics": "Boston Dynamics", "Figure AI": "Figure A I",
-  "Optimus": "Op-tih-mus", "Atlas": "Atlas", "Starlink": "Star-link", "Starship": "Star-ship",
-  "exoplanet": "exo-planet", "exoplanets": "exo-planets", "Kepler": "Kep-ler", "Proxima": "Prox-ih-ma",
-  "TRAPPIST-1": "Trappist one", "LIGO": "Lyego", "CERN": "Sern", "SETI": "Setty", "ISRO": "Iz-ro",
-  "JUICE": "Juice", "DART": "Dart", "SOFIA": "So-fee-uh", "OSIRIS-REx": "Oh-sir-iss Rex",
+  "Atlas": "Atlas", "Starlink": "Starlink", "Starship": "Starship",
+  "exoplanet": "exo-planet", "exoplanets": "exo-planets", "Proxima": "Prox-ih-ma",
+  "TRAPPIST-1": "Trappist one", "LIGO": "Lyego", "CERN": "Sern", "SETI": "Setty", "ISRO": "Issroh",
+  "JUICE": "Juice", "DART": "Dart", "SOFIA": "So-fee-uh", "OSIRIS-REx": "Osiris Rex",
   "VIPER": "Viper", "LUCY": "Lucy", "PACE": "Pace", "TESS": "Tess", "SPHEREx": "Sphere X", "NISAR": "Nye-sar",
   "LiDAR": "lidar", "LIDAR": "lidar", "RADAR": "radar", "LASER": "laser", "OLED": "Oh-led", "AMOLED": "Am-oh-led",
   "NATO": "Nay-toe", "UNESCO": "You-ness-ko", "OPEC": "Oh-peck", "FIFA": "Fee-fa", "NASDAQ": "Naz-dack",
   "Nasdaq": "Naz-dack", "Tesla": "Tesla", "Yann LeCun": "Yann Le-Kun", "LeCun": "Le-Kun",
   "Hassabis": "Hah-sah-biss", "Amodei": "Ah-mo-day", "Altman": "Alt-man", "Musk": "Musk",
-  "Isaacman": "Eye-zick-man", "Roscosmos": "Ross-cosmos", "Arianespace": "Ari-ann-space", "Ariane": "Ari-ann",
+  "Isaacman": "Eye-zick-man", "Roscosmos": "Rohs cosmos", "Arianespace": "Ari-ann-space", "Ariane": "Ari-ann",
   "Soyuz": "Sah-yooz", "Baikonur": "By-ko-noor", "Odysseus": "Oh-diss-ee-us", "ispace": "eye-space",
-  "Gaganyaan": "Guh-gun-yaan", "Chandrayaan": "Chun-druh-yaan", "Europa": "You-roh-puh", "Ganymede": "Gan-ih-meed",
+  "Gaganyaan": "Guh-gun-yaan", "Chandrayaan": "Chun-druh-yaan", 
   "Callisto": "Kuh-liss-toe", "Jezero": "Jez-eh-roh", "Bennu": "Ben-oo", "Ryugu": "Ree-oo-goo", "Arrokoth": "Arrow-coth",
-  "Oort": "Ort", "Euclid": "You-klid", "Gaia": "Guy-uh", "Chandra": "Shahn-druh", "regolith": "reg-uh-lith",
+  "Oort": "Ort", "Gaia": "Guy-uh", "Chandra": "Shahn-druh", "regolith": "reg-uh-lith",
   "perihelion": "pair-ih-hee-lee-un", "aphelion": "uh-fee-lee-un", "Pleiades": "Plee-uh-deez", "Arecibo": "Air-uh-see-bo",
   "Atacama": "Ah-tah-kah-mah", "Mauna Kea": "Mow-nuh Kay-uh", "Kourou": "Koo-roo", "Tanegashima": "Tah-neh-gah-shee-mah",
   "Jiuquan": "Jee-oh-chwan", "Wenchang": "Wun-chahng", "Xichang": "Shee-chahng", "Zhuque": "Jew-chweh",
@@ -47,7 +47,10 @@
   "Artemis": "Artemis", "Starliner": "Starliner", "Dragonfly": "Dragonfly", "Astrobotic": "Astro botic",
   "ExoMars": "Exo Mars", "BepiColombo": "Beppy Colombo", "Aditya": "Uhdityuh", "Mengzhou": "Mungjoe",
   "KAGRA": "Kahgruh", "SWOT": "Swaht", "Midjourney": "Mid journey", "Wayve": "Wave", "Mobileye": "Mobile eye",
-  "Skild": "Skilled", "Covariant": "Co variant"
+  "Skild": "Skilled", "Covariant": "Co variant",
+  "Philae": "Fee-lay", "Huygens": "Hoy-gens", "Phobos": "Foe-boss", "Deimos": "Day-moss", "Pragyan": "Prag-yaan",
+  "Tianzhou": "Tee-ahn-joe", "Nemotron": "Nemo-tron", "Mixtral": "Mix-trahl", "Aschbacher": "Ash-bah-ker",
+  "Liang Wenfeng": "Lee-ahng Wun-fung"
  },
  "word": ["NASA", "NOAA", "LIGO", "CERN", "SETI", "ISRO", "JAXA", "DARPA", "NATO", "UNESCO", "OPEC", "FIFA",
           "LIDAR", "RADAR", "LASER", "SONAR", "COVID", "JUICE", "DART", "SOFIA", "VIPER", "LUCY", "PACE", "TESS",
@@ -55,25 +58,26 @@
  "checked": {
   "_note": "How Tommy said these should sound (his words, with the date). Don't change them without him.",
   "NASA": "nass-uh (Dec 16, picked take)", "IMAP": "I-map (Dec 16)", "ESA": "ee-suh (Dec 16)",
-  "JAXA": "jax-uh (Dec 16)", "JWST": "letters J W S T (Dec 16)", "LIGO": "lie-go (Dec 16)", "NVIDIA": "n-vidia (Dec 16)"
+  "JAXA": "jax-uh (Dec 16)", "JWST": "letters J W S T (Dec 16)", "LIGO": "lie-go (Dec 16)", "NVIDIA": "n-vidia (Dec 16)", "Roscosmos": "roce-cosmos (Dec 16)",
+  "_ok_dec16": "Tommy said these sound right (Dec 16): ISRO iss-roh, CNES see-nes, ISS, SLS and AI as letters, OSIRIS-REx oh-sigh-riss rex, Artemis, SpaceX space ex, OpenAI open A I, DeepMind, Starlink, Hubble, ESO ee-so, CERN sern, Kepler, Europa Clipper, TESS. Anthropic and Optimus are plain words."
  },
  "alt": {
   "_note": "Other respellings to try, in order, when a take of this name fails the ear check (Whisper or the phoneme check).",
   "NASA": ["Nahsa", "Nassuh", "Nahsuh"], "Nasa": ["Nahsa", "Nassuh", "Nahsuh"],
-  "IMAP": ["Eye map", "Eyemap"], "ESA": ["Eessa", "Eesa"], "JAXA": ["Jaxuh", "Jack suh"], "LIGO": ["Lie go", "Lygo"],
+  "IMAP": ["Eye map", "Eyemap"], "ESA": ["Eessa", "Eesa"], "CNES": ["See ness", "C N E S"], "JAXA": ["Jaxuh", "Jack suh"], "LIGO": ["Lie go", "Lygo"],
   "NVIDIA": ["En vidia", "Enn vidia"], "Nvidia": ["En vidia", "Enn vidia"]
  },
  "check": {
   "_note": "How a name must sound, checked on the take's audio with a phoneme recognizer (IPA, stress marks removed). A take where the name doesn't match is a wrong word. NASA: n, an open first vowel as in nap or nah (never o as in no), s (never z), a short second vowel.",
   "NASA": "n[æɑaɐ]ː?s[əɐʌɪ]", "Nasa": "n[æɑaɐ]ː?s[əɐʌɪ]",
-  "IMAP": "a[ɪj]?m[æaɛɐ]p", "ESA": "iː?s[əɐʌ]"
+  "IMAP": "a[ɪj]?m[æaɛɐ]p", "ESA": "iː?s[əɐʌ]", "CNES": "siː?n[ɛeɪə]s|siː?ɛniː?ɛs"
  },
  "find": {
   "_note": "Looser sound patterns used only to find where a checked name sits in a take, since Whisper's word times can be off by a word. The strict check pattern still decides if it sounds right.",
   "NASA": "n[aɑæɐʌoɔəʊɒeɛ]ː?[ʊɪ]?[sz][əɐʌɪaɑæʊ]?", "Nasa": "n[aɑæɐʌoɔəʊɒeɛ]ː?[ʊɪ]?[sz][əɐʌɪaɑæʊ]?",
-  "IMAP": "[aɑʌæ]?[ɪji]?m[æaɛɐʌəɑ]ː?p?", "ESA": "[iɪeɛ]ː?[sz][əɐʌaɑ]?"
+  "IMAP": "[aɑʌæ]?[ɪji]?m[æaɛɐʌəɑ]ː?p?", "ESA": "[iɪeɛ]ː?[sz][əɐʌaɑ]?", "CNES": "s[iɪ]ː?ɛ?n[ɛeɪəæ]?(?:iː?ɛ)?s?"
  },
- "spell": ["ESO", "CNES", "UKSA", "EU", "JPL", "JWST", "ISS", "SLS", "HST", "NSF", "NIH", "FDA", "MIT", "UCLA", "USC",
+ "spell": ["UKSA", "EU", "JPL", "JWST", "ISS", "SLS", "HST", "NSF", "NIH", "FDA", "MIT", "UCLA", "USC",
            "IBM", "AMD", "ARM", "TSMC", "ASML", "AI", "AGI", "LLM", "GPT", "GPU", "TPU", "CPU", "NPU", "API",
            "SDK", "UTC", "PT", "ET", "CEO", "CTO", "USA", "UK", "US", "UN", "DNA", "RNA", "MRI", "CT", "EV",
            "AV", "AR", "VR", "XR", "IoT", "SAR", "LEO", "GEO", "MEO", "AU", "SEC", "FTC", "FCC", "BBC", "NSA",
