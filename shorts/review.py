@@ -152,6 +152,7 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
     ch = R.make_chunks(ws)
     for w, s_, e in ws:
         mid = (s_ + e) / 2
+        if mid >= story_end: continue   # the outro is shown whole on the end card
         if not any(c['t0'] <= mid < c['t1'] and any(abs(x[1] - s_) < 1e-6 for x in c['words']) for c in ch):
             P.append(f'{s_:.1f} s: the word "{w}" is said but not in the caption on screen')
     for c in ch[:-1]:

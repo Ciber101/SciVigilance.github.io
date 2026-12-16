@@ -317,12 +317,18 @@ def fill_box(g, iw, ih):
     Returns (w, h, x0, y0, x1, y1) in full pixels: the window moves from (x0, y0) to (x1, y1) over the shot."""
     A = MEDIA_W / MEDIA_H; gh, gw = g.shape; s = iw / gw
     bw, bh, bx, by = smart_box(g, iw, ih)
-    sub0 = g[int(by / s):max(int(by / s) + 1, int((by + bh) / s)), int(bx / s):max(int(bx / s) + 1, int((bx + bw) / s))]
-    wide_dark = bw / bh > A * 2.2 and np.median(sub0) < 14   # a wide diagram on black (Roman's path to L2): a wider view
-    ring = np.concatenate([g[:max(1, gh // 30)].ravel(), g[-max(1, gh // 30):].ravel(), g[:, :max(1, gw // 30)].ravel(), g[:, -max(1, gw // 30):].ravel()])
-    if not wide_dark and np.percentile(ring, 95) < 12:   # a thing on true black (a spacecraft model): the whole thing, on a black card
-        return bw // 2 * 2, bh // 2 * 2, bx, by, bx, by, True
-    if wide_dark: w, h = min(bw, bh * A * 1.9), bh            # on a black card, so each moment shows more than a thin line
+    r_ = np.where(np.percentile(g, 98, axis=1) > 24)[0]; c_ = np.where(np.percentile(g, 98, axis=0) > 24)[0]
+    if len(r_) and len(c_) and r_[-1] + 1 - r_[0] >= 0.6 * gh and c_[-1] + 1 - c_[0] >= 0.6 * gw:   # letterbox bars cut
+        Bx, By, Bw, Bh = c_[0] * s, r_[0] * s, (c_[-1] + 1 - c_[0]) * s, (r_[-1] + 1 - r_[0]) * s
+    else: Bx, By, Bw, Bh = 0, 0, iw, ih
+    sub0 = g[int(By / s):max(int(By / s) + 1, int((By + Bh) / s)), int(Bx / s):max(int(Bx / s) + 1, int((Bx + Bw) / s))]
+    hist = np.bincount(np.clip(sub0, 0, 255).astype(int).ravel(), minlength=256); mo = int(hist.argmax())
+    flat = hist[max(0, mo - 8):mo + 9].sum() / max(1, sub0.size) > 0.45   # a thing or diagram on a plain background
+    wide_dark = flat and Bw / Bh > A * 2.2   # a wide diagram (Roman's path to L2): a wider view that pans across it
+    if flat and not wide_dark:   # shown whole (Dec 16: models and diagrams cut at the card's edge), on its own background color
+        return int(Bw) // 2 * 2, int(Bh) // 2 * 2, int(Bx), int(By), int(Bx), int(By), True
+    if wide_dark: bw, bh, bx, by = int(Bw), int(Bh), int(Bx), int(By)
+    if wide_dark: w, h = min(bw, bh * A * 1.9), bh
     elif bw / bh > A: w, h = bh * A, bh
     else: w, h = bw, bw / A
     w, h = int(w) // 2 * 2, int(h) // 2 * 2
@@ -346,6 +352,18 @@ def fill_box(g, iw, ih):
 
 
 _INNER = {}
+PADV = {}
+_PADC = {}
+
+
+def pad_color(im, box):
+    """The picture's own background color (the median of its border), so the card around a whole picture is seamless."""
+    k = (id(im), tuple(int(v) for v in box))
+    if k not in _PADC:
+        a = np.asarray(im.crop(tuple(int(v) for v in box)).resize((64, 64))).astype(np.float32)
+        ring = np.concatenate([a[:3].reshape(-1, 3), a[-3:].reshape(-1, 3), a[:, :3].reshape(-1, 3), a[:, -3:].reshape(-1, 3)])
+        _PADC[k] = np.median(ring, 0)
+    return _PADC[k]
 
 
 def card_image(im, k, z=1.0, p=0.0):
@@ -357,7 +375,7 @@ def card_image(im, k, z=1.0, p=0.0):
     w2, h2 = w / z, h / z; x2, y2 = x + (w - w2) / 2, y + (h - h2) / 2
     if not pad: return np.asarray(im.resize((MEDIA_W, MEDIA_H), Image.BICUBIC, box=(x2, y2, x2 + w2, y2 + h2))).astype(np.float32)
     sc = min(MEDIA_W / w2, MEDIA_H / h2); fw, fh = max(2, round(w2 * sc)), max(2, round(h2 * sc))
-    out = np.zeros((MEDIA_H, MEDIA_W, 3), np.float32); ox, oy = (MEDIA_W - fw) // 2, (MEDIA_H - fh) // 2
+    out = np.empty((MEDIA_H, MEDIA_W, 3), np.float32); out[:] = pad_color(im, (x, y, x + w, y + h)); ox, oy = (MEDIA_W - fw) // 2, (MEDIA_H - fh) // 2
     out[oy:oy + fh, ox:ox + fw] = np.asarray(im.resize((fw, fh), Image.BICUBIC, box=(x2, y2, x2 + w2, y2 + h2)))
     return out
 
@@ -487,7 +505,11 @@ def frame_of(job, i, t, preview=False):
     if kind in ('fit', 'pan'):
         k = s[2]; im = img(job, k)
         z = (s[3] + (s[4] - s[3]) * p) if kind == 'fit' else 1.0 + 0.03 * p
-        return card(blur_fill(im, k).copy(), card_image(im, k, z, p), MEDIA_Y)
+        fg = card_image(im, k, z, p)
+        if _INNER[k][6]:   # a whole picture on its own background color: the screen behind is that color, darker
+            bg = np.empty((H, W, 3), np.float32); w_, h_, x_, y_ = _INNER[k][:4]; bg[:] = pad_color(im, (x_, y_, x_ + w_, y_ + h_)) * 0.55
+            return card(bg, fg, MEDIA_Y)
+        return card(blur_fill(im, k).copy(), fg, MEDIA_Y)
     if kind == 'fact':
         return fact_frame(job, s, p)
     if kind in ('vid', 'vfit'):
@@ -502,17 +524,27 @@ def frame_of(job, i, t, preview=False):
             else:
                 # the whole clip in the card: at most a small crop, the rest shown on a blurred copy of itself
                 cw, ch, x0, y0, x1, y1, pad = clip_box(f, float(s[3]), shot_len(job, i), vw, vh)
+                pc = '000000'
+                if pad:   # the clip's own background color around it
+                    r_ = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', f'{float(s[3]):.2f}', '-i', f, '-frames:v', '1', '-vf',
+                                         f'crop={cw}:{ch}:{x0}:{y0},scale=64:64', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, stdin=subprocess.DEVNULL)
+                    if len(r_.stdout) == 64 * 64 * 3:
+                        a_ = np.frombuffer(r_.stdout, np.uint8).reshape(64, 64, 3).astype(np.float32)
+                        ring = np.concatenate([a_[:3].reshape(-1, 3), a_[-3:].reshape(-1, 3), a_[:, :3].reshape(-1, 3), a_[:, -3:].reshape(-1, 3)])
+                        pc = ''.join(f'{int(v):02x}' for v in np.median(ring, 0))
+                    PADV[(i, kind)] = np.array([int(pc[j:j + 2], 16) for j in (0, 2, 4)], np.float32)
                 D = max(0.5, shot_len(job, i))   # filled card; a clip wider than its detail pans slowly across
                 vf = (f"fps={FPS},setpts=PTS-STARTPTS,crop={cw}:{ch}:'{x0}+({x1 - x0})*min(1,t/{D:.2f})':'{y0}+({y1 - y0})*min(1,t/{D:.2f})',"
                       f'scale={MEDIA_W}:{MEDIA_H}' + (':force_original_aspect_ratio=decrease:flags=lanczos,'
-                      f'pad={MEDIA_W}:{MEDIA_H}:(ow-iw)/2:(oh-ih)/2:black' if pad else ':flags=lanczos')); ow, oh = MEDIA_W, MEDIA_H
+                      f'pad={MEDIA_W}:{MEDIA_H}:(ow-iw)/2:(oh-ih)/2:0x{pc}' if pad else ':flags=lanczos')); ow, oh = MEDIA_W, MEDIA_H
             ss = float(s[3]) + (t if preview else 0)
             VID[key] = Clip(f, ss, n, vf, ow, oh)
             if preview: fr = VID[key].get(0)
         fr = VID[key].get(0 if preview else int(t * FPS))
         if fr is None: fr = np.zeros((H, W, 3), np.uint8)
         if kind == 'vid': return fr.astype(np.float32)
-        bg = blur_fill(Image.fromarray(fr), None).copy()
+        if key in PADV: bg = np.empty((H, W, 3), np.float32); bg[:] = PADV[key] * 0.55
+        else: bg = blur_fill(Image.fromarray(fr), None).copy()
         return card(bg, fr.astype(np.float32), MEDIA_Y)
     if kind == 'quote':
         return card(page(), quote_panel(s), MEDIA_Y)
@@ -686,7 +718,7 @@ def end_bg():
 
 
 def end_card(base_arr, job, t):
-    p = min(1, (t - job.end_t) / 0.2)  # quick: the last picture barely shows through (Dec 16 frames)
+    p = 1.0  # a clean cut to the end card (Dec 16: the last picture showed through the logo)
     out = base_arr * (1 - p) + end_bg() * p  # its own solid dark background: nothing of the last picture shows through
     im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert('RGBA')
     ov = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(ov); al = int(255 * p)
@@ -694,6 +726,9 @@ def end_card(base_arr, job, t):
     d.rounded_rectangle((W / 2 - 70, 850, W / 2 + 70, 858), 4, fill=(*ORANGE, al))
     d.text((W / 2, 930), 'Space, science, AI and robotics.', font=font('semi', 44), fill=(*WHITE, al), anchor='mm')
     d.text((W / 2, 995), 'New shorts every day.', font=font('semi', 44), fill=(*WHITE, al), anchor='mm')
+    if t < job.dur_voice + 1:   # the spoken ask, whole, as it is said
+        d.text((W / 2, 1330), 'LIKE THE VIDEO', font=font('black', 64), fill=(*ORANGE, al), anchor='mm')
+        d.text((W / 2, 1410), 'IF YOU WANT', font=font('black', 64), fill=(*WHITE, al), anchor='mm')
     if job.source:
         f, ls, sz = fit_text(d, 'Source: ' + job.source, 'medium', 30, 22, 900, 2)
         for i, ln in enumerate(ls): d.text((W / 2, 1150 + i * int(sz * 1.3)), ln, font=f, fill=(210, 210, 220, al), anchor='mm')
@@ -705,11 +740,14 @@ def compose(job, t, preview=False):
     tv = min(t, job.dur_voice - 1 / FPS)
     si = max(i for i, s in enumerate(job.shots) if s[0] <= tv + 1e-6); s = job.shots[si]
     a = frame_of(job, si, tv - s[0], preview); age = tv - s[0]
-    if si > 0 and age < 0.3 and not preview:
-        b = frame_of(job, si - 1, tv - job.shots[si - 1][0]); w = ease(age / 0.3); a = a * w + b * (1 - w)
+    # pictures cross over 0.2 s before to 0.1 s after a line starts, in step with the text (Dec 16: text left first)
+    nxt = job.shots[si + 1][0] if si + 1 < len(job.shots) else None
+    if not preview and nxt is not None and nxt - tv < 0.2 and t < job.end_t:
+        b = frame_of(job, si + 1, 0.0); w = ease((0.2 - (nxt - tv)) / 0.3); a = a * (1 - w) + b * w
+    elif si > 0 and age < 0.1 and not preview:
+        b = frame_of(job, si - 1, tv - job.shots[si - 1][0]); w = ease((age + 0.2) / 0.3); a = a * w + b * (1 - w)
     if t >= job.end_t:
         im = end_card(a, job, t)
-        if t < job.dur_voice: draw_caption(im, job, t, since=job.end_t - 0.05)  # only the outro line's words, never the story's last word
         return im.convert('RGB')
     a = a * gradients()
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGBA')

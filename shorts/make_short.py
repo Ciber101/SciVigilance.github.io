@@ -93,7 +93,9 @@ SYSTEM = """You write the narration for a SciVigil short: a 55 to 65 second vert
 Every line is shown with ONE item: a picture or clip from the MEDIA list (M1, M2...) or a sentence from the source article in the QUOTES list (Q1, Q2...).
 A line may only talk about what its item shows. If the picture shows the Hubble Space Telescope, the line is about Hubble. If it shows a nebula, the line is about the nebula. If no picture shows a fact, leave that fact out or say it as a QUOTES line.
 A QUOTES line repeats or closely retells its article sentence and keeps at least 5 of that sentence's words in the same order. At most 3 QUOTES lines, never two in a row.
-Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it.
+Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it. Keep the source's own hedges with its facts: "about 1.5 million km", "could last at least 20 years", "may be" stay as the source has them.
+A line that says a mission released, took or made images is shown only with those images (or a QUOTES line); a picture of the same kind of thing from another telescope is not those images, so write that line about the thing itself instead.
+The kicker and sub never repeat the headline's words and never give a second number next to the headline's number.
 NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Say what happened, who did it, how, and what the source says comes next.
 No first person (I, we, our, us). No questions to the viewer. No dashes. Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing its item shows (the spacecraft, robot, company, place or thing) instead of it or they.
 Return JSON only:
@@ -145,6 +147,10 @@ def fix_beats(lines, beats):
         if not said(b.get('sub', ''), l): b['sub'] = ''
         if not said(b.get('kicker', ''), l): b['kicker'] = ''
         if not said(b.get('headline', ''), l) and b.get('kicker'): b['headline'], b['kicker'] = b['kicker'], ''
+        wd = lambda t: set(re.findall(r'[a-z0-9]+', (t or '').lower())) - SAID_SKIP
+        if b.get('kicker') and wd(b['kicker']) and wd(b['kicker']) <= wd(b.get('headline', '')): b['kicker'] = ''   # EXOPLANETS over EXOPLANETS
+        if b.get('sub') and wd(b['sub']) <= wd(b.get('headline', '')): b['sub'] = ''
+        if nums(b.get('kicker', '')) and nums(b.get('headline', '')) and nums(b['kicker']) != nums(b['headline']): b['kicker'] = ''  # FIVE YEARS over 20 YEARS
     return bad
 
 
@@ -327,7 +333,8 @@ OK_LIC = re.compile(r'^(public domain|pd|cc0|cc by(?!-sa)(?!-nc)(?!-nd)[\w .-]*)
 def save_img(data, path):
     from PIL import Image
     import io
-    im = Image.open(io.BytesIO(data)).convert('RGB')
+    from PIL import ImageOps
+    im = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert('RGB')  # camera photos stored sideways (Dec 16: JWST mirror)
     if min(im.size) < 700: return None
     if max(im.size) > 2600: im.thumbnail((2600, 2600))
     im.save(path, quality=92); return im.size
@@ -783,11 +790,28 @@ def no_ids(s):
     return re.sub(r'\s{2,}', ' ', re.sub(r'\s+([,;:|])', r'\1', s)).strip(' ,;:-_|')
 
 
+def credit_title(t, n=42):
+    """A title that fits the credit line, cut at a whole phrase (Dec 16: 'Artist's impression of the expected dark')."""
+    t = re.sub(r'\s*\([^)]*\)\s*', ' ', t).strip()
+    t = re.sub(r'\b(Sun-Earth )?Lagrange Point 2\b', 'L2', t, flags=re.I)
+    if len(t) > n: t = re.sub(r'(\s+(Beauty|Pass|Animation|Visualization|Video|Footage|Image|Photo|360|\d{4}))+$', '', t, flags=re.I)
+    if len(t) <= n: return t.rstrip(' ,;:-')
+    for sep in (' - ', ': ', ', ', ' | '):
+        if sep in t and len(t.split(sep)[0]) >= 12 and len(t.split(sep)[0]) <= n: return t.split(sep)[0].strip()
+    cuts = [m.start() for m in re.finditer(r' (of|around|at|from|in|with|for|on|by|during|and) ', t) if 12 <= m.start() <= n]
+    if cuts: return t[:max(cuts)].rstrip(' ,;:-')   # before a phrase, so nothing is cut mid-phrase
+    out = ''
+    for w in t.split():
+        if len(out) + len(w) + 1 > n: break
+        out = (out + ' ' + w).strip()
+    return out.rstrip(' ,;:-')
+
+
 def short_credit(m):
     who = clip(no_ids(m.get('credit')), 34)
     lic = m.get('license', '')
     lic = '' if lic == 'source' else (', PD' if lic.lower().startswith(('pd', 'public')) else f', {lic}')
-    title = re.sub(r'[^\w)\]"\'.!?]+$', '', clip(no_ids(m['title']), 40))  # no stray comma or dash before the bar
+    title = credit_title(no_ids(m['title']))
     return f"{title} | {who}{lic}".strip(' |')
 
 
