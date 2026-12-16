@@ -650,6 +650,7 @@ def usable(job, creds):
         if not r: continue
         c = r['lines'][k] if k < len(r['lines']) else 0
         m['self'] = round(c, 3); m['neg'] = round(r.get('neg', 0), 3); m['neg_what'] = r.get('neg_what')
+        if empty_look(job, m): continue   # reads as a dark screen in the card
         if m.get('text') or (c >= CLIP_MIN and c > r.get('neg', 0) + CLIP_MARGIN): out.append(m)
         else: print(f"    not used (looks like '{r.get('neg_what')}' {m['neg']} more than its title {m['self']}): {clip(m['title'], 60)}")
     return out
@@ -882,8 +883,10 @@ def empty_look(job, m):
     if g is not None:   # judge what the card shows: letterbox bars inside the picture are cut first (the L2 strip)
         g = g.astype(np.float32); r_ = np.where(np.percentile(g, 98, axis=1) > 24)[0]; c_ = np.where(np.percentile(g, 98, axis=0) > 24)[0]
         if len(r_) and len(c_): g = g[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
-    _EMPTY[k] = bool(g is not None and (g > 50).mean() < 0.006 and g.mean() < 15)  # a sparse diagram or star field is not empty
-    if _EMPTY[k]: print(f"    nearly empty black, used last: {clip(m['title'], 60)}")
+    # nearly empty, or a faint thin-line diagram on black (Dec 16: the L2 orbit animation read as a dark screen even when
+    # panned); a star field or a bright diagram is not
+    _EMPTY[k] = bool(g is not None and (((g > 50).mean() < 0.006 and g.mean() < 15) or ((g > 50).mean() < 0.05 and g.mean() < 10)))
+    if _EMPTY[k]: print(f"    nearly empty or faint on black, not used: {clip(m['title'], 60)}")
     return _EMPTY[k]
 
 
