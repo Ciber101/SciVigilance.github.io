@@ -122,6 +122,11 @@ def push_review(name, job, out, steps=()):
     for f in ['voice_report.json', 'plan.json', 'storyboard.jpg', 'shots.json', 'timing.json', 'lines.json', 'credits.json',
               'rank.json', 'script.json', 'pronounce_review.json', 'meta.json', 'source.json', 'story.json']:  # the job's own files are always the newest
         if os.path.exists(os.path.join(job, f)): shutil.copy(os.path.join(job, f), dst)
+    art = os.path.join(job, 'art')
+    if os.path.isdir(art):   # the article page shots and where their words are, for the frame check
+        os.makedirs(os.path.join(dst, 'art'), exist_ok=True)
+        for f in os.listdir(art):
+            if f.endswith(('.jpg', '.json')): shutil.copy(os.path.join(art, f), os.path.join(dst, 'art'))
     open(os.path.join(dst, 'run_output.txt'), 'w', encoding='utf-8').write(out[-200000:])
     git(['add', '-A', name], REVIEW_REPO)
     c, o = git(['-c', 'user.name=Ciber101', '-c', 'user.email=Ciber101@users.noreply.github.com', 'commit', '-q', '-m',

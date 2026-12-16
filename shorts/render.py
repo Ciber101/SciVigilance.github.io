@@ -307,10 +307,10 @@ def clip_box(f, ss, dur, vw, vh):
     n = len(a) // (gw * gh)
     if not n: return keep_crop(vw, vh)
     g = a[:n * gw * gh].reshape(n, gh, gw).max(0).astype(np.float32)
-    return fill_box(g, vw, vh)
+    return fill_box(g, vw, vh, clip=True)
 
 
-def fill_box(g, iw, ih):
+def fill_box(g, iw, ih, clip=False):
     """The card is always filled (Dec 16: a 16:9 clip in the card left dark blurred bands above and below it).
     Start from smart_box (bars cut, a thing on black closed in on), then take a window of the card's shape inside it,
     placed where the picture's detail is. Detail wider than the window is shown by a slow pan across it.
@@ -324,6 +324,9 @@ def fill_box(g, iw, ih):
     sub0 = g[int(By / s):max(int(By / s) + 1, int((By + Bh) / s)), int(Bx / s):max(int(Bx / s) + 1, int((Bx + Bw) / s))]
     hist = np.bincount(np.clip(sub0, 0, 255).astype(int).ravel(), minlength=256); mo = int(hist.argmax())
     flat = hist[max(0, mo - 8):mo + 9].sum() / max(1, sub0.size) > 0.45   # a thing or diagram on a plain background
+    if clip and not flat and sub0.shape[0] > 8 and sub0.shape[1] > 8:   # a model turning on black (Roman 360): its brightest frame fills
+        ring = np.concatenate([sub0[:2].ravel(), sub0[-2:].ravel(), sub0[:, :2].ravel(), sub0[:, -2:].ravel()])   # the frame, but its edge
+        flat = float(np.percentile(ring, 75)) < 30                                                               # stays black: shown whole, not cut (Dec 16 frames)
     wide_dark = flat and Bw / Bh > A * 2.2   # a wide diagram (Roman's path to L2): a wider view that pans across it
     if flat and not wide_dark:   # shown whole (Dec 16: models and diagrams cut at the card's edge), on its own background color
         return int(Bw) // 2 * 2, int(Bh) // 2 * 2, int(Bx), int(By), int(Bx), int(By), True
@@ -495,6 +498,51 @@ def quote_panel(s):
     return _FACT[key]
 
 
+_ART = {}
+
+
+def article_frame(job, s, t):
+    """s = [t, 'article', picture, word boxes, a0, a1, source, date]: the real article page (article_shot.py), scrolling
+    down with the voice while an orange underline is drawn under the article's words as they are said (Tommy, Dec 16)."""
+    path = s[2] if os.path.isabs(s[2]) else job.p(s[2])
+    if path not in _ART:
+        im = Image.open(path).convert('RGB'); bx = [b for b in s[3] if b]
+        _ART[path] = (im, bx)
+    im, bx = _ART[path]; iw, ih = im.size
+    a0, a1 = float(s[4]), float(s[5]); q = min(1.0, max(0.0, (t - a0) / max(0.3, a1 - a0)))
+    n = len(bx); k = q * n
+    z = 1.0 + 0.07 * ease(min(1.0, t / max(1.0, a1 + 0.5)))            # a slow push in toward the words
+    ww = iw / z; wh = ww * MEDIA_H / MEDIA_W
+    ya, yb = bx[0][1], bx[-1][3]
+    cy = ya + (yb - ya) * ease(q) + 60                                 # the page scrolls down with the sentence
+    y0 = min(max(cy - wh * 0.40, 0), max(0, ih - wh))
+    x0 = min(max(min(b[0] for b in bx) - 30, 0), iw - ww) if z > 1.001 else 0   # the sentence's left edge stays in view
+    sc = MEDIA_W / ww
+    fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=(x0, y0, x0 + ww, y0 + wh)).convert('RGBA')
+    hl = Image.new('RGBA', fg.size, (0, 0, 0, 0)); d = ImageDraw.Draw(hl)
+    th = max(5, int(7 * sc * iw / 1080))
+    for j, b in enumerate(bx):
+        if j >= k: break
+        part = min(1.0, k - j)
+        X0, X1 = (b[0] - x0) * sc, (b[0] + (b[2] - b[0]) * part - x0) * sc
+        Y0, Y1 = (b[1] - y0) * sc, (b[3] - y0) * sc
+        if j + 1 < k and j + 1 < n and abs(bx[j + 1][3] - b[3]) < 6: X1 = (bx[j + 1][0] - x0) * sc   # one line under a run of words
+        d.rectangle((X0, Y0, X1, Y1), fill=(*ORANGE, 46))                                          # a light marker behind the words
+        d.rectangle((X0, Y1 - th, X1, Y1), fill=(*ORANGE, 255))                                    # the underline itself
+    fg = Image.alpha_composite(fg, hl)
+    pc = tuple(int(v) for v in np.median(np.asarray(fg.convert('RGB'))[:6].reshape(-1, 3), 0))   # the page's own color
+    band = np.zeros((MEDIA_H, MEDIA_W, 4), np.uint8); band[..., :3] = pc
+    band[:140, :, 3] = (255 * np.clip(1.25 - np.linspace(0, 1.25, 140), 0, 1))[:, None]   # the page fades under the source pill
+    fg = Image.alpha_composite(fg, Image.fromarray(band, 'RGBA')); d = ImageDraw.Draw(fg)
+    src, date = (s[6] if len(s) > 6 else '') or '', s[7] if len(s) > 7 else ''
+    pill = '  ·  '.join(x for x in (src.upper(), nice_date(date)) if x)
+    if pill:
+        pf = font('bold', 30); tw = d.textlength(pill, font=pf)
+        d.rounded_rectangle((36, 30, 36 + tw + 48, 84), 27, fill=(*ORANGE, 255))
+        d.text((60, 57), pill, font=pf, fill=(*WHITE, 255), anchor='lm')
+    return card(page(), np.asarray(fg.convert('RGB')).astype(np.float32), MEDIA_Y)
+
+
 def shot_len(job, i):
     return (job.shots[i + 1][0] if i + 1 < len(job.shots) else job.dur_voice) - job.shots[i][0]
 
@@ -557,6 +605,8 @@ def frame_of(job, i, t, preview=False):
         return card(bg, fr.astype(np.float32), MEDIA_Y)
     if kind == 'quote':
         return card(page(), quote_panel(s), MEDIA_Y)
+    if kind == 'article':
+        return article_frame(job, s, t)
     raise SystemExit(f'unknown shot kind {kind}')
 
 
