@@ -69,7 +69,7 @@ def load(e):
         torch.manual_seed(seed)
         with torch.inference_mode():
             w = tts.generate(text, exaggeration=exag, cfg_weight=V.CFG_WEIGHT, **kw)
-        return V.trim(w.squeeze().float().cpu().numpy().astype(np.float32))
+        return V.trim_db(w.squeeze().float().cpu().numpy().astype(np.float32))
     return say, stt, ph
 
 

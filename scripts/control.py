@@ -71,7 +71,7 @@ def run_job(j):
 SHORTS_DIR = os.environ.get('SV_SHORTS_DIR') or os.path.join(os.path.expanduser('~'), 'ShortsRender')
 REVIEW_REPO = os.path.join(SHORTS_DIR, 'review-repo')
 REVIEW_URL, REVIEW_BRANCH = 'https://github.com/Ciber101/shorts-render-review.git', 'claude/shorts-render-review'
-MAKE_STEPS = ['pick', 'write', 'media', 'rank', 'voice', 'shots', 'mix', 'render', 'review']
+MAKE_STEPS = ['pick', 'media', 'rank', 'write', 'voice', 'shots', 'mix', 'render', 'review']
 TEST_LOCK = os.path.join(ROOT, 'work', 'testshort.lock')
 
 
@@ -102,7 +102,7 @@ def push_review(name, job, out, steps=()):
     # the review folder only when this run made it (an older one holds the last render's plan and storyboard)
     if 'review' in steps and os.path.isdir(os.path.join(job, 'review')): shutil.copytree(os.path.join(job, 'review'), dst, dirs_exist_ok=True)
     for f in ['voice_report.json', 'plan.json', 'storyboard.jpg', 'shots.json', 'timing.json', 'lines.json', 'credits.json',
-              'rank.json', 'script.json', 'pronounce_review.json']:  # the job's own files are always the newest
+              'rank.json', 'script.json', 'pronounce_review.json', 'meta.json', 'source.json', 'story.json']:  # the job's own files are always the newest
         if os.path.exists(os.path.join(job, f)): shutil.copy(os.path.join(job, f), dst)
     open(os.path.join(dst, 'run_output.txt'), 'w', encoding='utf-8').write(out[-200000:])
     git(['add', '-A', name], REVIEW_REPO)

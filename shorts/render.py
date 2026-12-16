@@ -19,7 +19,8 @@ title and channel overlay y > 1560):
   end card    last 2.2 s: wordmark, tagline, source
 Shots: fit [t, 'fit', key, z0, z1] picture in the media card (whole picture, at most a 10% crop, blurred copy around it),
        vfit [t, 'vfit', vid/file, start] clip in the media card (same rule), fact [t, 'fact', value, label] SciVigil fact
-       card when no picture fits the line, quote (text card). img / vid (full screen) are kept for old jobs only.
+       card (old jobs), quote [t, 'quote', None, sentence, spoken part, source, date] article quote card in the media
+       card. img / vid (full screen) are kept for old jobs only.
 """
 import contextlib, json, os, re, subprocess, sys, time
 from collections import deque
@@ -284,6 +285,66 @@ def fact_frame(job, s, p):
     return card(_FACT['page'].copy(), panel, MEDIA_Y)
 
 
+MON = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split()
+
+
+def page():
+    """The dark page behind a text card (fact or quote)."""
+    if 'page' not in _FACT:
+        yy = np.linspace(0, 1, H)[:, None, None]
+        _FACT['page'] = (np.array([16, 20, 40], np.float32) * (1 - yy) + np.array([6, 8, 16], np.float32) * yy) * np.ones((1, W, 1), np.float32)
+    return _FACT['page'].copy()
+
+
+def nice_date(d):
+    m = re.match(r'(\d{4})-(\d\d)-(\d\d)', d or '')
+    return f'{MON[int(m.group(2)) - 1]} {int(m.group(3))}, {m.group(1)}' if m else (d or '').upper()
+
+
+def quote_panel(s):
+    """s = [t, 'quote', None, sentence, spoken part, source, date]: the article quote card (Tommy, Dec 16, his
+    screenshot): dark card, orange pill with the source and date, the article's sentence large and white, the part
+    being said in orange with an orange underline, and the source named at the bottom."""
+    text, hl = s[3], s[4] if len(s) > 4 else ''
+    src, date = (s[5] if len(s) > 5 else '') or '', s[6] if len(s) > 6 else ''
+    key = ('q', text, hl, src, date)
+    if key in _FACT: return _FACT[key]
+    pw, ph = MEDIA_W, MEDIA_H
+    yy = np.linspace(0, 1, ph)[:, None, None]
+    arr = np.array([24, 26, 38], np.float32) * (1 - yy) + np.array([14, 15, 24], np.float32) * yy
+    pan = Image.fromarray(np.clip(arr * np.ones((1, pw, 1), np.float32), 0, 255).astype(np.uint8)).convert('RGBA')
+    d = ImageDraw.Draw(pan)
+    pad = 80
+    pill = '  ·  '.join(x for x in (src.upper(), nice_date(date)) if x)
+    pf = font('bold', 30); tw = d.textlength(pill, font=pf)
+    d.rounded_rectangle((pad, 96, pad + tw + 48, 150), 27, fill=(*ORANGE, 255))
+    d.text((pad + 24, 123), pill, font=pf, fill=(*WHITE, 255), anchor='lm')
+    f, lines, sz = fit_text(d, text, 'bold', 64, 38, pw - 2 * pad, 10)
+    lh = int(sz * 1.34)
+    norm = lambda w: re.sub(r'[^a-z0-9]', '', w.lower())
+    toks = text.split(); hw = [norm(w) for w in hl.split() if norm(w)]
+    on = set()
+    for i in range(len(toks) - len(hw) + 1):   # the spoken words, as a run of the sentence's own words
+        if hw and [norm(w) for w in toks[i:i + len(hw)]] == hw: on = set(range(i, i + len(hw))); break
+    y = max(200, int((ph - 230 - lh * len(lines)) / 2) + 120); k = 0
+    for ln in lines:
+        x = pad
+        for w in ln.split(' '):
+            ww = d.textlength(w, font=f); sp = d.textlength(' ', font=f)
+            if k in on:
+                d.text((x, y + sz), w, font=f, fill=(*ORANGE, 255), anchor='ls')
+                end = x + ww + (sp if k + 1 in on and w != ln.split(' ')[-1] else 0)
+                d.rectangle((x, y + sz + 10, end, y + sz + 16), fill=(*ORANGE, 255))
+            else:
+                d.text((x, y + sz), w, font=f, fill=(*WHITE, 255), anchor='ls')
+            x += ww + sp; k += 1
+        y += lh
+    d.text((pad, ph - 150), '— ' + src.lower(), font=font('semi', 34), fill=(170, 172, 184, 255), anchor='lt')
+    d.text((pad, ph - 100), 'read the full story at the source', font=font('medium', 28), fill=(120, 122, 136, 255), anchor='lt')
+    _FACT[key] = np.asarray(pan.convert('RGB')).astype(np.float32)
+    return _FACT[key]
+
+
 def shot_len(job, i):
     return (job.shots[i + 1][0] if i + 1 < len(job.shots) else job.dur_voice) - job.shots[i][0]
 
@@ -326,9 +387,7 @@ def frame_of(job, i, t, preview=False):
         bg = blur_fill(Image.fromarray(fr), None).copy()
         return card(bg, fr.astype(np.float32), MEDIA_Y)
     if kind == 'quote':
-        k = s[2] if len(s) > 2 else None
-        base = blur_fill(img(job, k), k, 0.30).copy() if k else np.full((H, W, 3), (14, 14, 20), np.float32)
-        return base
+        return card(page(), quote_panel(s), MEDIA_Y)
     raise SystemExit(f'unknown shot kind {kind}')
 
 
@@ -464,22 +523,8 @@ def headline(d, ov, t0, t, t1, kick, big, sub):
 
 
 def quote(d, s, t, t0, t1):
-    """s = [t, 'quote', bg_key_or_null, text, highlight, attribution]"""
-    text, hl, who = s[3], s[4] if len(s) > 4 else '', s[5] if len(s) > 5 else ''
-    fade = min(1, (t - t0) / 0.3, (t1 - t) / 0.2)
-    a = lambda c, al=255: (*c, int(al * fade))
-    d.rounded_rectangle((50, 640, W - 50, 1150), 36, fill=a((18, 18, 26), 215), outline=a((255, 255, 255), 30), width=2)
-    d.text((100, 690), '“', font=font('black', 120), fill=a(ORANGE), anchor='lt')
-    f, lines, sz = fit_text(d, text, 'bold', 54, 36, W - 220, 6)
-    y = 800; full = ' '.join(lines); hs = full.find(hl) if hl else -1; he = hs + len(hl); pos = 0
-    for ln in lines:
-        x = 110
-        for tok in ln.split(' '):
-            st = full.find(tok, pos); pos = st + len(tok)
-            col = ORANGE if hs >= 0 and st >= hs and pos <= he + 1 else WHITE
-            d.text((x, y + sz), tok, font=f, fill=a(col), anchor='ls'); x += d.textlength(tok + ' ', font=f)
-        y += int(sz * 1.3)
-    if who: d.text((110, min(1110, y + 34)), who.upper(), font=font('semi', 26), fill=a((200, 200, 210)), anchor='lt')
+    """Old jobs only: the quote card is now drawn into the media card by quote_panel."""
+    return
 
 
 def credit(d, txt, fade):
@@ -540,7 +585,6 @@ def compose(job, t, preview=False):
     for o in job.ovs:
         t0, t1, kick, big, sub = o[:5]
         if t0 <= t < t1: headline(d, ov, t0, t, t1, kick, big, sub)
-    if s[1] == 'quote': quote(d, s, t, s[0], s[0] + shot_len(job, si))
     for t0, t1, txt in job.labels:
         if t0 <= t < t1: credit(d, txt, min(1, (t - t0) / 0.3, (t1 - t) / 0.2))
     # text shadow: blur at half size (4x less work, looks the same at this radius)

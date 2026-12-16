@@ -17,9 +17,10 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 CHECK = """# Short review checklist
-- [ ] Every picture or clip shows what its line says (no trucks, buildings, crowds, people talking, promos)
-- [ ] No text slates, titles, charts, logos or watermarks inside a picture or clip
-- [ ] No placeholder card; every fact card shows that line's own fact
+- [ ] Every picture or clip shows the very thing its line talks about (L2 line: L2; Webb line: Webb), by its title and by eye
+- [ ] No fact cards; the only text card is an article quote card for a line that retells that article sentence
+- [ ] Quote card: source and date in the orange pill, the spoken words orange and underlined
+- [ ] No text slates, titles, logos or watermarks inside a picture or clip (a labeled diagram of the story's place is fine)
 - [ ] No picture cropped badly; whole picture visible on its blurred copy
 - [ ] Nothing overlaps the headline block; captions small at bottom right and readable
 - [ ] End card on its own dark background; nothing of the last picture shows through

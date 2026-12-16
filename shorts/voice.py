@@ -7,8 +7,11 @@ r"""SciVigil short narration: Chatterbox voice, checked word by word with Whispe
   voice_report.json. Last line: VOICE_OK ... or VOICE_FLAGGED ... (a line still had a wrong word after every take).
 
 How a line is made:
-  1. scripts/tts_normalize.py turns the line into what the voice should say (numbers, dates, money, acronyms,
-     scripts/pronounce.json respellings such as NASA -> Nassa, IMAP -> Eye-map).
+  1. The voice is made the way it was before the rebuild (Tommy, Dec 16): the line as written, with only the
+     pronunciation list's respellings (scripts/pronounce.json on top of voicetest/pronunciations.json: NASA, IMAP,
+     ESA and Tommy's other names), codes like B200 read out and plain numbers as words. Chatterbox's own voice,
+     exaggeration 0.4, cfg 0.5, one sentence at a time with 0.25 s between, 0.22 s between lines, same seeds.
+     Tommy's picked takes of NASA and IMAP (ShortsRender/golden) are put in place of the name as said.
   2. Chatterbox says it. Whisper writes down what it heard, with no hint of what to expect. The heard words are
      compared with the WRITTEN words of the line (NASA = nasa, 2027 = twenty twenty-seven). EVERY word counts:
      a word missing, added or heard as another word is wrong ("their"/"there" and our own respelling written
@@ -31,8 +34,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'scripts'))
 import lexicon, new_names, tts_normalize  # noqa: E402
 
 SR = 24000
-LINE_GAP = 0.22        # silence between lines
-SENT_GAP = 0.2         # silence between sentences inside a line
+LINE_GAP = 0.22        # silence between lines (as the voice was before the rebuild, Tommy Dec 16)
+SENT_GAP = 0.25        # silence between sentences inside a line (same)
 TAKES, OUTRO_TAKES = 8, 10
 PHONE_MODEL = 'facebook/wav2vec2-lv-60-espeak-cv-ft'  # sound-by-sound recognizer (IPA), for names with a pattern
 CACHE = os.environ.get('SV_CACHE') or os.path.join(os.path.expanduser('~'), 'ShortsRender', 'cache')
@@ -220,8 +223,104 @@ def respelled(text, fails):
     return text
 
 
+
+# ------------------------------------------------------------------ what the voice is given (as before the rebuild)
+# Tommy, Dec 16: the voice goes back to how it was made before the rebuild (light changes only: numbers and codes
+# as words, the pronunciation list's respellings, nothing else), with his picked name takes and the word check kept.
+VOICE_DIR = os.environ.get('SV_VOICE_DIR') or os.path.join(os.path.expanduser('~'), 'ShortsRender', 'voicetest')
+DIG = 'zero one two three four five six seven eight nine'.split()
+SYM = {'+': 'plus', '-': 'minus', '−': 'minus', '.': 'point'}
+ABBR = re.compile(r"(?:\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Dr|Mr|Mrs|Ms|St|No|vs|Inc|Corp|Ltd|Jr|Sr|Mt|Ft|approx)|\b[A-Z]|\b[a-z])\.$")
+_CL = None
+MONTH = dict(zip('Jan Feb Mar Apr Jun Jul Aug Sep Oct Nov Dec'.split(), 'January February March April June July August September '
+                 'October November December'.split()))
+UNIT = {'km': 'kilometers', 'mi': 'miles', 'kg': 'kilograms', 'lb': 'pounds', 'lbs': 'pounds', 'mph': 'miles per hour',
+        'km/h': 'kilometers per hour', 'kph': 'kilometers per hour', 'cm': 'centimeters', 'mm': 'millimeters'}
+
+
+def classic_table():
+    """The pronunciation list the voice used before (voicetest/pronunciations.json) with SciVigil's own list on top
+    (Tommy's names: NASA, IMAP, ESA, JAXA, LIGO, Nvidia and the rest win)."""
+    global _CL
+    if _CL is None:
+        q = {}
+        try: q = json.load(open(os.path.join(VOICE_DIR, 'pronunciations.json'), encoding='utf-8'))
+        except Exception: pass
+        D = tts_normalize.load_dict()
+        say = {k: v for k, v in (q.get('say') or {}).items() if not k.startswith('_')}; say.update(D['say'])
+        multi = sorted((k for k in say if ' ' in k), key=len, reverse=True)
+        rx = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(k) for k in multi) + r")(?![\w])") if multi else None
+        _CL = {'say': say, 'spell': set(q.get('spell') or []) | set(D.get('spell') or []), 'rx': rx}
+    return _CL
+
+
+def _code_spoken(tok):
+    """'J0440+2325' -> 'J zero four four zero plus two three two five'."""
+    parts = re.findall(r'[A-Za-z]+|\d+|[+\-−.]', tok); out = []
+    for p in parts:
+        if p.isdigit(): out.append(' '.join(DIG[int(c)] for c in p))
+        elif p in SYM: out.append(SYM[p])
+        else: out.append(' '.join(p.upper()) if (p.isupper() or len(p) <= 3) else p)
+    return ' '.join(x for x in out if x)
+
+
+def _num_spoken(core):
+    from num2words import num2words
+    n = core.replace(',', '')
+    try:
+        if ',' not in core and re.fullmatch(r'(1[1-9]|20)\d\d', n): return num2words(int(n), to='year')
+        if re.fullmatch(r'\d+(\.\d+)?', n): return num2words(float(n) if '.' in n else int(n))
+    except Exception: pass
+    return None
+
+
+def classic_spoken(line):
+    """What the voice is given for a line, the way it was before the rebuild: each word as written, except
+    respellings from the list, codes like J0440+2325 or B200 read out, and plain numbers as words."""
+    T = classic_table(); say, spell = T['say'], T['spell']
+    if T['rx']: line = T['rx'].sub(lambda m: say[m.group(1)], line)
+    # the two things the voice used to read wrong on its own: month short forms (Dec. as 'deck') and unit letters
+    line = re.sub(r'\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.(?=\s+\d)', lambda m: MONTH[m.group(1)[:3]], line)
+    def day(m):  # December 8 -> December eighth
+        from num2words import num2words
+        return m.group(1) + ' ' + num2words(int(m.group(2)), to='ordinal') + (m.group(3) or '')
+    line = re.sub(r'\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})(?:st|nd|rd|th)?\b(?!\.\d|,\d{3})(,? \d{4})?',
+                  day, line)
+    line = re.sub(r'(?<=\d)\s?(km|mi|kg|lb|lbs|mph|km/h|kph|cm|mm)\b(?![\w/])', lambda m: ' ' + UNIT[m.group(1)], line)
+    line = re.sub(r'\b(million|billion|thousand|trillion|hundred)\s(km|mi|kg|lb|lbs|mph|cm|mm)\b', lambda m: m.group(1) + ' ' + UNIT[m.group(2)], line)
+    out = []
+    for w in line.split():
+        pre, core, post = re.match(r'^(\W*)(.*?)(\W*)$', w).groups()
+        base = re.sub(r"['’]s$", '', core)
+        if core in say: out.append(pre + say[core] + post); continue
+        if base != core and base in say: out.append(pre + say[base] + "'s" + post); continue
+        if (re.search(r'\d', core) and re.search(r'[A-Za-z+]', core) and not re.fullmatch(r'\d+(?:st|nd|rd|th|s)', core)) \
+                or (re.fullmatch(r'[A-Z]{2,5}', base) and base in spell):
+            out.append(pre + _code_spoken(base) + ("'s" if base != core else '') + post); continue
+        if core and re.fullmatch(r'[\d,]+(\.\d+)?', core):
+            n = _num_spoken(core)
+            if n: out.append(pre + n + post); continue
+        out.append(w)
+    return ' '.join(out)
+
+
+def sentences(spoken):
+    """Sentences said one at a time (as before), but never split after Dec., Dr., U.S. or an initial."""
+    out, cur = [], []
+    for w in spoken.split():
+        cur.append(w)
+        if re.search(r'[.!?]["\')\]]*$', w) and not ABBR.search(w): out.append(' '.join(cur)); cur = []
+    if cur: out.append(' '.join(cur))
+    return [x for x in out if x.strip()]
+
 # ------------------------------------------------------------------ audio
-def trim(a, floor_db=-42):
+def trim(a, thr=0.01):
+    """Cut silence at both ends, as before the rebuild (20 ms kept before the first sound, 100 ms after the last)."""
+    idx = np.where(np.abs(a) > thr)[0]
+    return a[max(0, idx[0] - 480): idx[-1] + 2400] if len(idx) else a
+
+
+def trim_db(a, floor_db=-42):
     """Cut silence at both ends (keeps 30 ms before the first sound and 150 ms after the last)."""
     fr = int(SR * 0.01); n = len(a) // fr
     if n < 3: return a
@@ -415,7 +514,7 @@ def run(job):
         if new: print(f'line {li + 1}: not in the dictionary, checking by ear: {new}', flush=True)
         fl = []; tts_normalize.normalize(text, fl)  # names the script had to guess go on the weekly list for Tommy
         new_names.note(fl, new, text, os.path.basename(os.path.normpath(job)))
-        ck = os.path.join(CACHE, 'outro-' + hashlib.sha1(f'{text}|{exag}|{ref_voice}|{CFG_WEIGHT}|v5'.encode()).hexdigest()[:12])
+        ck = os.path.join(CACHE, 'outro-' + hashlib.sha1(f'{text}|{exag}|{ref_voice}|{CFG_WEIGHT}|v6'.encode()).hexdigest()[:12])
         if is_outro and os.path.exists(ck + '.wav'):  # the outro is the same every short: a take that passed once is kept
             a = sf.read(ck + '.wav', dtype='float32')[0]
             heard, match, bad, ok, falls, _ = check(text, a, True)
@@ -423,12 +522,11 @@ def run(job):
             if not bad and falls: best = ((0, False, -match), a, heard, match, bad, ok)
         for k in range(0 if best else (OUTRO_TAKES if is_outro else TAKES)):
             said = respelled(text, fails)
-            spoken = tts_normalize.normalize(said)
-            sents = [x for x in re.split(r'(?<=[.!?])\s+', spoken) if x.strip()]
+            spoken = classic_spoken(said)
             parts = []
-            for si, sent in enumerate(sents):
+            for si, sent in enumerate(sentences(spoken)):
                 if parts: parts.append(np.zeros(int(SR * SENT_GAP), np.float32))
-                parts.append(say(sent, 1009 * li + 31 * k + si, exag))
+                parts.append(say(sent, 1000 * li + 17 * k + si, exag))  # same seeds as before the rebuild
             a = np.concatenate(parts)
             heard, match, bad, ok, falls, spans = check(text, a, is_outro)
             sp = splice(text, a, spans) if golden else None
