@@ -28,7 +28,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'scripts'))
-import lexicon, tts_normalize  # noqa: E402
+import lexicon, new_names, tts_normalize  # noqa: E402
 
 SR = 24000
 LINE_GAP = 0.22        # silence between lines
@@ -385,6 +385,8 @@ def run(job):
         ref = tokens(text); best = None; fails = {}
         new = lexicon.unknown_words(ref)
         if new: print(f'line {li + 1}: not in the dictionary, checking by ear: {new}', flush=True)
+        fl = []; tts_normalize.normalize(text, fl)  # names the script had to guess go on the weekly list for Tommy
+        new_names.note(fl, new, text, os.path.basename(os.path.normpath(job)))
         ck = os.path.join(CACHE, 'outro-' + hashlib.sha1(f'{text}|{exag}|{ref_voice}|{CFG_WEIGHT}|v5'.encode()).hexdigest()[:12])
         if is_outro and os.path.exists(ck + '.wav'):  # the outro is the same every short: a take that passed once is kept
             a = sf.read(ck + '.wav', dtype='float32')[0]

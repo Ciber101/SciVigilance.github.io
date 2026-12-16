@@ -409,7 +409,7 @@ TESTS = [
     ('The $1.2B deal covers 3.5% of the 1,200 robots.',
      'The one point two billion dollars deal covers three point five percent of the one thousand two hundred robots.'),
     ('Nvidia H100 GPUs run at 1.98 GHz and 700 W.',
-     'En-vidia H one hundred G P Us run at one point nine eight gigahertz and seven hundred watts.'),
+     'Envidia H one hundred G P Us run at one point nine eight gigahertz and seven hundred watts.'),
     ('CO2 levels hit 427 ppm; the probe flew 10-20 km at 7.8 km/s.',
      'C O two levels hit four hundred twenty-seven parts per million; the probe flew ten to twenty kilometers at seven point eight kilometers per second.'),
     ('About 2/3 of LLMs, e.g. GPT-5, use 4K screens in the 1990s.',
