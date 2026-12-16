@@ -325,8 +325,8 @@ def fill_box(g, iw, ih, clip=False):
     hist = np.bincount(np.clip(sub0, 0, 255).astype(int).ravel(), minlength=256); mo = int(hist.argmax())
     flat = hist[max(0, mo - 8):mo + 9].sum() / max(1, sub0.size) > 0.45   # a thing or diagram on a plain background
     if clip and not flat and sub0.shape[0] > 8 and sub0.shape[1] > 8:   # a model turning on black (Roman 360): its brightest frame fills
-        ring = np.concatenate([sub0[:2].ravel(), sub0[-2:].ravel(), sub0[:, :2].ravel(), sub0[:, -2:].ravel()])   # the frame, but its edge
-        flat = float(np.percentile(ring, 75)) < 30                                                               # stays black: shown whole, not cut (Dec 16 frames)
+        edges = [sub0[:2], sub0[-2:], sub0[:, :2], sub0[:, -2:]]   # the frame, but every edge stays black: shown whole, not cut (Dec 16
+        flat = max(float(np.percentile(e, 75)) for e in edges) < 26   # frames); a lit edge (Beauty Pass) means a scene, which fills the card
     wide_dark = flat and Bw / Bh > A * 2.2   # a wide diagram (Roman's path to L2): a wider view that pans across it
     if flat and not wide_dark:   # shown whole (Dec 16: models and diagrams cut at the card's edge), on its own background color
         return int(Bw) // 2 * 2, int(Bh) // 2 * 2, int(Bx), int(By), int(Bx), int(By), True
