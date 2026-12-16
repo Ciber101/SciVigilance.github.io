@@ -79,9 +79,9 @@ def take(say, stt, ph, name, wk, sp, seed, sent):
     a = say(V.tts_normalize.normalize(sent.format(sp)), seed)
     a16 = np.interp(np.arange(0, len(a), V.SR / 16000), np.arange(len(a)), a).astype(np.float32)
     segs, _ = stt.transcribe(a16, language='en', beam_size=5, word_timestamps=True, condition_on_previous_text=False)
-    heard = [(w.word.strip(), w.start, w.end) for s_ in segs for w in s_.words]
+    heard = V.join_pieces(w for s_ in segs for w in s_.words)
     ref = V.tokens(sent.format(name))
-    _, bad, _, spans = V.compare(ref, [(x, s, e_) for w, s, e_ in heard for x in V.tokens(w)])
+    _, bad, _, spans = V.compare(ref, V.heard_tokens(heard))
     i = next((n for n, t in enumerate(ref) if V.name_of(t) == wk), None)
     if i is None or i not in spans or spans[i][0] is None: return None
     loc = V.locate(ph(a16), wk, *spans[i]) if ph else None

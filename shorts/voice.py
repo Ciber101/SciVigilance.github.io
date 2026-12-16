@@ -49,6 +49,34 @@ def tokens(text, respell=False):
     return re.findall(r"[a-z0-9]+(?:'[a-z]+)?", s)
 
 
+def heard_tokens(heard):
+    """Heard words as spoken words with times, read as one sentence, so context counts the same way it does for
+    the script: 'Dec.' '8.' -> december eighth, not dec eight. Times come from the word each token belongs to."""
+    per = [(x, s, e) for w, s, e in heard for x in tokens(w)]
+    full = tokens(' '.join(w for w, _, _ in heard))
+    out = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, [p[0] for p in per], full, autojunk=False).get_opcodes():
+        if tag == 'equal':
+            out += [(full[j1 + k], per[i1 + k][1], per[i1 + k][2]) for k in range(j2 - j1)]
+        elif j2 > j1:
+            if i2 > i1: s, e = per[i1][1], per[i2 - 1][2]
+            elif per: s = e = per[i1 - 1][2] if i1 > 0 else per[0][1]
+            else: s = e = None
+            out += [(full[j], s, e) for j in range(j1, j2)]
+    return out
+
+
+def join_pieces(words):
+    """Whisper words as (text, start, end). A piece with no space before it that starts with . , or % belongs to
+    the word before ('1' '.5' -> '1.5'), or the checker would hear 'one five' for 'one point five'."""
+    out = []
+    for w in words:
+        if out and w.word and not w.word[0].isspace() and w.word.strip()[:1] in '.,%':
+            out[-1] = (out[-1][0] + w.word.strip(), out[-1][1], w.end)
+        else: out.append((w.word.strip(), w.start, w.end))
+    return out
+
+
 def similar(a, b):
     """Whisper spelling a name it doesn't know another way (Issacman for Isaacman): same letters, nearly."""
     return len(a) >= 5 and len(b) >= 5 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.85
@@ -322,12 +350,12 @@ def run(job):
     def hear(a16):
         segs, _ = stt.transcribe(a16, language='en', beam_size=5, word_timestamps=True,
                                  condition_on_previous_text=False)  # no prompt: the ear must not be told what to expect
-        return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
+        return join_pieces(w for s in segs for w in s.words)
 
     def check(text, a, is_outro):
         """All checks on one take: every word by Whisper, listed names by their sounds, outro by its pitch."""
         a16 = to16(a); heard = hear(a16)
-        hyp = [(x, s, e) for w, s, e in heard for x in tokens(w)]
+        hyp = heard_tokens(heard)
         match, bad, ok, spans = compare(tokens(text), hyp)
         if phones:
             ph = phones(a16)

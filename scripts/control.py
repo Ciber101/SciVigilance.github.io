@@ -5,9 +5,15 @@
   python scripts/control.py scheduled JOB             a schedule fired: run JOB only if its schedule is on
   python scripts/control.py on|off JOB                turn a job's schedule on or off (kept in work/schedule_state.json)
   python scripts/control.py status                    one line per job: on/off, last result, last run
+  python scripts/control.py testshort short-test-vN [STEPS]
+                                                      a test short for review: pulls this repo, renders
+                                                      ~/ShortsRender/short-test-vN (STEPS: comma list of make_short
+                                                      steps, default all), pushes the review pack to the private repo
+                                                      Ciber101/shorts-render-review (branch claude/shorts-render-review)
+                                                      and prints testshort: SHORT_OK|SHORT_FAILED, length, review commit
 Jobs and commands come from scripts/schedule.json. Last line: CONTROL_OK ... or CONTROL_FAILED <jobs> (exit 0 / 1).
 """
-import datetime, json, os, subprocess, sys, time
+import datetime, hashlib, json, os, re, shutil, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHED = os.path.join(ROOT, 'scripts', 'schedule.json')
@@ -62,9 +68,97 @@ def run_job(j):
     return ('OK' if ok else 'FAILED'), last[:200]
 
 
+SHORTS_DIR = os.environ.get('SV_SHORTS_DIR') or os.path.join(os.path.expanduser('~'), 'ShortsRender')
+REVIEW_REPO = os.path.join(SHORTS_DIR, 'review-repo')
+REVIEW_URL, REVIEW_BRANCH = 'https://github.com/Ciber101/shorts-render-review.git', 'claude/shorts-render-review'
+MAKE_STEPS = ['pick', 'write', 'media', 'rank', 'voice', 'shots', 'mix', 'render', 'review']
+TEST_LOCK = os.path.join(ROOT, 'work', 'testshort.lock')
+
+
+def git(args, cwd):
+    r = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    return r.returncode, (r.stdout or '') + (r.stderr or '')
+
+
+def alive(pid):
+    try:
+        if os.name == 'nt':
+            r = subprocess.run(['tasklist', '/FI', f'PID eq {pid}', '/NH'], capture_output=True, text=True)
+            return str(pid) in (r.stdout or '')
+        os.kill(pid, 0); return True
+    except Exception: return False
+
+
+def push_review(name, job, out):
+    """Copy the review pack (or what exists after a failure) to the private review repo and push. Returns the commit."""
+    if not os.path.isdir(os.path.join(REVIEW_REPO, '.git')):
+        c, o = git(['clone', '-q', '-b', REVIEW_BRANCH, REVIEW_URL, REVIEW_REPO], SHORTS_DIR)
+        if c: return None, 'clone failed: ' + o.strip()[-200:]
+    c, url = git(['remote', 'get-url', 'origin'], REVIEW_REPO)
+    if 'Ciber101/shorts-render-review' not in url: return None, 'review repo remote is not Ciber101/shorts-render-review'
+    git(['checkout', '-q', REVIEW_BRANCH], REVIEW_REPO); git(['pull', '-q', '--rebase', 'origin', REVIEW_BRANCH], REVIEW_REPO)
+    dst = os.path.join(REVIEW_REPO, name)
+    shutil.rmtree(dst, ignore_errors=True); os.makedirs(dst, exist_ok=True)
+    if os.path.isdir(os.path.join(job, 'review')): shutil.copytree(os.path.join(job, 'review'), dst, dirs_exist_ok=True)
+    for f in ['voice_report.json', 'plan.json', 'storyboard.jpg', 'shots.json', 'timing.json', 'lines.json', 'credits.json',
+              'rank.json', 'script.json', 'pronounce_review.json']:
+        if os.path.exists(os.path.join(job, f)) and not os.path.exists(os.path.join(dst, f)): shutil.copy(os.path.join(job, f), dst)
+    open(os.path.join(dst, 'run_output.txt'), 'w', encoding='utf-8').write(out[-200000:])
+    git(['add', '-A', name], REVIEW_REPO)
+    c, o = git(['-c', 'user.name=Ciber101', '-c', 'user.email=Ciber101@users.noreply.github.com', 'commit', '-q', '-m',
+                f'{name} review pack {now()}'], REVIEW_REPO)
+    c, o = git(['push', '-q', 'origin', f'HEAD:{REVIEW_BRANCH}'], REVIEW_REPO)
+    if c: return None, 'push failed: ' + o.strip()[-200:]
+    return git(['rev-parse', '--short', 'HEAD'], REVIEW_REPO)[1].strip(), ''
+
+
+def testshort(argv):
+    name = argv[0] if argv else ''
+    if not re.fullmatch(r'short-test-v\d+', name): print('testshort: SHORT_FAILED job name must look like short-test-v5'); return 1
+    steps = argv[1] if len(argv) > 1 else ','.join(MAKE_STEPS)
+    if any(x not in MAKE_STEPS for x in steps.split(',')): print(f'testshort: SHORT_FAILED unknown step in {steps}'); return 1
+    if not os.environ.get('SV_REEXEC'):  # newest code first; if this file changed, run the new copy
+        me = os.path.abspath(__file__); h = hashlib.sha1(open(me, 'rb').read()).hexdigest()
+        c, o = git(['pull', '-q', '--rebase', '--autostash'], ROOT)
+        if c: print('testshort: SHORT_FAILED git pull: ' + o.strip()[-200:]); return 1
+        if hashlib.sha1(open(me, 'rb').read()).hexdigest() != h:
+            return subprocess.run([sys.executable, me, 'testshort', *argv], env={**os.environ, 'SV_REEXEC': '1'}).returncode
+    os.makedirs(os.path.dirname(TEST_LOCK), exist_ok=True)
+    try: pid = int(open(TEST_LOCK).read().split()[0])
+    except Exception: pid = 0
+    if pid and alive(pid): print(f'testshort: SHORT_FAILED a test render is already running (pid {pid})'); return 1
+    open(TEST_LOCK, 'w').write(f'{os.getpid()} {now()} {name}')
+    try:
+        job = os.path.join(SHORTS_DIR, name); t0 = time.time()
+        try:
+            r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'shorts', 'make_short.py'), 'space', '--job', job,
+                                '--steps', steps], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace',
+                               timeout=3 * 3600, env={**os.environ, 'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8'})
+            out, code = (r.stdout or '') + (r.stderr or ''), r.returncode
+        except subprocess.TimeoutExpired as x:
+            out, code = str(x.stdout or '') + '\nTIMEOUT after 3 hours', 124
+        os.makedirs(job, exist_ok=True); open(os.path.join(job, 'run_output.txt'), 'w', encoding='utf-8').write(out)
+        lines = [l.strip() for l in out.splitlines() if l.strip()]
+        ok = code == 0 and any(l.startswith('SHORT_OK') for l in lines)
+        why = '' if ok else next((l for l in reversed(lines) if re.match(r'\w+_(FAILED|FLAGGED)|Traceback|\w+Error', l)), lines[-1] if lines else 'no output')
+        length = None
+        for f, k in (('review/timeline.json', 'length'), ('timing.json', 'duration')):
+            try: length = json.load(open(os.path.join(job, f), encoding='utf-8'))[k]; break
+            except Exception: pass
+        commit, err = push_review(name, job, out)
+        print(f"testshort: {'SHORT_OK' if ok else 'SHORT_FAILED ' + why[:160]} | length {length if length is not None else '-'} s"
+              f" | {round((time.time() - t0) / 60, 1)} min | review {commit or 'NOT PUSHED ' + err}")
+        print('CONTROL_OK testshort' if ok and commit else 'CONTROL_FAILED testshort')
+        return 0 if ok and commit else 1
+    finally:
+        try: os.remove(TEST_LOCK)
+        except Exception: pass
+
+
 def main(argv):
     if not argv: print(__doc__); return 2
     cmd, J = argv[0], jobs()
+    if cmd == 'testshort': return testshort(argv[1:])
     if cmd == 'status':
         for k, j in J.items():
             st = state().get(k, {})
