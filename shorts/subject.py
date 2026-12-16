@@ -22,7 +22,8 @@ OBJ_END = re.compile(r"\s+(?:Space Telescope|Telescope|Observatory|Spacecraft|Ro
 PLACE = re.compile(r"\bLagrange\s+points?\s*(?:L)?([1-5])\b|\bL([1-5])\b(?!\.\d)|\b(Lagrange\s+points?)\b", re.I)
 PLACE_WORDS = re.compile(r'\b(location|orbit|position|spot|vantage point)\b', re.I)
 COMMON_NAMES = {'earth', 'sun', 'moon', 'space', 'milky way'}
-GENERIC = set('nasa esa space agency agencies mission program programme the of and a an'.split())
+GENERIC = set('nasa esa space agency agencies mission program programme the of and a an manager managers official officials '
+              'scientist scientists engineer engineers researcher researchers team teams staff leader leaders'.split())
 ALIAS = {'webb': [('jwst',)], 'jwst': [('webb',)], 'hubble': [('hst',)], 'hst': [('hubble',)],
          'iss': [('international', 'space', 'station')], 'roman': [('wfirst',)]}
 # things you can see, longest first (each a phrase of word stems)
@@ -111,14 +112,17 @@ def subject(line, entities, main, story_place=False):
         return {'kind': 'place', 'about': f'Lagrange point {n}' if n else 'the Lagrange point', 'need': need, 'point': n, 'also': also}
     if mains:
         return {'kind': 'main', 'about': ', '.join(e for e, _ in mains), 'need': also, 'also': []}
+    if main and KIND_WORD.search(line):
+        return {'kind': 'main', 'about': 'the story\'s ' + KIND_WORD.search(line).group(1).lower(), 'need': list(main), 'also': []}
     return {'kind': 'none', 'about': '', 'need': [], 'also': []}
 
 
 def shows(sub, title, line=''):
     """True when a picture with this title shows what the line is about (and not another stage or another L point)."""
     if not sub['need'] or not has(sub['need'], title): return False
-    if STAGE.search(title) and not STAGE.search(line): return False   # a launch picture for a line about launch only
+    if STAGE.search(title) and not STAGE.search(line) and sub['kind'] != 'place': return False  # launch pictures for launch lines
     if sub['kind'] in ('main', 'other'):
+        if SEEN.search(title) and not SEEN.search(line): return False   # 'Starburst captured by Hubble' is the starburst
         tt = tok(title)
         for ph in SCI_T:   # 'Nebula (taken by Roman)' shows the nebula, not the telescope
             if any(tuple(tt[i:i + len(ph)]) == ph for i in range(len(tt) - len(ph) + 1)) and not has([ph], line): return False
@@ -141,6 +145,14 @@ def foreign(title, sub, entities, main):
 
 PLAIN = set('sun earth moon lagrange point points system orbit orbits diagram animation illustration artist concept '
             'view image visualization map'.split())
+
+
+# a title about what a telescope saw, not the telescope: 'captured by Hubble', 'Webb data reveals', 'NGC 4449', 'Saturn'
+SEEN = re.compile(r'\b(captured|taken|imaged|observed|seen|photographed|spotted) by\b|\bview from\b|\b(?:reveals?|finds?|data|'
+                  r'observations?|discover\w*|image of|images of)\b|\b(NGC|UGC|IC|Arp|Abell|Messier|M\d{1,3}|Saturn|Jupiter|Mars|Venus|'
+                  r'Mercury|Neptune|Uranus|Pluto|Titan|Europa|Enceladus|Io)\b', re.I)
+# a line that names its subject only as 'the telescope' or 'the spacecraft' is about the story's main subject
+KIND_WORD = re.compile(r'\b(telescope|observatory|spacecraft|probe|rover|lander|satellite|rocket|robot|humanoid|capsule|station|vehicle)\b', re.I)
 
 
 def story_place(text):

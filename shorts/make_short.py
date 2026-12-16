@@ -152,7 +152,9 @@ def source_text(job, story):
             snt = re.sub(r'\s+', ' ', snt).strip()
             k = norm_q(snt)
             if k in seen or not 10 <= len(snt.split()) <= 40 or not re.search(r'[.!]$', snt): continue
-            if re.search(r'[“”"?]|\b(click|subscribe|newsletter|sign up|follow us|this article|read more)\b', snt, re.I): continue
+            if re.search(r'[“”"?()]|\b(click|subscribe|newsletter|sign up|follow us|this article|read more|submitting|terms|privacy|'
+                         r'cookies?|staff writer|contributing|writer|editor|ph\.?d|she/her|he/him|they/them|copyright|all rights)\b', snt, re.I): continue
+            if HYPE.search(snt): continue
             if writer.FIRST_PERSON.search(snt) or VIEW.search(snt) or writer.OPINION.search(snt): continue
             if not re.search(r'\d|\b[A-Z][a-z]+\s+[A-Z]', snt[1:]): continue
             seen.add(k); quotes.append({'text': snt, 'source': s.get('name', ''), 'date': s.get('date') or story.get('date', '')})
@@ -162,6 +164,8 @@ def source_text(job, story):
 
 
 MAX_QUOTES = 3
+HYPE = re.compile(r'\b(breathtaking|stunning|spectacular|gorgeous|remarkable|impressive|amazing|incredible|astonishing|dazzling|'
+                  r'mind-blowing|jaw-dropping|unprecedented|historic|landmark|exciting|thrilling)\b', re.I)
 
 
 def media_list(creds):
@@ -196,9 +200,11 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         cand = [k for k in cand if uses.get(creds[k]['key'], 0) < 2 or creds[k]['key'] == prev]
         if not cand:
             have = sorted({m['about'] for m in creds if m.get('about')})
+            qs = [f'Q{k + 1}' for k, q in enumerate(quotes) if S.has(sub['need'], q['text'])]
             errs.append(f"line {i + 1} is about {sub['about']} but no picture left in MEDIA shows {sub['about']}"
-                        + (' (each picture can be used twice)' if ok else '') +
-                        f"; rewrite it about what a picture shows ({', '.join(have[:8])}) or retell a QUOTES sentence")
+                        + (' (each picture can be used twice)' if ok else '') + '; ' +
+                        (f"show it with {' or '.join(qs)} and retell that sentence, or " if qs else '') +
+                        f"rewrite it about what a picture shows ({', '.join(have[:10])})")
             out.append(None); continue
         m = creds[cand[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
         out.append({'kind': 'm', 'key': m['key'], 'about': sub['about'], 'title': m['title']})
@@ -209,7 +215,9 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
 def write(job, story, creds):
     """Qwen writes the lines around the pictures and clips already found (media first, Tommy, Dec 16): every line
     names the item it is shown with, and the script checks that the item's title shows what the line says."""
-    src = source_text(job, story); body = src['body']; quotes = src['quotes']
+    src = source_text(job, story); body = src['body']
+    subs = story_subjects(story, body)
+    quotes = [q for q in src['quotes'] if any(S.has(x['need'], q['text']) for x in subs) and not HYPE.search(q['text'])]
     creds = usable(job, creds)
     if not creds: raise Fail('write: no usable pictures or clips to write around')
     srcs = story.get('sources', [])
@@ -557,7 +565,7 @@ def story_subjects(story, body):
         n = sp if isinstance(sp, str) else ''
         need = [('lagrange',)] + ([('l' + n,)] if n else [])
         q = [f'Lagrange point {n}'.strip(), f'Sun Earth L{n}' if n else 'Sun Earth Lagrange points', 'Lagrange points']
-        if n and main: q.append(f'{main} L{n} orbit')
+        if n: q += [f'L{n} orbit animation', f'{main} orbit at L{n}' if main else f'L{n} halo orbit']
         subs.append({'about': f'Lagrange point {n}'.strip(), 'need': need, 'kind': 'place', 'q': q})
     return subs
 
@@ -613,20 +621,25 @@ def media(job, slot, story):
             return x
         return None
     got, per, nimg, nvid = [], {}, 0, 0
-    order = sorted(hits, key=lambda m: (m.get('src') not in ('article', 'svs'), bool(m.get('video')) is False))
+    def named(m):  # the subject's full name in the title first ('Nancy Grace Roman Space Telescope (2020)'), then the article's own
+        x = about(m) or {}
+        full = x.get('about', '').lower() in (m.get('title') or '').lower()
+        return (not full, m.get('src') != 'article', bool(m.get('video')) is False)
+    order = sorted(hits, key=named)
+    first = subs[0]['about'] if subs else ''
     for m in order:
         x = about(m)
         if not x: continue
         n = per.setdefault(x['about'], [0, 0])
         if m.get('video'):
-            if n[1] >= 3 or nvid >= 10: continue
+            if n[1] >= (5 if x['about'] == first else 3) or nvid >= 14: continue
             ext = '.webm' if (m.get('url') or '').endswith('.webm') else '.mp4'
             path = os.path.join(job, 'vid', f'v{nvid + 1:02d}{ext}'); r = fetch_video(m, path)
             if r:
                 nvid += 1; n[1] += 1
                 m.update(key='vid/' + os.path.basename(path), w=r[0], h=r[1], dur=r[2], clean=r[3], about=x['about']); got.append(m)
         else:
-            if n[0] >= 6 or nimg >= 40: continue
+            if n[0] >= (10 if x['about'] == first else 6) or nimg >= 50: continue
             path = os.path.join(job, 'img', f'm{nimg + 1:02d}.jpg')
             size = fetch_image(m, path, keep_text=x['kind'] == 'place' and bool(S.PLACE.search(m.get('title', ''))))
             if size:
