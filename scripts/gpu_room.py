@@ -104,7 +104,17 @@ def free(need_gb=8.0, who='gpu-job'):
     json.dump({'profile': name, 'pid': pid, 'cmdline': cl, 'by': who, 'at': time.strftime('%Y-%m-%d %H:%M:%S')},
               open(NOTE, 'w', encoding='utf-8'), indent=1)
     if WIN:
-        subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'], capture_output=True, timeout=60)
+        kill = pid  # the launcher's cmd window would sit at its "pause" after the server stops, so end it with the server
+        try:
+            parent = int(subprocess.run(['powershell', '-NoProfile', '-Command',
+                                         f'(Get-CimInstance Win32_Process -Filter "ProcessId={int(pid)}").ParentProcessId'],
+                                        capture_output=True, text=True, timeout=30).stdout.strip() or 0)
+            launcher = os.path.basename(p.get('launcher') or '').lower()
+            if parent and launcher and launcher in cmdline(parent).lower():
+                kill = parent
+        except Exception:
+            pass
+        subprocess.run(['taskkill', '/PID', str(kill), '/T', '/F'], capture_output=True, timeout=60)
     else:
         subprocess.run(['kill', str(pid)], timeout=20)
     for _ in range(60):  # wait for the port and the GPU memory to come back
