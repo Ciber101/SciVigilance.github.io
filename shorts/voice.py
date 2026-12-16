@@ -8,15 +8,19 @@ r"""SciVigil short narration: Chatterbox voice, checked word by word with Whispe
 
 How a line is made:
   1. scripts/tts_normalize.py turns the line into what the voice should say (numbers, dates, money, acronyms,
-     scripts/pronounce.json respellings such as NASA -> Nahsa).
-  2. Chatterbox says it. Whisper writes down what it heard. Both texts go through the same normalizer, so
-     "NASA" heard and "Nahsa" said compare equal, and "2027" heard compares with "twenty twenty-seven".
-  3. EVERY word is checked. Any word missing, added or heard as another word means a new take with another seed
-     (words that sound the same, such as "their" and "there", count as right). Up to 6 takes (8 for the outro).
-     The outro must also end with falling pitch, so it sounds like a statement.
-  4. Before the voice, every spoken word is looked up in scripts/lexicon.py (CMU dictionary + pronounce.json).
-     Words it doesn't know go to work/pronounce_review.json; they still have to be heard right.
-  A line that still has a wrong word after every take fails the run (VOICE_FLAGGED, exit 2): no short ships with it.
+     scripts/pronounce.json respellings such as NASA -> Nahsa, IMAP -> Eye-map).
+  2. Chatterbox says it. Whisper writes down what it heard, with no hint of what to expect. The heard words are
+     compared with the WRITTEN words of the line (NASA = nasa, 2027 = twenty twenty-seven). EVERY word counts:
+     a word missing, added or heard as another word is wrong ("their"/"there" and our own respelling written
+     down as heard count as right).
+  3. Whisper maps close sounds back to a word it knows ("noza" -> NASA), so names with a pattern in
+     pronounce.json "check" are also checked sound by sound: a wav2vec2 phoneme recognizer listens to the take
+     and the sounds around the name must match (NASA: open first vowel as in nap or nah, never o; s, never z).
+  4. A wrong word means a new take with another seed; a listed name that fails twice is tried with its next
+     respelling from pronounce.json "alt". Up to 8 takes (10 for the outro). The outro must also end with
+     falling pitch. An outro take that passes is kept in the cache and reused, checked again each run.
+  5. Words in no dictionary go to work/pronounce_review.json and JOB_DIR/pronounce_review.json.
+  A line still wrong after every take fails the run (VOICE_FLAGGED, exit 2): no short ships with it.
 Holds the PC's one-at-a-time GPU lock (scripts/qwen_lock.py) for the whole run.
 """
 import difflib, gc, json, os, re, subprocess, sys, time
@@ -29,14 +33,18 @@ import lexicon, tts_normalize  # noqa: E402
 SR = 24000
 LINE_GAP = 0.22        # silence between lines
 SENT_GAP = 0.2         # silence between sentences inside a line
-TAKES, OUTRO_TAKES = 6, 8
+TAKES, OUTRO_TAKES = 8, 10
+PHONE_MODEL = 'facebook/wav2vec2-lv-60-espeak-cv-ft'  # sound-by-sound recognizer (IPA), for names with a pattern
+CACHE = os.environ.get('SV_CACHE') or os.path.join(os.path.expanduser('~'), 'ShortsRender', 'cache')
+GOLDEN = os.environ.get('SV_GOLDEN') or os.path.join(os.path.expanduser('~'), 'ShortsRender', 'golden')  # picked name takes
 EXAGGERATION, CFG_WEIGHT = 0.4, 0.5
 
 
 # ------------------------------------------------------------------ text
-def tokens(text):
-    """Spoken words of a text, lower case, as the normalizer would say them."""
-    s = tts_normalize.normalize(text)
+def tokens(text, respell=False):
+    """Spoken words of a text, lower case. respell=False (for comparing): numbers, dates and acronyms as words,
+    names as written (NASA -> nasa). respell=True: what the voice is given (NASA -> nahsa)."""
+    s = tts_normalize.normalize(text, respell=respell)
     s = re.sub(r"[-‐–—/]", ' ', s.lower())
     return re.findall(r"[a-z0-9]+(?:'[a-z]+)?", s)
 
@@ -46,53 +54,105 @@ def similar(a, b):
     return len(a) >= 5 and len(b) >= 5 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.85
 
 
+_VAR = None
+
+
+def names():
+    """Every name in pronounce.json, by its written words joined ('nasa', 'imap', 'maunakea'): the pronounce.json
+    keys, the respellings to try in order, the respellings joined (what Whisper writes if it hears one literally),
+    and the phoneme pattern the name must match, if it has one."""
+    global _VAR
+    if _VAR is None:
+        D = tts_normalize.load_dict(); _VAR = {}
+        for k, v in D['say'].items():
+            wk = ''.join(tokens(k))
+            if not wk: continue
+            e = _VAR.setdefault(wk, {'keys': [], 'say': [], 'joined': set(), 'check': None})
+            e['keys'].append(k)
+            for x in [v] + list(D['alt'].get(k, [])):
+                if x not in e['say']: e['say'].append(x)
+                e['joined'].add(''.join(re.findall(r"[a-z0-9']+", x.lower())))
+            e['check'] = e['check'] or D['check'].get(k)
+    return _VAR
+
+
+def name_of(w):
+    """The pronounce.json name a spoken word is, possessive included (nasa's -> nasa), or None."""
+    n = names()
+    return w if w in n else (w[:-2] if w.endswith("'s") and w[:-2] in n else None)
+
+
+def vj(w):
+    k = name_of(w)
+    if not k: return set()
+    return names()[k]['joined'] | ({x + "'s" for x in names()[k]['joined']} if w.endswith("'s") else set())
+
+
 def same_word(r, h):
-    """Did the voice say word r, when Whisper wrote h? Exact, or the same sounds (their / there), or, only for
-    a name the dictionary doesn't know, a near spelling."""
-    return r == h or lexicon.same_sound(r, h) or (not lexicon.known(r) and similar(r, h))
-
-
-_ALIAS = None
-
-
-def alias():
-    """Respelled sounds joined -> the name as written ("eyezickman" -> "isaacman"), so Whisper's spelling of the
-    name can be checked against the real name."""
-    global _ALIAS
-    if _ALIAS is None:
-        _ALIAS = {}
-        for k, v in tts_normalize.load_dict()['say'].items():
-            _ALIAS[''.join(re.findall(r"[a-z0-9']+", v.lower()))] = re.sub(r"[^a-z0-9']", '', k.lower())
-    return _ALIAS
+    """Did the voice say word r, when Whisper wrote h? Exact, the same sounds (their / there), our respelling
+    written down as heard, or, only for a name not in the CMU dictionary, a near spelling."""
+    if r == h or lexicon.same_sound(r, h) or h in vj(r): return True
+    return not lexicon.in_cmu(r) and (similar(r, h) or any(similar(v, h) for v in vj(r)))
 
 
 def same_span(r, h):
-    """A respelled name (several sound pieces) heard as the name, spelled a little differently by Whisper."""
+    """Several words against several: only the same letters split another way (web page / webpage), or one
+    listed or unknown name that Whisper wrote as two words. Never a long stretch that is merely similar."""
     j, hj = ''.join(r), ''.join(h)
-    return j == hj or similar(alias().get(j, j), hj)
+    if j == hj or hj in vj(j): return True
+    if name_of(j) or (len(r) == 1 and not lexicon.in_cmu(r[0])):
+        return similar(j, hj) or any(similar(v, hj) for v in vj(j))
+    return False
 
 
 def compare(ref, hyp):
-    """Every word counts. ref, hyp: spoken word lists. Returns (match 0-1, words said wrong or missing or added,
-    unknown words heard right {word: bool})."""
+    """Every word counts. ref: written words; hyp: heard words, plain or (word, start, end). Returns
+    (match 0-1, words said wrong or missing or added, {word: heard right}, {ref index: (start, end)})."""
+    hyp = [x if isinstance(x, tuple) else (x, None, None) for x in hyp]
     rs = set(ref); joined = []; i = 0
     while i < len(hyp):  # Whisper joins or splits compounds ("web page" / "webpage")
-        if i + 1 < len(hyp) and hyp[i] + hyp[i + 1] in rs and hyp[i] not in rs: joined.append(hyp[i] + hyp[i + 1]); i += 2
+        if i + 1 < len(hyp) and hyp[i][0] + hyp[i + 1][0] in rs and hyp[i][0] not in rs:
+            joined.append((hyp[i][0] + hyp[i + 1][0], hyp[i][1], hyp[i + 1][2])); i += 2
         else: joined.append(hyp[i]); i += 1
-    hyp = joined
-    sm = difflib.SequenceMatcher(None, ref, hyp, autojunk=False)
-    wrong, ok = [], {}
+    hw = [x[0] for x in joined]
+    sm = difflib.SequenceMatcher(None, ref, hw, autojunk=False)
+    wrong, ok, spans = [], {}, {}
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
-        r, h = ref[i1:i2], hyp[j1:j2]
-        if tag == 'equal':
-            for w in r: ok[w] = True
+        r, h = ref[i1:i2], hw[j1:j2]
+        if tag == 'equal' or (tag == 'replace' and len(r) == len(h) and all(same_word(a, b) for a, b in zip(r, h))):
+            for o in range(i2 - i1): ok[ref[i1 + o]] = True; spans[i1 + o] = joined[j1 + o][1:]
             continue
-        if tag == 'replace' and (len(r) == len(h) and all(same_word(a, b) for a, b in zip(r, h)) or same_span(r, h)):
-            for w in r: ok[w] = True
+        if tag == 'replace' and same_span(r, h):
+            for o in range(i2 - i1): ok[ref[i1 + o]] = True; spans[i1 + o] = (joined[j1][1], joined[j2 - 1][2])
             continue
-        for w in r: ok.setdefault(w, False)
+        for w in r: ok[w] = False
         wrong.append(f"{' '.join(r) or '-'} -> {' '.join(h) or '-'}")
-    return sm.ratio(), wrong, ok
+    return sm.ratio(), wrong, ok, spans
+
+
+def phone_check(ref, spans, phones):
+    """Names with a phoneme pattern in pronounce.json: the sounds recognized in the take around the word must
+    match it (NASA with the vowel of nap or nah, never noza). phones: [(phone, time)]. Returns wrong words."""
+    bad = []
+    for i, r in enumerate(ref):
+        k = name_of(r); pat = names()[k].get('check') if k else None
+        if not pat or i not in spans or spans[i][0] is None: continue
+        s, e = spans[i]
+        got = ''.join(p for p, t in phones if s - 0.12 <= t <= e + 0.12)
+        got = re.sub(r'[ˈˌ\s|]', '', got)
+        if not re.search(pat, got): bad.append(f'{r} sounded like /{got}/')
+    return bad
+
+
+def respelled(text, fails):
+    """The line with the next respelling for each listed name that keeps failing (two failed takes each)."""
+    for wk, n in fails.items():
+        e = names().get(wk)
+        if not e or len(e['say']) < 2: continue
+        v = e['say'][(n // 2) % len(e['say'])]
+        for k in sorted(e['keys'], key=len, reverse=True):
+            text = re.sub(r'(?<![\w-])' + re.escape(k) + r"(?=(?:'s|s)?(?![\w]|-(?!\d)))", v, text)
+    return text
 
 
 # ------------------------------------------------------------------ audio
@@ -171,14 +231,40 @@ def main(job):
     finally: qwen_lock.release(who)
 
 
+class Phones:
+    """wav2vec2 phoneme recognizer (CTC, IPA symbols): what sounds are in the audio, each with its time.
+    It only listens; it writes nothing. Used for the names that have a pattern in pronounce.json 'check'."""
+    def __init__(self, torch):
+        from transformers import Wav2Vec2ForCTC
+        from huggingface_hub import hf_hub_download
+        self.torch = torch
+        self.model = Wav2Vec2ForCTC.from_pretrained(PHONE_MODEL).to('cuda').eval()
+        vocab = json.load(open(hf_hub_download(PHONE_MODEL, 'vocab.json'), encoding='utf-8'))
+        self.id2 = {v: k for k, v in vocab.items()}
+        self.skip = {k for k in vocab if k.startswith('<') or k in ('|', ' ')}
+
+    def __call__(self, a16):
+        x = (a16 - a16.mean()) / np.sqrt(a16.var() + 1e-7)
+        with self.torch.inference_mode():
+            ids = self.model(self.torch.from_numpy(x.astype(np.float32))[None].to('cuda')).logits[0].argmax(-1).cpu().numpy()
+        out, prev = [], -1
+        for i, t in enumerate(ids):  # one frame = 20 ms
+            if t != prev and self.id2.get(int(t), '<pad>') not in self.skip: out.append((self.id2[int(t)], i * 0.02))
+            prev = t
+        return out
+
+
 def run(job):
-    import soundfile as sf, torch
+    import hashlib, soundfile as sf, torch
     from chatterbox.tts import ChatterboxTTS
     from faster_whisper import WhisperModel
     sc = json.load(open(os.path.join(job, 'script.json'), encoding='utf-8'))
-    make_room(torch, 6.0)
+    make_room(torch, 8.0)
     tts = ChatterboxTTS.from_pretrained(device='cuda')
     stt = WhisperModel('large-v3', device='cuda', compute_type='int8_float16')
+    lines = sc['lines']; outro_i = len(lines) - 1 if sc.get('outro_say') else -1
+    need_phones = any(name_of(t) and names()[name_of(t)].get('check') for ln in lines for t in tokens(ln))
+    phones = Phones(torch) if need_phones else None  # a missing recognizer stops the run: no unchecked names ship
     ref_voice = os.environ.get('SV_VOICE_REF') or sc.get('voice_ref')  # default: Chatterbox's own voice
     kw = {'audio_prompt_path': ref_voice} if ref_voice else {}
 
@@ -193,53 +279,110 @@ def run(job):
                 gc.collect(); torch.cuda.empty_cache(); make_room(torch, 3.0)
         raise SystemExit('VOICE_FAILED out of GPU memory')
 
-    def hear(a):
-        a16 = np.interp(np.arange(0, len(a), SR / 16000), np.arange(len(a)), a).astype(np.float32)
+    def to16(a): return np.interp(np.arange(0, len(a), SR / 16000), np.arange(len(a)), a).astype(np.float32)
+
+    def hear(a16):
         segs, _ = stt.transcribe(a16, language='en', beam_size=5, word_timestamps=True,
                                  condition_on_previous_text=False)  # no prompt: the ear must not be told what to expect
         return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
 
-    lines = sc['lines']; outro_i = len(lines) - 1 if sc.get('outro_say') else -1
+    def check(text, a, is_outro):
+        """All checks on one take: every word by Whisper, listed names by their sounds, outro by its pitch."""
+        a16 = to16(a); heard = hear(a16)
+        hyp = [(x, s, e) for w, s, e in heard for x in tokens(w)]
+        match, bad, ok, spans = compare(tokens(text), hyp)
+        if phones:
+            pb = phone_check(tokens(text), spans, phones(a16))
+            for x in pb: ok[x.split()[0]] = False  # 'nasa sounded like /...'
+            bad = bad + pb
+        falls = pitch_falls(a) if is_outro else True
+        return heard, match, bad, ok, falls, spans
+
+    golden = {}
+    if os.path.isdir(GOLDEN):
+        for f in os.listdir(GOLDEN):
+            if f.endswith('.wav'): golden[f[:-4]] = sf.read(os.path.join(GOLDEN, f), dtype='float32')[0]
+
+    def splice(text, a, spans):
+        """Put the picked take of each listed name in place of the name as said (not possessives), at the
+        quietest points around Whisper's word edges, loudness matched, with short crossfades."""
+        ref = tokens(text); cuts = []
+        for i, r in enumerate(ref):
+            if r in golden and i in spans and spans[i][0] is not None: cuts.append((spans[i], golden[r]))
+        if not cuts: return None
+        out, last, fr, xf = [], 0, int(SR * 0.01), int(SR * 0.012)
+        for (s0, e0), g in sorted(cuts, key=lambda c: c[0][0]):
+            def q(t, lo, hi):
+                xs = range(max(0, int((t + lo) * SR)), max(1, min(len(a) - fr, int((t + hi) * SR))), fr // 2)
+                return min(xs, key=lambda x: float((a[x:x + fr] ** 2).mean())) if len(xs) else int(t * SR)
+            cs, ce = q(s0, -0.06, 0.03), q(e0, -0.03, 0.06)
+            if cs < last or ce <= cs: return None
+            old = a[cs:ce]; g = g * (np.sqrt((old ** 2).mean() + 1e-9) / np.sqrt((g ** 2).mean() + 1e-9))
+            out.append(a[last:cs]); out.append(g); last = ce
+        out.append(a[last:])
+        y = out[0]
+        for z in out[1:]:  # 12 ms crossfades at every join
+            n = min(xf, len(y), len(z))
+            if n: y = np.concatenate([y[:-n], y[-n:] * np.linspace(1, 0, n) + z[:n] * np.linspace(0, 1, n), z[n:]])
+            else: y = np.concatenate([y, z])
+        return y.astype(np.float32)
+
+    os.makedirs(CACHE, exist_ok=True)
     audio, timing, report, t = [], [], [], 0.0
     for li, line in enumerate(lines):
         is_outro = li == outro_i
         text = sc['outro_say'] if is_outro else line
         exag = sc.get('outro_exaggeration', 0.55) if is_outro else sc.get('exaggeration', EXAGGERATION)
-        spoken = tts_normalize.normalize(text)
-        sents = [x for x in re.split(r'(?<=[.!?])\s+', spoken) if x.strip()]
-        ref = tokens(text); best = None
+        ref = tokens(text); best = None; fails = {}
         new = lexicon.unknown_words(ref)
         if new: print(f'line {li + 1}: not in the dictionary, checking by ear: {new}', flush=True)
-        for k in range(OUTRO_TAKES if is_outro else TAKES):
+        ck = os.path.join(CACHE, 'outro-' + hashlib.sha1(f'{text}|{exag}|{ref_voice}|{CFG_WEIGHT}|v5'.encode()).hexdigest()[:12])
+        if is_outro and os.path.exists(ck + '.wav'):  # the outro is the same every short: a take that passed once is kept
+            a = sf.read(ck + '.wav', dtype='float32')[0]
+            heard, match, bad, ok, falls, _ = check(text, a, True)
+            print(f'line {li + 1}: kept outro take, match {match:.2f}' + (f' wrong {bad}' if bad else ''), flush=True)
+            if not bad and falls: best = ((0, False, -match), a, heard, match, bad, ok)
+        for k in range(0 if best else (OUTRO_TAKES if is_outro else TAKES)):
+            said = respelled(text, fails)
+            spoken = tts_normalize.normalize(said)
+            sents = [x for x in re.split(r'(?<=[.!?])\s+', spoken) if x.strip()]
             parts = []
             for si, sent in enumerate(sents):
                 if parts: parts.append(np.zeros(int(SR * SENT_GAP), np.float32))
                 parts.append(say(sent, 1009 * li + 31 * k + si, exag))
-            a = np.concatenate(parts); heard = hear(a)
-            match, bad, ok = compare(ref, [x for w, _, _ in heard for x in tokens(w)])
-            falls = pitch_falls(a) if is_outro else True
-            print(f'line {li + 1} take {k + 1}: match {match:.2f}' + (f' wrong {bad}' if bad else '') +
-                  ('' if falls else ' (ends like a question)'), flush=True)
+            a = np.concatenate(parts)
+            heard, match, bad, ok, falls, spans = check(text, a, is_outro)
+            sp = splice(text, a, spans) if golden else None
+            if sp is not None:  # the picked name takes in place; kept when the whole line still checks out by ear
+                r2 = check(text, sp, is_outro)
+                print(f'line {li + 1} take {k + 1} with picked name takes: match {r2[1]:.2f}' + (f' wrong {r2[2]}' if r2[2] else ''), flush=True)
+                if not r2[2] and r2[4]: a = sp; heard, match, bad, ok, falls, spans = r2
+            print(f'line {li + 1} take {k + 1}: match {match:.2f}' + (f' said "{spoken}"' if said != text else '') +
+                  (f' wrong {bad}' if bad else '') + ('' if falls else ' (ends like a question)'), flush=True)
+            for w, v in ok.items():
+                if v is False and name_of(w): fails[name_of(w)] = fails.get(name_of(w), 0) + 1
             rank = (len(bad), not falls, -match)
             if best is None or rank < best[0]: best = (rank, a, heard, match, bad, ok)
-            if not bad and falls: break
+            if not bad and falls:
+                if is_outro: sf.write(ck + '.wav', a, SR)
+                break
         _, a, heard, match, bad, ok = best
         lexicon.review(job, line, new, ok)
         gap = sc['outro_gap'] if sc.get('outro_gap') and li == outro_i - 1 else float(sc.get('pause', LINE_GAP))
         timing.append({'text': line, 'start': round(t, 3), 'end': round(t + len(a) / SR, 3), 'match': round(match, 3),
                        'words': [[w, round(t + s, 3), round(t + e, 3)] for w, s, e in word_times(line, heard, len(a) / SR)]})
-        report.append({'line': line, 'spoken': spoken, 'match': round(match, 3), 'wrong': bad, 'not_in_dictionary': new,
+        report.append({'line': line, 'match': round(match, 3), 'wrong': bad, 'not_in_dictionary': new,
                        'question_tone': bool(best[0][1])})
         audio += [a, np.zeros(int(SR * gap), np.float32)]; t += len(a) / SR + gap
-    del tts, stt; gc.collect(); torch.cuda.empty_cache()
+    del tts, stt, phones; gc.collect(); torch.cuda.empty_cache()
     v = np.concatenate(audio + [np.zeros(int(SR * 0.7), np.float32)]); v = v / (np.abs(v).max() + 1e-6) * 0.9
     sf.write(os.path.join(job, 'voice.wav'), v, SR)
     json.dump({'engine': 'chatterbox', 'lines': timing, 'duration': round(len(v) / SR, 3)},
               open(os.path.join(job, 'timing.json'), 'w', encoding='utf-8'), indent=1)
     json.dump(report, open(os.path.join(job, 'voice_report.json'), 'w', encoding='utf-8'), indent=1)
-    flagged = [r for r in report if r['wrong']]
+    flagged = [r for r in report if r['wrong'] or r['question_tone']]
     print('VOICE_OK' if not flagged else 'VOICE_FLAGGED', 'duration', round(len(v) / SR, 2), 'flagged', len(flagged))
-    for r in flagged: print('  FLAG:', r['line'][:70], r['wrong'])
+    for r in flagged: print('  FLAG:', r['line'][:70], r['wrong'] or 'ends like a question')
     return 0 if not flagged else 2
 
 

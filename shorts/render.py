@@ -33,7 +33,7 @@ SAFE_L, SAFE_R = 70, 1010
 CAP_Y, CREDIT_Y, BRAND_Y, HEAD_Y = 1690, 1790, 150, 232
 HEAD_BOTTOM = 505  # kicker, headline and subline always end above the media card
 CAP_R, CAP_SIZE, CAP_MAXW = 940, 44, 600  # small captions at the bottom right, above the credit line at the bottom edge (Tommy, Dec 15)
-END_CARD = 2.2
+END_CARD = 0.5  # seconds after the last spoken word (Tommy: no dead seconds at the end)
 MEDIA_Y, MEDIA_H, MEDIA_W = 1085, 1090, 1040  # media card fills the middle, y 540-1630, under the headline, above captions (Tommy, Dec 15)
 TOPIC_NAMES = {'space': 'SPACE', 'science': 'SCIENCE', 'ai': 'AI', 'robots': 'ROBOTICS', 'robotics': 'ROBOTICS'}
 
@@ -492,10 +492,24 @@ def credit(d, txt, fade):
     d.text((W / 2, CREDIT_Y), txt, font=f, fill=(225, 225, 230, int(235 * fade)), anchor='mm')
 
 
+_END_BG = None
+
+
+def end_bg():
+    """Solid dark navy with a soft orange glow behind the wordmark."""
+    global _END_BG
+    if _END_BG is None:
+        y = np.linspace(0, 1, H)[:, None, None]; x = np.linspace(-1, 1, W)[None, :, None]
+        base = np.array([12, 16, 32], np.float32) * (1 - 0.35 * y) + np.array([4, 6, 14], np.float32) * 0.35 * y
+        r = np.sqrt(x ** 2 + ((y - 760 / H) * H / W * 2) ** 2)
+        glow = np.exp(-(r / 0.55) ** 2) * np.array(ORANGE, np.float32) * 0.10
+        _END_BG = (base + glow).astype(np.float32) * np.ones((H, W, 1), np.float32)
+    return _END_BG
+
+
 def end_card(base_arr, job, t):
     p = min(1, (t - job.end_t) / 0.4)
-    blurred = np.asarray(Image.fromarray(np.clip(base_arr, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(18))).astype(np.float32) * 0.35
-    out = base_arr * (1 - p) + blurred * p
+    out = base_arr * (1 - p) + end_bg() * p  # its own solid dark background: nothing of the last picture shows through
     im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert('RGBA')
     ov = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(ov); al = int(255 * p)
     d.text((W / 2, 760), 'SCIVIGIL', font=font('black', 128), fill=(*WHITE, al), anchor='mm')

@@ -32,7 +32,7 @@ SHORTS_DIR = os.environ.get('SV_SHORTS_DIR', os.path.join(HOME, 'ShortsRender'))
 VOICE_DIR = os.environ.get('SV_VOICE_DIR', os.path.join(SHORTS_DIR, 'voicetest'))
 USED = os.path.join(ROOT, 'work', 'shorts_used.json')
 UA = {'User-Agent': 'SciVigilShorts/1.0 (science news shorts; contact via site)'}
-STEPS = ['pick', 'write', 'media', 'voice', 'shots', 'mix', 'render']
+STEPS = ['pick', 'write', 'media', 'rank', 'voice', 'shots', 'mix', 'render', 'review']
 SLOT_FILES = {'space': ['science_stories.json', 'top_stories.json'], 'ai': ['ai_stories.json', 'top_stories.json'],
               'robots': ['robot_stories.json', 'top_stories.json']}
 SLOT_TAGS = {'space': ['Space', 'Physics', 'Earth', 'Biology', 'Health', 'Tech'], 'ai': ['AI'], 'robots': ['Robots']}
@@ -80,13 +80,13 @@ def pick(job, slot):
 
 
 # ------------------------------------------------------------------ write
-SYSTEM = """You write the narration for a SciVigil short: a 45 to 60 second vertical video about one science, space, AI or robotics news story.
+SYSTEM = """You write the narration for a SciVigil short: a 55 to 65 second vertical video about one science, space, AI or robotics news story.
 Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it.
 NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Say what happened, who did it, how, and what the source says comes next.
 No first person (I, we, our, us). No questions to the viewer. No dashes. Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing it is about (the spacecraft, robot, company, place or person) instead of it or they, so a picture of that thing can be found.
 Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
- "lines": ["8 to 10 narration sentences, 110 to 145 words in total. Line 1 states the news itself. The last line says what the source says happens next, with its date when the source gives one."],
+ "lines": ["9 to 11 narration sentences, 140 to 165 words in total. Line 1 states the news itself. The last line says what the source says happens next, with its date when the source gives one."],
  "beats": [{"kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}],
  "quote_line": -1,
  "quote": {"text": "", "who": ""},
@@ -109,8 +109,8 @@ def check(out, source):
     errs = []
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
     n = sum(len(l.split()) for l in lines)
-    if not 8 <= len(lines) <= 10: errs.append(f'{len(lines)} lines, need 8 to 10')
-    if not 105 <= n <= 150: errs.append(f'{n} words, need 110 to 145')
+    if not 9 <= len(lines) <= 11: errs.append(f'{len(lines)} lines, need 9 to 11')
+    if not 135 <= n <= 170: errs.append(f'{n} words, need 140 to 165')
     for i, l in enumerate(lines):
         if writer.FIRST_PERSON.search(l): errs.append(f'line {i} uses first person')
         if not writer.opinion_free(l, source): errs.append(f'line {i} has an opinion or hype word: {l}')
@@ -318,10 +318,13 @@ def score(ctx, m):
     (rocket, rover, robot) in the title: 1. The whole name (Artemis II, Blue Origin) in the title: +2."""
     title, more = m.get('title', ''), ' '.join([m.get('desc', ''), m.get('kw', '')])
     if NOT_PICTURES.search(title) or NOT_PICTURES.search(m.get('kw', '')): return -99
+    if EVENT.search(title + ' ' + m.get('kw', '')) and not EVENT.search(ctx['line']): return -99  # truck arrivals, media days
+    if m.get('video') and (NOT_CLIPS.search(title) or any(int(y) < datetime.date.today().year - 8 for y in re.findall(r'\b(?:19|20)\d\d\b', title))):
+        return -99  # promos, interviews, talks and old footage are not shown for a news line
     st = lambda ws: {w[:-1] if len(w) > 4 and w.endswith('s') and not w.endswith('ss') else w for w in ws}  # landers = lander
     E = st(set().union(*[words(e) for e in ctx['ents']]) - GENERIC - STOP) if ctx['ents'] else set()
     T, K, V = st(words(title) - STOP), st(words(more) - STOP), st(set(ctx['vis']))
-    sc = 3 * len(E & T) + len(E & (K - T)) + len(V & T) + 0.5 * len(V & (K - T))
+    sc = 3 * len((E - COMMON) & T) + len(E & COMMON & T) + len(E & (K - T)) + len(V & T) + 0.5 * len(V & (K - T))
     if any(len(e.split()) > 1 and e.lower() in title.lower() for e in ctx['ents']): sc += 2
     if words(title) & PEOPLE or re.search(r'\b(portrait|headshot)\b', more, re.I):
         # a picture of people only fits a line about a person (someone who said, leads or flies) named in its title
@@ -330,7 +333,16 @@ def score(ctx, m):
     return sc
 
 
-MIN_SCORE = 3
+MIN_SCORE = 3      # keyword score for a candidate to be judged by eye (CLIP) at all; see rank.py
+CAND_SCORE = 1     # downloaded as a candidate when it shares at least a name or a visible thing with a line
+CLIP_MIN = float(os.environ.get('SV_CLIP_MIN', 0.20))     # how much a picture must look like its line (CLIP cosine)
+CLIP_MARGIN = float(os.environ.get('SV_CLIP_MARGIN', 0.0))  # ... and more than like any "not this" prompt
+EVENT = re.compile(r'\b(arrival|arrives|arrived|media day|encapsulat\w*|ceremony|promo|promos|trailer|teaser|unboxing|'
+                   r'shipping|shipped|transport\w*|truck|offload\w*|briefing|panel|award\w*|visit\w*|tour|reception|'
+                   r'ribbon|groundbreaking|signing|exhibit\w*|booth|open house|parade|rally)\b', re.I)
+NOT_CLIPS = re.compile(r'\b(interview|lecture|talk|talks|webinar|q ?& ?a|show|episode|podcast|live|livestream|broadcast|'
+                       r'countdown|news conference|hangout|vlog|music|song|parody|day|week|month)\b', re.I)
+COMMON = set('sun earth moon space star stars sky planet planets rocket satellite spacecraft robot robots ai'.split())
 
 
 def fetch_image(m, path):
@@ -362,55 +374,146 @@ def fetch_video(m, path):
     m['url'] = url; return w, h, dur, clean
 
 
+def gov(url):
+    """US government sites: their pictures and video are public domain, so the article's own media can be used."""
+    h = urllib.parse.urlparse(url or '').hostname or ''
+    return h.endswith('.gov') or h.endswith('.mil')
+
+
+def article_media(story):
+    """The source article's own pictures and video (og:image, figures, mp4 links), only from .gov pages."""
+    out = []
+    for src in (story.get('sources') or [])[:3]:
+        u = src.get('url') if isinstance(src, dict) else None
+        if not gov(u): continue
+        try: page = get(u, 30).decode('utf-8', 'replace')
+        except Exception: continue
+        title = clean_html((re.search(r'<title>(.*?)</title>', page, re.S) or [None, story.get('title', '')])[1])
+        urls = re.findall(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)', page)
+        for im in re.finditer(r'<img\b[^>]*>', page):
+            tag = im.group(0); srcs = re.findall(r'(?:src|data-src)=["\']([^"\']+)', tag)
+            ss = re.findall(r'srcset=["\']([^"\']+)', tag)
+            if ss: srcs = [ss[0].split(',')[-1].strip().split(' ')[0]] + srcs
+            alt = clean_html((re.search(r'alt=["\']([^"\']*)', tag) or [None, ''])[1])
+            for x in srcs[:1]: urls.append((x, alt))
+        vids = re.findall(r'(https?://[^"\'\s>]+\.mp4)', page)
+        seen = set()
+        for x in urls:
+            x, alt = (x if isinstance(x, tuple) else (x, title))
+            x = urllib.parse.urljoin(u, html.unescape(x))
+            if x in seen or not re.search(r'\.(jpe?g|png|webp)(\?|$)', x, re.I) or re.search(r'logo|icon|avatar|sprite|badge', x, re.I): continue
+            seen.add(x)
+            out.append({'url': x, 'title': alt or title, 'desc': story.get('title', ''), 'kw': '', 'credit': urllib.parse.urlparse(u).hostname,
+                        'license': 'Public domain', 'src': 'article'})
+        for x in list(dict.fromkeys(vids))[:3]:
+            if gov(x): out.append({'url': x, 'title': title, 'desc': story.get('title', ''), 'kw': '', 'credit': urllib.parse.urlparse(u).hostname,
+                                   'license': 'Public domain', 'video': True, 'src': 'article'})
+    return out[:16]
+
+
+def svs_search(q, n=4):
+    """NASA Scientific Visualization Studio: visualizations and animations (heliosphere, L1, orbits, magnetic fields).
+    The page data is walked for any image or movie file of at least 1000 px, whatever its layout."""
+    res = None
+    for api in (f'https://svs.gsfc.nasa.gov/api/search/?search={urllib.parse.quote(q)}',
+                f'https://svs.gsfc.nasa.gov/api/search?query={urllib.parse.quote(q)}'):
+        try: res = json.loads(get(api, 30)); break
+        except Exception: continue
+    if res is None: return []
+    items = res.get('results', res) if isinstance(res, dict) else res
+    out = []
+    for it in (items or [])[:n]:
+        if not isinstance(it, dict) or not it.get('id'): continue
+        try: d = json.loads(get(f"https://svs.gsfc.nasa.gov/api/{it['id']}", 30))
+        except Exception: continue
+        title = clean_html(d.get('title') or it.get('title') or ''); desc = clean_html(d.get('description') or '')[:600]
+        files = []
+
+        def walk(x):
+            if isinstance(x, dict):
+                u = x.get('url')
+                if isinstance(u, str) and re.search(r'\.(jpe?g|png|tif|mp4|mov)$', u, re.I) and (x.get('width') or 1000) >= 1000:
+                    files.append((u, int(x.get('width') or 0)))
+                for v in x.values(): walk(v)
+            elif isinstance(x, list):
+                for v in x: walk(v)
+        walk(d)
+        img = sorted((f for f in files if re.search(r'\.(jpe?g|png)$', f[0], re.I)), key=lambda f: -f[1])
+        mov = sorted((f for f in files if f[0].lower().endswith('.mp4')), key=lambda f: -f[1])
+        base = {'title': title, 'desc': desc, 'kw': ' '.join(d.get('keywords') or []) if isinstance(d.get('keywords'), list) else '',
+                'credit': "NASA's Scientific Visualization Studio", 'license': 'Public domain', 'src': 'svs'}
+        if img: out.append({**base, 'url': img[0][0]})
+        if mov: out.append({**base, 'url': mov[0][0], 'video': True})
+    return out
+
+
 def media(job, slot, story, meta):
-    """Pictures and clips for every line on its own: a search built from what that line names, each hit scored
-    against the line, only hits that clearly fit are downloaded, and pictures or clips showing text are dropped."""
+    """Candidates for every line: the source article's own media (.gov), NASA visualizations (SVS), the NASA library
+    and Wikimedia Commons, searched with what each line names. Everything that shares a name or a visible thing
+    with a line is downloaded (pictures or video stretches showing text are dropped); rank.py then judges by eye."""
     sys.path.insert(0, HERE)
     lines = (jload(os.path.join(job, 'script.json')) or {}).get('lines') or []
     ctxs = line_contexts(lines, meta.get('beats') or [])
     jsave(os.path.join(job, 'lines.json'), ctxs)
     os.makedirs(os.path.join(job, 'img'), exist_ok=True); os.makedirs(os.path.join(job, 'vid'), exist_ok=True)
-    hits, seen_q = [], {}
-    if story.get('image', {}).get('url') and re.search(r'\b(NASA|JPL|NOAA|USGS)\b', story['image'].get('credit', '')):
+    hits = article_media(story)
+    print(f'  article: {len(hits)} pictures and clips')
+    if story.get('image', {}).get('url') and gov(story['image']['url']):
         hits.append({'url': story['image']['url'], 'title': story['image'].get('alt') or story['title'], 'desc': story['title'],
-                     'kw': '', 'credit': story['image']['credit'], 'license': 'Public domain', 'src': 'story'})
-    queries = [c['query'] for c in ctxs if c['query']] + list((meta.get('search') or [])[:3])
+                     'kw': '', 'credit': story['image'].get('credit', ''), 'license': 'Public domain', 'src': 'article'})
+    queries = list(dict.fromkeys(q for q in [c['query'] for c in ctxs if c['query']] + list((meta.get('search') or [])[:4])))
+    n_svs = 0
     for q in queries:
-        if q.lower() in seen_q: continue
-        seen_q[q.lower()] = 1
-        found = (nasa_search(q, 'image', 8) + nasa_search(q, 'video', 4) if slot == 'space' else []) + \
-                commons_search(q, False, 6) + commons_search(q, True, 3)
+        found = []
+        if slot == 'space':
+            sv = svs_search(q); n_svs += len(sv)
+            found += sv + nasa_search(q, 'image', 8) + nasa_search(q, 'video', 4)
+        found += commons_search(q, False, 6) + commons_search(q, True, 3)
         for m in found: m['q'] = q; hits.append(m)
+    if slot == 'space': print(f'  NASA visualizations: {n_svs}')
     uniq = {}
     for m in hits: uniq.setdefault(m.get('href') or m.get('url'), m)
     hits = list(uniq.values())
-    # per line: the best few hits that clearly fit, downloaded until each line has 2 pictures (and a clip if one fits)
+    trusted = lambda m: m.get('src') in ('article', 'svs')  # on the story by where they come from
     got, nimg, nvid, tried = [], 0, 0, set()
     for li, ctx in enumerate(ctxs):
-        ranked = sorted(((score(ctx, m), k) for k, m in enumerate(hits)), reverse=True)
-        have_img = sum(1 for g in got if not g.get('video') and score(ctx, g) >= MIN_SCORE)
-        have_vid = sum(1 for g in got if g.get('video') and score(ctx, g) >= MIN_SCORE)
+        ranked = sorted(((10 if trusted(m) and score(ctx, m) > -99 else score(ctx, m), k) for k, m in enumerate(hits)), reverse=True)
+        have = sum(1 for g in got if score(ctx, g) >= CAND_SCORE or trusted(g))
         for sc, k in ranked:
-            if sc < MIN_SCORE or (have_img >= 2 and have_vid >= 1): break
-            m = hits[k]; key = id(m)
-            if key in tried: continue
+            if sc < CAND_SCORE or have >= 5: break
+            m = hits[k]
+            if id(m) in tried: continue
+            tried.add(id(m))
             if m.get('video'):
-                if have_vid >= 1 or nvid >= 6: continue
-                tried.add(key); ext = '.webm' if (m.get('url') or '').endswith('.webm') else '.mp4'
+                if nvid >= 8: continue
+                ext = '.webm' if (m.get('url') or '').endswith('.webm') else '.mp4'
                 path = os.path.join(job, 'vid', f'v{nvid + 1:02d}{ext}'); r = fetch_video(m, path)
                 if r:
-                    nvid += 1; have_vid += 1
+                    nvid += 1; have += 1
                     m.update(key='vid/' + os.path.basename(path), w=r[0], h=r[1], dur=r[2], clean=r[3]); got.append(m)
             else:
-                if have_img >= 2 or nimg >= 24: continue
-                tried.add(key); path = os.path.join(job, 'img', f'm{nimg + 1:02d}.jpg'); size = fetch_image(m, path)
+                if nimg >= 36: continue
+                path = os.path.join(job, 'img', f'm{nimg + 1:02d}.jpg'); size = fetch_image(m, path)
                 if size:
-                    nimg += 1; have_img += 1; m.update(key=f'm{nimg:02d}', w=size[0], h=size[1]); got.append(m)
-        print(f"  line {li + 1}: {have_img} pictures, {have_vid} clips fit ({ctx['query'] or 'no named thing'})")
+                    nimg += 1; have += 1; m.update(key=f'm{nimg:02d}', w=size[0], h=size[1]); got.append(m)
+        print(f"  line {li + 1}: {have} candidates ({ctx['query'] or 'no named thing'})")
     for m in got: m.pop('href', None)
     jsave(os.path.join(job, 'credits.json'), got)
-    print(f"  media: {nimg} pictures, {nvid} clips")
+    print(f"  media: {nimg} pictures, {nvid} clips to judge")
+    if not got: raise Fail('media: no pictures found for any line')
     return got
+
+
+def rank(job):
+    """shorts/rank.py in the voice venv: CLIP scores every candidate against every line by what it shows."""
+    vpy = next((p for p in (os.path.join(VOICE_DIR, 'venv', 'Scripts', 'python.exe'), os.path.join(VOICE_DIR, 'venv', 'bin', 'python')) if os.path.exists(p)), None)
+    if not vpy: raise Fail(f'voice venv not found in {VOICE_DIR}')
+    r = subprocess.run([vpy, os.path.join(HERE, 'rank.py'), job], cwd=VOICE_DIR, capture_output=True, text=True,
+                       encoding='utf-8', errors='replace', timeout=3600, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+    out = (r.stdout + r.stderr).strip().splitlines()
+    if not any(l.startswith('RANK_OK') for l in out):
+        raise Fail('rank: pictures could not be judged: ' + ' | '.join(out[-4:]))
+    print('  ' + next(l for l in out if l.startswith('RANK_OK')))
 
 
 # ------------------------------------------------------------------ voice
@@ -495,12 +598,95 @@ def figure(line, headline=''):
     return found[0] if found else ''
 
 
+def fact_text(line, headline=''):
+    """What a fact card shows: the line's date or number; with none, the line's main name or thing. Never blank."""
+    f = figure(line, headline)
+    if f: return f
+    norm = lambda x: re.sub(r'[^a-z0-9]', '', x.lower())
+    for e in sorted(entities(line), key=len, reverse=True):
+        if norm(e) != norm(headline) and norm(e) not in norm(headline): return e
+    ws = [w for w in re.findall(r"[A-Za-z][\w'-]+", line) if w.lower() not in STOP and len(w) > 3]
+    return ' '.join(ws[-3:]) or clip(line, 30)
+
+
+def assign(W):
+    """Rows to columns, at most one each, with the largest total weight (Hungarian method). W: rows x cols."""
+    n, m = len(W), len(W[0]) if W else 0
+    if not n or not m: return []
+    big = max(max(r) for r in W) + 1
+    size = max(n, m)
+    C = [[(big - W[i][j]) if i < n and j < m else big for j in range(size)] for i in range(size)]
+    u, v, p, way = [0.0] * (size + 1), [0.0] * (size + 1), [0] * (size + 1), [0] * (size + 1)
+    for i in range(1, size + 1):
+        p[0] = i; j0 = 0; minv = [float('inf')] * (size + 1); usedc = [False] * (size + 1)
+        while True:
+            usedc[j0] = True; i0 = p[j0]; delta = float('inf'); j1 = 0
+            for j in range(1, size + 1):
+                if not usedc[j]:
+                    cur = C[i0 - 1][j - 1] - u[i0] - v[j]
+                    if cur < minv[j]: minv[j] = cur; way[j] = j0
+                    if minv[j] < delta: delta = minv[j]; j1 = j
+            for j in range(size + 1):
+                if usedc[j]: u[p[j]] += delta; v[j] -= delta
+                else: minv[j] -= delta
+            j0 = j1
+            if p[j0] == 0: break
+        while True:
+            j1 = way[j0]; p[j0] = p[j1]; j0 = j1
+            if not j0: break
+    return [(p[j] - 1, j - 1) for j in range(1, size + 1) if p[j] and p[j] - 1 < n and j - 1 < m]
+
+
+def storyboard(job):
+    """storyboard.jpg: one row per line with its time, its words and what is on screen (picture, clip frame or
+    fact card) with source and scores, so the picks can be checked before a render."""
+    from PIL import Image, ImageDraw, ImageFont
+    pl = jload(os.path.join(job, 'plan.json')) or {}; rows = pl.get('lines', [])
+    if not rows: return
+    fd = os.path.join(HERE, 'fonts')
+    fnt = lambda n, z: ImageFont.truetype(os.path.join(fd, n), z) if os.path.exists(os.path.join(fd, n)) else ImageFont.load_default()
+    f1, f2 = fnt('Inter-SemiBold.otf', 26), fnt('Inter-Medium.otf', 20)
+    RW, RH, TW = 1600, 230, 360
+    sb = Image.new('RGB', (RW, RH * len(rows)), (16, 18, 26)); d = ImageDraw.Draw(sb)
+    for k, r in enumerate(rows):
+        y = k * RH; key = r.get('key')
+        th = None
+        try:
+            if key and key.startswith('vid/'):
+                fr = os.path.join(job, 'work_frame.jpg')
+                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-ss', '1', '-i', os.path.join(job, key), '-frames:v', '1', fr], stdin=subprocess.DEVNULL)
+                th = Image.open(fr).convert('RGB')
+            elif key:
+                th = Image.open(os.path.join(job, 'img', key + '.jpg')).convert('RGB')
+        except Exception: th = None
+        if th:
+            th.thumbnail((TW, RH - 20)); sb.paste(th, (10, y + 10))
+        else:
+            d.rectangle((10, y + 10, 10 + TW, y + RH - 10), fill=(30, 40, 70))
+            d.text((20, y + 20), ('FACT CARD: ' + str(r.get('text_card') or r.get('text', ''))[:24]) if r['kind'] == 'fact' else r['kind'], font=f1, fill=(255, 140, 40))
+        x = TW + 30
+        d.text((x, y + 12), f"{r['line']}.  {r['t0']:.1f} to {r['t1']:.1f} s   {r['kind']}", font=f1, fill=(255, 140, 40))
+        words_ = r.get('text', ''); lines_, cur = [], ''
+        for w in words_.split():
+            if d.textlength(cur + ' ' + w, font=f2) > RW - x - 20: lines_.append(cur); cur = w
+            else: cur = (cur + ' ' + w).strip()
+        lines_.append(cur)
+        for j, ln in enumerate(lines_[:4]): d.text((x, y + 52 + j * 28), ln, font=f2, fill=(235, 235, 240))
+        if r.get('title') is not None:
+            d.text((x, y + RH - 58), f"{r.get('src')}: {r.get('title')}"[:110], font=f2, fill=(160, 170, 190))
+            d.text((x, y + RH - 32), f"looks like the line {r.get('clip')} | looks like '{r.get('not_this_what')}' {r.get('not_this')} | title words {r.get('keywords')}",
+                   font=f2, fill=(160, 170, 190))
+        d.line((0, y + RH - 1, RW, y + RH - 1), fill=(50, 55, 70))
+    sb.save(os.path.join(job, 'storyboard.jpg'), quality=88)
+    print('  storyboard: ' + os.path.join(job, 'storyboard.jpg'))
+
+
 def shots(job, slot, meta, creds):
     """One shot per line: the clip or picture that best shows what the line names (a clip when it fits as well as
     the best picture), never one used before. A line that names nothing new keeps the previous picture on screen.
     No fitting picture: a SciVigil fact card with the line's date or number."""
     tim = jload(os.path.join(job, 'timing.json'))
-    lines = tim['lines']; dur = round(tim['duration'], 2)
+    lines = tim['lines']; dur = round(lines[-1]['end'] + 0.1, 2)  # the video ends right after the last word
     beats = meta.get('beats') or []; qi = meta.get('quote_line', -1); q = meta.get('quote') or {}
     rnd = random.Random(hashlib.md5(job.encode()).hexdigest())
     n = len(lines) - (1 if len(lines) > 1 and lines[-1].get('text', '').strip() == OUTRO else 0)
@@ -508,65 +694,85 @@ def shots(job, slot, meta, creds):
     # each line starts when its first word is spoken, so the headline, picture and caption change together
     starts = [0.0] + [round(max(0.0, (ln['words'][0][1] if ln.get('words') else ln['start']) - 0.08), 2) for ln in lines[1:]]
     T0 = [starts[i] for i in range(n)]; T1 = [starts[i + 1] if i + 1 < n else dur for i in range(n)]
-    # best fits first across the whole short: each picture or clip goes to the line it shows best, used once.
-    # A clip counts half a point more than a picture (moving footage), if it has enough text-free seconds.
-    pairs = []
-    for i in range(n):
-        if i == qi and q.get('text'): continue
-        need = T1[i] - T0[i] + 0.6
-        for m in creds:
-            sc = score(ctxs[i], m)
-            if sc < MIN_SCORE: continue
-            if m.get('video'):
-                if not any(c[1] - c[0] >= need for c in m.get('clean', [[0, m.get('dur', 0)]])): continue
-                sc += 0.5
-            pairs.append((sc, -i, m['key']))
-    byk = {m['key']: m for m in creds}; given, used = {}, set()
-    for sc, mi, k in sorted(pairs, reverse=True):
-        if -mi in given or k in used: continue
-        given[-mi] = byk[k]; used.add(k)
+    rk = (jload(os.path.join(job, 'rank.json')) or {}).get('scores', {})
+    byk = {m['key']: m for m in creds}
+
+    def fits(i, m):
+        """(fits, CLIP score, keyword score): a picture fits a line when it looks like the line (CLIP) more than
+        like any 'not this' prompt and isn't ruled out by its title (people, events, promos)."""
+        kw = score(ctxs[i], m)
+        r = rk.get(m['key'])
+        if kw <= -99 or not r: return False, 0.0, kw
+        c = r['lines'][i]
+        if m.get('video') and not any(cc[1] - cc[0] >= T1[i] - T0[i] + 0.6 for cc in m.get('clean', [[0, m.get('dur', 0)]])):
+            return False, c, kw
+        return (c >= CLIP_MIN and c > r['neg'] + CLIP_MARGIN), c, kw
+
+    # every line gets the best picture it can have while the most lines get one (assignment, each used once)
+    slots = [i for i in range(n) if not (i == qi and q.get('text'))]
+    F = {(i, m['key']): fits(i, m) for i in slots for m in creds}
+    W = [[(1000 + 100 * F[i, m['key']][1] + 2 * min(F[i, m['key']][2], 6) + (1 if m.get('video') else 0)) if F[i, m['key']][0] else 0
+          for m in creds] for i in slots]
+    given = {}
+    for r_, c_ in assign(W):
+        if W[r_][c_] > 0: given[slots[r_]] = creds[c_]
+    used = {m['key']: 1 for m in given.values()}
+    # a line with nothing of its own: the best fitting picture from a line at least two away (each shown twice at most)
+    for i in slots:
+        if i in given: continue
+        opts = [(F[i, k][1], k) for k in used if used[k] < 2 and F[i, k][0] and
+                all(abs(i - j) >= 2 for j, g in given.items() if g['key'] == k)]
+        if opts:
+            k = max(opts)[1]; given[i] = byk[k]; used[k] += 1
     sh, ovs, labels, plan = [], [], [], []
     for i in range(n):
         t0, t1 = T0[i], T1[i]; need = t1 - t0 + 0.6
         b = beats[i] if i < len(beats) and isinstance(beats[i], dict) else {}
         ctx = ctxs[i]; ovs.append([t0, t1, b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
         if i == qi and q.get('text'):
-            pics = sorted((m for m in creds if not m.get('video') and m['key'] not in used), key=lambda m: -score(ctx, m))
-            bg = pics[0]['key'] if pics and score(ctx, pics[0]) >= MIN_SCORE else None
-            if bg: used.add(bg)
+            pics = sorted((m for m in creds if not m.get('video') and m['key'] not in used and fits(i, m)[0]), key=lambda m: -fits(i, m)[1])
+            bg = pics[0]['key'] if pics else None
+            if bg: used[bg] = 1
             sh.append([t0, 'quote', bg, q['text'], '', q.get('who', '')]); labels.append([t0, t1, clip(q.get('who'), 60)])
-            plan.append(f'{i + 1}: quote'); continue
+            plan.append({'line': i + 1, 'kind': 'quote', 'key': bg, 'clip': fits(i, byk[bg])[1] if bg else None}); continue
         m = given.get(i)
         if m:
+            ok_, c, kw = fits(i, m); r = rk.get(m['key'], {})
             if m.get('video'):
-                c = next(c for c in sorted(m.get('clean', [[0, m['dur']]])) if c[1] - c[0] >= need)
-                sh.append([t0, 'vfit', m['key'], round(c[0] + min(1.0, (c[1] - c[0] - need) / 2), 2)])
+                cc = next(cc for cc in sorted(m.get('clean', [[0, m['dur']]])) if cc[1] - cc[0] >= need)
+                sh.append([t0, 'vfit', m['key'], round(cc[0] + min(1.0, (cc[1] - cc[0] - need) / 2), 2)])
             else:
                 sh.append([t0, 'fit', m['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)])
-            labels.append([t0, t1, short_credit(m)]); plan.append(f"{i + 1}: {m['key']} ({clip(m['title'], 50)})")
-        elif (ctx['inherited'] and sh and sh[-1][1] in ('fit', 'vfit') and labels and
-              not words(byk.get(sh[-1][2], {}).get('title', '')) & PEOPLE):
-            labels[-1][1] = t1; plan.append(f'{i + 1}: same picture as line {i}')  # same subject: keep it on screen
+            labels.append([t0, t1, short_credit(m)])
+            plan.append({'line': i + 1, 'kind': sh[-1][1], 'key': m['key'], 'title': clip(m.get('title', ''), 70), 'src': m.get('src'),
+                         'clip': round(c, 3), 'not_this': round(r.get('neg', 0), 3), 'not_this_what': r.get('neg_what'), 'keywords': kw})
+        elif (ctx['inherited'] and sh and sh[-1][1] in ('fit', 'vfit') and labels):
+            labels[-1][1] = t1; plan.append({'line': i + 1, 'kind': 'same', 'key': sh[-1][2]})  # same subject: keep it on screen
         else:
-            sh.append([t0, 'fact', figure(ctx['line'], b.get('headline', '')), ''])  # the kicker is already above it
-            plan.append(f'{i + 1}: fact card ({sh[-1][2] or "topic"})')
+            sh.append([t0, 'fact', fact_text(ctx['line'], b.get('headline', '')), ''])  # the kicker is already above it
+            plan.append({'line': i + 1, 'kind': 'fact', 'text_card': sh[-1][2]})
+    for p_ in plan:
+        print('  {line}: {kind} {key}'.format(line=p_['line'], kind=p_['kind'], key=p_.get('key') or p_.get('text_card') or '') +
+              (f" clip {p_['clip']} vs not-this {p_['not_this']} ({p_['not_this_what']}), {p_['src']}: {p_['title']}" if p_.get('title') is not None else ''))
+    jsave(os.path.join(job, 'plan.json'), {'lines': [{**p_, 'text': ctxs[p_['line'] - 1]['line'], 't0': T0[p_['line'] - 1], 't1': T1[p_['line'] - 1]}
+                                                    for p_ in plan], 'clip_min': CLIP_MIN})
     src = ', '.join(s['name'] for s in (meta.get('sources') or [])[:2])
     out = {'dur': dur, 'topic': TOPIC[slot], 'source': src, 'shots': sh, 'ovs': ovs, 'labels': labels}
     if n < len(lines):  # SciVigil end card comes up right after the last story line, before the outro is said
         out['outro'] = round(min(starts[n], lines[n - 1].get('end', starts[n]) + 0.15), 2)
     jsave(os.path.join(job, 'shots.json'), out)
-    print('  ' + '\n  '.join(plan))
+    storyboard(job)
 
 
 # ------------------------------------------------------------------ mix
 def mix(job):
     v = os.path.join(job, 'voice.wav'); out = os.path.join(job, 'mix.wav')
-    dur = jload(os.path.join(job, 'shots.json'))['dur'] + 2.2
+    dur = jload(os.path.join(job, 'shots.json'))['dur'] + 0.6
     md = os.environ.get('SV_MUSIC', os.path.join(SHORTS_DIR, 'music'))
     tracks = sorted(f for f in os.listdir(md) if f.lower().endswith(('.mp3', '.wav', '.m4a', '.flac'))) if os.path.isdir(md) else []
     if tracks:
         t = os.path.join(md, tracks[int(hashlib.md5(job.encode()).hexdigest(), 16) % len(tracks)])
-        fc = (f'[1:a]volume=0.12,afade=t=in:d=0.8,afade=t=out:st={dur - 2.5:.2f}:d=2.5[m];'
+        fc = (f'[1:a]volume=0.12,afade=t=in:d=0.8,afade=t=out:st={max(0, dur - 2.0):.2f}:d=2.0[m];'
               f'[0:a]apad[v];[v][m]amix=inputs=2:duration=first:normalize=0,atrim=0:{dur:.2f},loudnorm=I=-14:TP=-1.5[o]')
         cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-i', v, '-stream_loop', '-1', '-i', t, '-filter_complex', fc, '-map', '[o]', '-ar', '48000', out]
     else:
@@ -602,10 +808,11 @@ def main(argv):
         print(f"SHORT_FAILED {','.join(bad)}" if bad else 'SHORT_OK all 3'); return 1 if bad else 0
     slot = argv[0] if argv and argv[0] in SLOT_FILES else None
     if not slot: print(__doc__); return 2
-    opt = {argv[i]: argv[i + 1] for i in range(1, len(argv) - 1) if argv[i].startswith('--')}
+    opt = {argv[i]: argv[i + 1] for i in range(1, len(argv) - 1) if argv[i].startswith('--') and argv[i] != '--plan-only'}
     date = opt.get('--date', datetime.date.today().isoformat())
     job = opt.get('--job') or os.path.join(SHORTS_DIR, f'short-{date}-{slot}')
     steps = opt.get('--steps', ','.join(STEPS)).split(',')
+    if '--plan-only' in argv: steps = [x for x in steps if x not in ('mix', 'render', 'review')]  # stop at the storyboard
     os.makedirs(job, exist_ok=True)
     step = '?'
     try:
@@ -616,10 +823,14 @@ def main(argv):
             if step == 'pick': story = pick(job, slot)
             elif step == 'write': meta = write(job, story)
             elif step == 'media': creds = media(job, slot, story, meta)
+            elif step == 'rank': rank(job)
             elif step == 'voice': voice(job)
             elif step == 'shots': shots(job, slot, meta, creds)
             elif step == 'mix': mix(job)
             elif step == 'render': render(job); finish(job, slot, meta, creds)
+            elif step == 'review':
+                r = subprocess.run([sys.executable, os.path.join(HERE, 'review.py'), job], capture_output=True, text=True, encoding='utf-8', errors='replace')
+                print('  ' + ((r.stdout + r.stderr).strip().splitlines() or ['review: no output'])[-1])
     except (Fail, sv_llm.LLMError) as e:
         print(f'SHORT_FAILED {step}: {e}'); return 1
     except Exception as e:

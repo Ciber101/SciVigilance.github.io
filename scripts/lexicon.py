@@ -35,8 +35,10 @@ def ours():
     if _OURS is None:
         import tts_normalize
         d = tts_normalize.load_dict(); _OURS = set()
-        for v in d['say'].values():
-            _OURS |= set(re.findall(r"[a-z]+(?:'[a-z]+)?", v.lower().replace('-', ' ')))
+        for k, v in d['say'].items():  # the respellings and the written names they stand for
+            _OURS |= set(re.findall(r"[a-z]+(?:'[a-z]+)?", (v + ' ' + k).lower().replace('-', ' ')))
+        for k, vs in d.get('alt', {}).items():
+            for v in vs: _OURS |= set(re.findall(r"[a-z]+(?:'[a-z]+)?", v.lower().replace('-', ' ')))
     return _OURS
 
 
@@ -51,6 +53,11 @@ def known(t):
     return any(x in c or x in o for x in (t, base(t), t.rstrip('s')))
 
 
+def in_cmu(t):
+    t = t.lower(); c = cmu()
+    return any(x in c for x in (t, base(t), t.rstrip('s')))
+
+
 def same_sound(a, b):
     c = cmu(); pa, pb = c.get(a.lower()), c.get(b.lower())
     return bool(pa and pb and pa & pb)
@@ -61,16 +68,18 @@ def unknown_words(tokens):
 
 
 def review(job, line, words, heard_ok):
-    """Remember words the dictionary doesn't know, with the line and whether the voice check heard them right."""
+    """Remember words the dictionary doesn't know, with the line and whether the voice check heard them right:
+    in the repo's work/pronounce_review.json (all runs) and in the job folder (this run)."""
     if not words: return
-    try: r = json.load(open(REVIEW, encoding='utf-8'))
-    except Exception: r = {}
-    for w in words:
-        e = r.setdefault(w, {'count': 0, 'heard_right': 0})
-        e['count'] += 1; e['heard_right'] += 1 if heard_ok.get(w) else 0
-        e['last_line'] = line; e['last_job'] = os.path.basename(job.rstrip('\\/')); e['date'] = datetime.date.today().isoformat()
-    os.makedirs(os.path.dirname(REVIEW), exist_ok=True)
-    json.dump(dict(sorted(r.items())), open(REVIEW, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    for path in (REVIEW, os.path.join(job, 'pronounce_review.json')):
+        try: r = json.load(open(path, encoding='utf-8'))
+        except Exception: r = {}
+        for w in words:
+            e = r.setdefault(w, {'count': 0, 'heard_right': 0})
+            e['count'] += 1; e['heard_right'] += 1 if heard_ok.get(w) else 0
+            e['last_line'] = line; e['last_job'] = os.path.basename(job.rstrip('\\/')); e['date'] = datetime.date.today().isoformat()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        json.dump(dict(sorted(r.items())), open(path, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
 
 if __name__ == '__main__':

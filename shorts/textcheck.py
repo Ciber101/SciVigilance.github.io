@@ -24,10 +24,10 @@ def _box_mean(a, k):
     return (s / (k * k))[:a.shape[0] - 2 * p - 1 - (k - 1) + p * 2, :][:, :a.shape[1] - 2 * p - 1 - (k - 1) + p * 2][:a.shape[0], :a.shape[1]]
 
 
-def _gray(im):
+def _gray(im, W=WORK_W):
     if not isinstance(im, Image.Image): im = Image.fromarray(np.asarray(im).astype(np.uint8))
     im = im.convert('L'); w, h = im.size
-    if w != WORK_W: im = im.resize((WORK_W, max(8, round(h * WORK_W / w))), Image.BILINEAR)
+    if w != W: im = im.resize((W, max(8, round(h * W / w))), Image.BILINEAR)
     return np.asarray(im).astype(np.float32)
 
 
@@ -47,9 +47,15 @@ def _close(m, gap):
     return m | (left & right)
 
 
-def text_lines(im):
-    """Text lines found in a picture: list of (y0, y1, x0, x1) at 640 px width."""
-    g = _gray(im); h, w = g.shape
+def text_lines(im, big=False):
+    """Text lines found in a picture: list of (y0, y1, x0, x1) at 640 px width. big=True also looks at half size,
+    which catches big bold title text (thick strokes, few edges at full size) but also some leaves and grilles,
+    so it is used for video frames, where a clip with a doubtful frame is simply not used."""
+    return _merge(_lines(im, WORK_W, 1) + (_lines(im, WORK_W // 2, 2) if big else []))
+
+
+def _lines(im, W, f):
+    g = _gray(im, W); h, w = g.shape; RUN = 64 // f
     mean = _box_mean(g, 31)[:h, :w]
     found = []
     for s in ((g - mean) > 24, (mean - g) > 24):  # light text on dark, dark text on light
@@ -59,7 +65,7 @@ def text_lines(im):
         m = _close(dens >= 0.16, 10)
         cov = m.mean(1)
         runs = [_runs(m[y]) for y in range(h)]
-        rowok = np.array([r[0] >= 64 for r in runs])
+        rowok = np.array([r[0] >= RUN for r in runs])
         y = 0
         while y < h:
             if not rowok[y]: y += 1; continue
@@ -68,7 +74,7 @@ def text_lines(im):
             y1 = y; bh = y1 - y0
             if not 5 <= bh <= 56: continue
             x0 = int(np.median([runs[r][1] for r in range(y0, y1)])); x1 = int(np.median([runs[r][2] for r in range(y0, y1)]))
-            if x1 - x0 < 64: continue
+            if x1 - x0 < RUN: continue
             # quiet rows just above and below the line (the space between text lines)
             above = m[max(0, y0 - 7):max(0, y0 - 2), x0:x1]; below = m[min(h, y1 + 2):min(h, y1 + 7), x0:x1]
             q = [a.mean() for a in (above, below) if a.size]
@@ -76,8 +82,8 @@ def text_lines(im):
             # strokes inside the line: letters fill a fair share of the line but not all of it
             fill = s[y0:y1, x0:x1].mean()
             if not 0.08 <= fill <= 0.65: continue
-            found.append((y0, y1, x0, x1))
-    return _merge(found)
+            found.append((y0 * f, y1 * f, x0 * f, x1 * f))
+    return found
 
 
 def _merge(ls):
@@ -89,14 +95,15 @@ def _merge(ls):
     return out
 
 
-def has_text(im):
-    """True when the picture shows real text: two or more text lines, or one line across almost a third of the width (a title or a web address)."""
-    ls = text_lines(im)
-    return len(ls) >= 2 or any(x1 - x0 >= 0.3 * WORK_W for _, _, x0, x1 in ls)
+def has_text(im, strict=False):
+    """True when the picture shows real text: two or more text lines, or one line across almost a third of the width
+    (a title or a web address). strict (video frames): big text too, and one line across a fifth of the width."""
+    ls = text_lines(im, big=strict)
+    return len(ls) >= 2 or any(x1 - x0 >= (0.2 if strict else 0.3) * WORK_W for _, _, x0, x1 in ls)
 
 
-def video_clean(path, scan=60, step=1.0):
-    """Seconds of a video with no text on screen: list of [start, end], longest first. Samples one frame a second."""
+def video_clean(path, scan=60, step=0.5):
+    """Seconds of a video with no text on screen: list of [start, end], longest first. Samples two frames a second."""
     o = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
                         '-of', 'csv=p=0', path], capture_output=True, text=True).stdout.strip().split(',')
     vw, vh = int(o[0]), int(o[1]); fh = max(8, round(vh * WORK_W / vw)) // 2 * 2
@@ -105,7 +112,7 @@ def video_clean(path, scan=60, step=1.0):
                        capture_output=True, stdin=subprocess.DEVNULL)
     n = len(r.stdout) // (WORK_W * fh)
     fr = np.frombuffer(r.stdout[:n * WORK_W * fh], np.uint8).reshape(n, fh, WORK_W) if n else []
-    ok = [not has_text(Image.fromarray(f)) and f.std() > 12 for f in fr]  # also skips black and blank frames
+    ok = [not has_text(Image.fromarray(f), strict=True) and f.std() > 12 for f in fr]  # also skips black and blank frames
     out, i = [], 0
     while i < len(ok):
         if not ok[i]: i += 1; continue

@@ -180,7 +180,13 @@ def load_dict():
         spell |= set(d.get('spell', [])); word |= set(d.get('word', []))
     keys = sorted(say, key=len, reverse=True)
     rx = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(k) for k in keys) + r")(?=(?:'s|s)?(?![\w]|-(?!\d)))") if keys else None
-    _DICT = {'say': say, 'spell': spell, 'word': word, 'rx': rx}
+    alt, check = {}, {}
+    for p in DICT_PATHS:
+        if os.path.exists(p):
+            try: d = json.load(open(p, encoding='utf-8')); alt.update(d.get('alt', {})); check.update(d.get('check', {}))
+            except Exception: pass
+    _DICT = {'say': say, 'spell': spell, 'word': word, 'rx': rx,
+             'alt': {k: v for k, v in alt.items() if not k.startswith('_')}, 'check': {k: v for k, v in check.items() if not k.startswith('_')}}
     return _DICT
 
 
@@ -188,9 +194,12 @@ def spell_out(w): return ' '.join(w)
 
 
 # ---------------------------------------------------------------- the passes
-def normalize(text, flags=None):
+def normalize(text, flags=None, respell=True):
+    """respell=False: the same text as words but with no pronounce.json respellings (NASA stays nasa), used to
+    compare what the voice was asked to say with what Whisper wrote down."""
     flags = [] if flags is None else flags
     D = load_dict()
+    if not respell: D = {**D, 'say': {}, 'rx': None}
     t = unicodedata.normalize('NFKC', text) if False else text
     # 1. characters
     t = t.replace('\u00a0', ' ').replace('\u2009', ' ').replace('\u202f', ' ')
