@@ -1065,7 +1065,9 @@ def shots(job, slot, meta, creds):
             vend[m['key']] = st_ + need
             sh.append([t0, 'vfit', m['key'], st_]); at = st_ + (t1 - t0) / 2
         else:
-            sh.append([t0, 'fit', m['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)]); at = None
+            if m.get('text'): sh.append([t0, 'fit', m['key'], 1.0, 1.0, 1])   # a labeled diagram is shown whole, nothing cut
+            else: sh.append([t0, 'fit', m['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)])
+            at = None
         labels.append([t0, t1, short_credit(m)])
         plan.append({'line': i + 1, 'kind': sh[-1][1], 'key': m['key'], 'about': sub['about'], 'shows': clip(no_ids(m['title']), 90),
                      'match': True, 'src': m.get('src'), 'clip_self': m.get('self'), 'not_this': m.get('neg'), 'at': at})

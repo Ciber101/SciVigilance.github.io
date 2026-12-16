@@ -504,6 +504,8 @@ def frame_of(job, i, t, preview=False):
         return cover(img(job, k), c, z0 + (z1 - z0) * p)
     if kind in ('fit', 'pan'):
         k = s[2]; im = img(job, k)
+        if kind == 'fit' and len(s) > 5 and s[5] and k not in _INNER:   # a labeled diagram: the whole picture, no crop or pan
+            _INNER[k] = (im.size[0], im.size[1], 0, 0, 0, 0, True)
         z = (s[3] + (s[4] - s[3]) * p) if kind == 'fit' else 1.0 + 0.03 * p
         fg = card_image(im, k, z, p)
         if _INNER[k][6]:   # a whole picture on its own background color: the screen behind is that color, darker
