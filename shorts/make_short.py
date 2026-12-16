@@ -100,7 +100,7 @@ Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
  "lines": [{"say": "the narration sentence", "show": "M3 or Q2", "kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}]}
 9 to 11 lines, 140 to 165 words in total. Line 1 states the news itself. The last line says what the source says happens next, with its date when the source gives one.
-kicker, headline and sub are shown on screen above the item while the line is read; the headline is a short fact from the line (a number with its unit, a name, a place)."""
+kicker, headline and sub are shown on screen above the item while the line is read; the headline is a short fact from the line (a number with its unit, a name, a place). They only say what that line says: no number the line doesn't say."""
 
 
 # Views and judgments, checked even when the source uses the words: a quote card and the narration state facts only.
@@ -112,6 +112,36 @@ VIEW = re.compile(r"\b(should|must|ought|need(?:s|ed)? to|important|importance|m
 
 def norm_q(s): return re.sub(r'\s+', ' ', re.sub(r'[“”"‘’\']', '', s)).strip().lower()
 
+
+
+NUMW = {w: str(i) for i, w in enumerate('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen '
+                                         'fifteen sixteen seventeen eighteen nineteen twenty'.split())}
+NUMW.update({w: str(20 + 10 * i) for i, w in enumerate('thirty forty fifty sixty seventy eighty ninety'.split(), 1)})
+
+
+def nums(s):
+    """The numbers in a text, digits or words, as strings ('five' -> '5', '1,000' -> '1000')."""
+    out = {x.replace(',', '').rstrip('.') for x in re.findall(r'\d[\d,.]*', s)}
+    out |= {NUMW[w] for w in re.findall(r'[a-z]+', s.lower()) if w in NUMW}
+    return out
+
+
+def fix_beats(lines, beats):
+    """On screen text says only what its line says (Tommy, Dec 16: the 20 years line showed FIVE YEARS PLANNED).
+    A kicker, headline or sub with a number the line doesn't say is dropped; a headline is replaced by the kicker
+    when the kicker passes, else by the line's first number with the word after it. Returns the lines left unfixable."""
+    bad = []
+    for i, (l, b) in enumerate(zip(lines, beats)):
+        have = nums(l); ok = lambda t: nums(t) <= have
+        if not ok(b.get('sub', '')): b['sub'] = ''
+        if not ok(b.get('headline', '')):
+            if b.get('kicker') and ok(b['kicker']) and nums(b['kicker']): b['headline'], b['kicker'] = b['kicker'], ''
+            else:
+                m = re.search(r'\b(\d[\d,.]*\s+\w+(?:\s+(?:km|miles|years|kg))?)', l)
+                if m: b['headline'] = m.group(1).rstrip('.,')
+                else: bad.append(i + 1)
+        if not ok(b.get('kicker', '')): b['kicker'] = ''
+    return bad
 
 
 def check(out, source):
@@ -134,6 +164,7 @@ def check(out, source):
         if not writer.numbers_ok(txt, source): errs.append(f'line {i + 1} kicker, headline or sub has a number not in the source')
         if not writer.opinion_free(txt, source): errs.append(f'line {i + 1} kicker, headline or sub has an opinion word')
         if len(str(b.get('headline', '')).split()) > 5: errs.append(f'line {i + 1} headline too long')
+    for k in fix_beats(lines, beats): errs.append(f'line {k} headline has a number the line does not say')
     if len(str(out.get('title', ''))) > 90 or not out.get('title'): errs.append('title missing or too long')
     return errs, lines
 
@@ -774,6 +805,7 @@ def shots(job, slot, meta, creds):
     tim = jload(os.path.join(job, 'timing.json'))
     lines = tim['lines']; dur = round(lines[-1]['end'] + 0.1, 2)  # the video ends right after the last word
     beats = meta.get('beats') or []; show = meta.get('show') or []
+    if fix_beats([ln.get('text', '') for ln in lines], beats): raise Fail('shots: a headline has a number its line does not say; run write again')
     n = len(lines) - (1 if len(lines) > 1 and lines[-1].get('text', '').strip() == OUTRO else 0)
     if len(show) != n: raise Fail(f'shots: {len(show)} picked items for {n} lines; run write again')
     rnd = random.Random(hashlib.md5(job.encode()).hexdigest())

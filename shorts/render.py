@@ -121,9 +121,24 @@ def img(job, k):
                 bw = ih * 9 / 16 if iw / ih > 9 / 16 else iw
                 f = min(1.0, 1.35 * W / bw, 2600 / max(iw, ih) if max(iw, ih) > 2600 else 1.0)
                 if f < 0.98: im = im.resize((max(1, round(iw * f)), max(1, round(ih * f))), Image.LANCZOS)
-                IM[k] = im; break
+                IM[k] = trim_dark(im); break
         else: raise SystemExit(f'missing image img/{k}.jpg')
     return IM[k]
+
+
+def trim_dark(im):
+    """A picture that is mostly empty black (the L2 orbit diagram: a sun dot and two thin rings, Dec 16) is cut to
+    the part that has something in it, so the thing fills the card. Star fields keep their size."""
+    g = np.asarray(im.convert('L').resize((320, max(1, round(320 * im.size[1] / im.size[0]))))) > 40
+    gh, gw = g.shape
+    rows = np.where(g.sum(1) > max(1, gw * 0.004))[0]; cols = np.where(g.sum(0) > max(1, gh * 0.004))[0]
+    if not len(rows) or not len(cols) or g.mean() > 0.06: return im
+    x0, x1, y0, y1 = cols[0], cols[-1] + 1, rows[0], rows[-1] + 1
+    if (x1 - x0) * (y1 - y0) > 0.55 * gw * gh: return im
+    px, py = 0.12 * (x1 - x0) + 4, 0.12 * (y1 - y0) + 4
+    f = im.size[0] / gw
+    box = (max(0, (x0 - px) * f), max(0, (y0 - py) * f), min(im.size[0], (x1 + px) * f), min(im.size[1], (y1 + py) * f))
+    return im.crop(tuple(int(v) for v in box))
 
 
 def blur_fill(im, key, bright=0.55):
@@ -395,6 +410,9 @@ def frame_of(job, i, t, preview=False):
 def clean_word(w): return re.sub(r'^[^\w$%]+|[^\w%.$\']+$', '', w).strip("'") or w
 
 
+ABBR = re.compile(r'^(?:jan|feb|mar|apr|aug|sept?|oct|nov|dec|mr|mrs|ms|dr|st|vs|no|u\.s|e\.g|i\.e)\.$', re.I)
+
+
 def make_chunks(words, maxw=3, maxc=16):
     """Group words into caption chunks: up to 3 words / 16 letters, break after sentence ends or long gaps."""
     out, cur = [], []
@@ -402,7 +420,8 @@ def make_chunks(words, maxw=3, maxc=16):
         cur.append((w, s, e))
         txt = ' '.join(clean_word(x[0]) for x in cur)
         nxt = words[i + 1] if i + 1 < len(words) else None
-        end = (len(cur) >= maxw or len(txt) >= maxc or re.search(r'[.!?;:,]$', w)
+        stop = re.search(r'[.!?;:,]$', w) and not ABBR.match(clean_word(w))
+        end = (len(cur) >= maxw or len(txt) >= maxc or stop
                or (nxt and nxt[1] - e > 0.35) or not nxt
                or (nxt and len(txt) + 1 + len(clean_word(nxt[0])) > maxc + 3))
         if end:
