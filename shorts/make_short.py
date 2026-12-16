@@ -925,7 +925,8 @@ def storyboard(job):
     print('  storyboard: ' + os.path.join(job, 'storyboard.jpg'))
 
 
-HOLD_MAX = 7.0  # seconds one picture may stay on screen across lines
+HOLD_MAX = 7.0  # seconds one still photo may stay on screen across lines; then a closer view of it (a second shot)
+HOLD_LONG = 12.5  # a clip that keeps playing, or a labeled diagram being read, may stay this long
 
 
 _EMPTY = {}
@@ -1012,13 +1013,13 @@ def shots(job, slot, meta, creds):
             if not plan[-1]['match']: bad.append(i + 1)
             continue
         sub = S.subject(say, entities, main, sp)
-        prev = plan[-1]['key'] if plan and plan[-1]['kind'] in ('fit', 'vfit', 'same') else None
+        prev = plan[-1]['key'] if plan and plan[-1]['kind'] in ('fit', 'vfit', 'same', 'detail') else None
         if prev and prev in byk and byk[prev].get('video') and sh and sh[-1][1] == 'vfit':
             st0 = sh[-1][3]; run_ = st0 + (t1 - sh[-1][0]) + 0.6   # a clip kept on for this line must stay text free
             if not any(cc[0] <= st0 + 0.01 and cc[1] >= run_ for cc in byk[prev].get('clean', [])): prev = None
         clip_ok = lambda m: not m.get('video') or any(cc[1] - max(cc[0], vend.get(m['key'], 0) if m['key'] != prev else 0) >= need
                                                     for cc in m.get('clean', [[0, m.get('dur', 0)]]))
-        cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (uses.get(m['key'], 0) < 2 or m['key'] == prev)
+        cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (not uses.get(m['key'], 0) or m['key'] == prev)
                  and not (m['key'] == (plan[-1]['key'] if plan else None) and m['key'] != prev)]
         alt = set()   # a line about the story's place (Roman's orbit) may show the spacecraft that is there
         if sub['kind'] == 'place' and main and sub.get('also'):
@@ -1032,8 +1033,12 @@ def shots(job, slot, meta, creds):
         held = (t1 - sh[-1][0]) if prev and sh else 0
         lastt = [byk[p_['key']]['title'] for p_ in plan[-2:] if p_.get('key') in byk]
         same3 = lambda m: len(lastt) == 2 and alike(lastt[0], lastt[1]) and alike(m['title'], lastt[1])
-        if held > HOLD_MAX and any(c['key'] != prev and clip_ok(c) for c in cands):  # one picture never holds for 12 s
-            cands = [c for c in cands if c['key'] != prev]
+        detail = False   # one still never holds over 7 s: a fresh picture of the same thing, else a closer view of it
+        if prev and held > HOLD_MAX:
+            fresh = [c for c in cands if c['key'] != prev and not uses.get(c['key'], 0) and clip_ok(c) and not empty_look(job, c) and not same3(c)]
+            pm = byk.get(prev, {})
+            if fresh: cands = fresh
+            elif not pm.get('video') and not pm.get('text'): detail = True
         cands.sort(key=lambda m: (same3(m), empty_look(job, m), bool(uses.get(m['key'], 0)) and m['key'] != prev, m['key'] in alt,
                                   m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),
                                   uses.get(m['key'], 0), -m.get('self', 0)))  # the item the line was written for first
@@ -1042,6 +1047,11 @@ def shots(job, slot, meta, creds):
             bad.append(i + 1)
             plan.append({'line': i + 1, 'kind': 'none', 'key': None, 'about': sub['about'] or 'nothing named', 'shows': 'nothing shows it', 'match': False})
             sh.append([t0, 'quote', None, say, '', '', '']); labels.append([t0, t1, '']); continue
+        if detail and m['key'] == prev and not m.get('video'):
+            sh.append([t0, 'fit', m['key'], 1.24, round(1.28 + rnd.uniform(0, 0.01), 3)]); labels.append([t0, t1, short_credit(m)])
+            plan.append({'line': i + 1, 'kind': 'detail', 'key': m['key'], 'about': sub['about'], 'shows': m['title'] + ' (closer view)',
+                         'match': True, 'src': m.get('src')})
+            continue
         if m['key'] == prev and sh and sh[-1][1] in ('fit', 'vfit'):
             labels[-1][1] = t1  # the same item as the line before: it stays on screen
             if m.get('video'): vend[m['key']] = max(vend.get(m['key'], 0), sh[-1][3] + (t1 - T0[i - 1]) + 0.6)
