@@ -21,20 +21,26 @@ BROWSERS = [os.environ.get('SV_BROWSER', ''),
 
 JS = r"""
 (function(){
-var TARGET=%s, VH=%d, AT=%d, done=false;
+var TARGET=%s, VH=%d, AT=%d, hid=false, marks=[];
 function norm(c){c=c.toLowerCase(); if(c=='\u2018'||c=='\u2019')return "'"; if(c=='\u201c'||c=='\u201d')return '"'; if(c=='\u2013'||c=='\u2014')return '-'; return c;}
-function run(){
- if(done)return; done=true;
- try{
+function hide(){
+  if(hid)return; hid=true;
   var all=document.querySelectorAll('body *');
   for(var i=0;i<all.length;i++){var cs=getComputedStyle(all[i]); if(cs.position=='fixed'||cs.position=='sticky') all[i].style.setProperty('display','none','important');}
   var dl=document.querySelectorAll('dialog,[role=dialog],[aria-modal=true],[class*=cookie],[id*=cookie],[class*=consent],[id*=consent]');
   for(var i=0;i<dl.length;i++) dl[i].style.setProperty('display','none','important');
   document.documentElement.style.setProperty('overflow','visible','important'); document.body.style.setProperty('overflow','visible','important');
+}
+function measure(){
+ try{
+  hide();
+  var root=document.documentElement;
+  for(var i=0;i<marks.length;i++) marks[i].remove(); marks=[];
+  root.style.transform='none'; void root.offsetHeight;   // measured where the page is laid out now (web fonts swap in late)
   var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n, full='', map=[], sp=true;
   while(n=w.nextNode()){
    var p=n.parentElement; if(!p)continue; var t=p.tagName; if(t=='SCRIPT'||t=='STYLE'||t=='NOSCRIPT')continue;
-   if(!p.offsetParent && getComputedStyle(p).position!='fixed') continue;
+   if(!p.offsetParent) continue;
    var s=n.nodeValue;
    for(var k=0;k<s.length;k++){var c=s[k]; if(/\s/.test(c)){ if(!sp){full+=' '; map.push([n,k]); sp=true;} } else { full+=norm(c); map.push([n,k]); sp=false; } }
   }
@@ -53,18 +59,20 @@ function run(){
   }
   var first=null; for(var j=0;j<boxes.length;j++) if(boxes[j]){first=boxes[j];break;}
   if(!first){ document.title='SV_NOTFOUND'; return; }
-  var shift=first[1]-AT, root=document.documentElement;
+  var rr=root.getBoundingClientRect(), ox=rr.left+scrollX, oy=rr.top+scrollY;
   root.style.position='relative';
   for(var j=0;j<boxes.length;j++){ var b=boxes[j]; if(!b)continue;
    var d=document.createElement('div');
-   d.setAttribute('style','position:absolute;margin:0;padding:0;border:0;z-index:2147483647;left:'+(b[0]+2)+'px;top:'+(b[1]+VH+2)+'px;width:'+Math.max(2,b[2]-4)+'px;height:'+Math.max(2,b[3]-4)+'px;background:rgb(7,251,'+(j+10)+')');
-   root.appendChild(d); }
-  root.style.transform='translateY('+(-shift)+'px)';
+   d.setAttribute('style','position:absolute;margin:0;padding:0;border:0;z-index:2147483647;left:'+(b[0]-ox+2)+'px;top:'+(b[1]-oy+VH+2)+'px;width:'+Math.max(2,b[2]-4)+'px;height:'+Math.max(2,b[3]-4)+'px;background:rgb(7,251,'+(j+10)+')');
+   root.appendChild(d); marks.push(d); }
+  root.style.transform='translateY('+(-(first[1]-AT))+'px)';
   document.title='SV_OK';
  }catch(e){ document.title='SV_ERR '+e; }
 }
-window.addEventListener('load',function(){ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){ setTimeout(run,400); }); });
-document.addEventListener('DOMContentLoaded',function(){ setTimeout(run,7000); });
+var started=false;
+function start(){ if(started)return; started=true; measure(); setTimeout(measure,3500); setTimeout(measure,8000); setTimeout(measure,12500); }
+window.addEventListener('load',function(){ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){ setTimeout(start,400); }); });
+document.addEventListener('DOMContentLoaded',function(){ setTimeout(start,6000); });
 })();
 """
 
@@ -99,7 +107,7 @@ def capture(url, page, sentence, out_jpg, timeout=60):
         open(hp, 'w', encoding='utf-8').write(local_page(url, page, sentence))
         cmd = [b, '--headless', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio',
                '--disable-extensions', '--disable-notifications', f'--user-data-dir={os.path.join(tmp, "prof")}', '--force-color-profile=srgb',
-               f'--force-device-scale-factor={DPR}', f'--window-size={VIEW_W},{2 * VIEW_H}', '--virtual-time-budget=15000',
+               f'--force-device-scale-factor={DPR}', f'--window-size={VIEW_W},{2 * VIEW_H}', '--virtual-time-budget=16000',
                f'--screenshot={png}', 'file:///' + hp.replace('\\', '/').lstrip('/')]
         try: subprocess.run(cmd, capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired: print('    article shot: browser timed out'); return None

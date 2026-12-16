@@ -518,9 +518,9 @@ def article_frame(job, s, t):
     y0 = min(max(cy - wh * 0.40, 0), max(0, ih - wh))
     x0 = min(max(min(b[0] for b in bx) - 30, 0), iw - ww) if z > 1.001 else 0   # the sentence's left edge stays in view
     sc = MEDIA_W / ww
-    ww, wh = min(ww, iw - 0.01), min(wh, ih - 0.01)
-    x0 = min(max(0.0, x0), iw - ww - 0.01); y0 = min(max(0.0, y0), ih - wh - 0.01)   # Dec 16: a box past the picture's edge stopped the render
-    fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=(x0, y0, x0 + ww, y0 + wh)).convert('RGBA')
+    x0, y0 = max(0.0, x0), max(0.0, y0)   # Dec 16: a box past the picture's edge stopped the render
+    bx_ = (x0, y0, max(x0 + 1, min(float(iw), x0 + ww)), max(y0 + 1, min(float(ih), y0 + wh)))
+    fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=bx_).convert('RGBA')
     hl = Image.new('RGBA', fg.size, (0, 0, 0, 0)); d = ImageDraw.Draw(hl)
     th = max(5, int(7 * sc * iw / 1080))
     for j, b in enumerate(bx):
