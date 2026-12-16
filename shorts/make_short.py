@@ -274,6 +274,12 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         cand = sorted(ok, key=lambda k: (same3(k), S.foreign(creds[k]['title'], sub, entities, main), k != want,
                                          bool(both) and not S.has(both, creds[k]['title']), uses.get(creds[k]['key'], 0), -creds[k].get('self', 0)))
         cand = [k for k in cand if not uses.get(creds[k]['key'], 0) or creds[k]['key'] == prev]  # no picture comes back later
+        if not cand and not prevq and nq < MAX_QUOTES:   # no picture left: the article's own sentence that the line retells
+            best = max(((S.overlap(say, q['text']), q) for q in quotes if not any(o and o.get('text') == q['text'] for o in out)),
+                       key=lambda x: x[0][0], default=None)
+            if best and best[0][0] >= 5:
+                q = best[1]; nq += 1; prevq = True
+                out.append({'kind': 'q', 'text': q['text'], 'hl': best[0][1], 'source': q['source'], 'date': q['date'], 'about': 'article sentence'}); continue
         if not cand:
             have = sorted({m['about'] for m in creds if m.get('about')})
             qs = [f'Q{k + 1}' for k, q in enumerate(quotes) if S.has(sub['need'], q['text'])]
@@ -302,7 +308,10 @@ def write(job, story, creds):
     srcs = story.get('sources', [])
     qlist = '\n'.join(f"Q{k + 1}: {q['text']} ({q['source']})" for k, q in enumerate(quotes)) or '(none)'
     user = (f"STORY: {story['title']}\nDATE: {story.get('date', '')}\nSOURCES: {', '.join(s['name'] for s in srcs)}\n\n"
-            f"MEDIA (write only about what these show):\n{media_list(creds)}\n\nQUOTES (article sentences):\n{qlist}\n\n"
+            f"MEDIA (write only about what these show):\n{media_list(creds)}\n\n"
+            + ''.join(f"NO PICTURE shows {x['about']}: say it only inside a line shown with a QUOTES sentence that states it.\n\n"
+                      for x in subs if x['kind'] == 'place' and not any(S.has(x['need'], m['title']) for m in creds))
+            + f"QUOTES (article sentences):\n{qlist}\n\n"
             f"SOURCE TEXT:\n{body[:14000]}")
     errs, out, placed = [], None, []
     for attempt in range(3):
