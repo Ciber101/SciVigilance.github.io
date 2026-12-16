@@ -1180,6 +1180,10 @@ def shots(job, slot, meta, creds):
         cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (not uses.get(m['key'], 0) or m['key'] == prev
                  or (m.get('video') and m['key'] == it.get('key') and m['key'] not in recent))   # a clip the line was written for comes back at a later stretch
                  and not (m['key'] == (plan[-1]['key'] if plan else None) and m['key'] != prev)]
+        mine = byk.get(it.get('key'))   # the item the line was written for is always a choice (Dec 16: line 1 written for Roman got the L2 chart)
+        if mine and mine in ok_items and mine not in cands and (not uses.get(mine['key'], 0) or mine['key'] == prev) \
+                and not (mine['key'] == (plan[-1]['key'] if plan else None) and mine['key'] != prev):
+            cands.append(mine)
         alt = set()   # a line about the story's place (Roman's orbit) may show the spacecraft that is there
         if sub['kind'] == 'place' and main and sub.get('also'):
             fresh = [m for m in cands if not uses.get(m['key'], 0) and not empty_look(job, m)]
