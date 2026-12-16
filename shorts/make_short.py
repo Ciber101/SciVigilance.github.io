@@ -14,6 +14,7 @@ Steps (each writes into the job folder, so a failed run can be resumed with --st
           when the title names that subject; text on screen dropped (a labeled diagram of the place is kept)
                                                                                        -> img/, vid/, credits.json
   rank    shorts/rank.py: CLIP checks each item looks like its own title, not a truck, logo or slide -> rank.json
+  place   (only with a kept script) pictures placed again on script.json, no Qwen    -> meta.json
   write   Qwen writes 9 to 11 lines, each naming the item (M#) or article sentence (Q#) it is shown with.
           Checked by script: the item's title shows what the line is about (Webb line: Webb; L2 line: L2), a quote
           line keeps 5 or more of the sentence's words in order, facts and numbers from the source only, no
@@ -41,7 +42,7 @@ SHORTS_DIR = os.environ.get('SV_SHORTS_DIR', os.path.join(HOME, 'ShortsRender'))
 VOICE_DIR = os.environ.get('SV_VOICE_DIR', os.path.join(SHORTS_DIR, 'voicetest'))
 USED = os.path.join(ROOT, 'work', 'shorts_used.json')
 UA = {'User-Agent': 'SciVigilShorts/1.0 (science news shorts; contact via site)'}
-STEPS = ['pick', 'media', 'rank', 'write', 'voice', 'shots', 'mix', 'render', 'review']
+STEPS = ['pick', 'media', 'rank', 'write', 'place', 'voice', 'shots', 'mix', 'render', 'review']
 SLOT_FILES = {'space': ['science_stories.json', 'top_stories.json'], 'ai': ['ai_stories.json', 'top_stories.json'],
               'robots': ['robot_stories.json', 'top_stories.json']}
 SLOT_TAGS = {'space': ['Space', 'Physics', 'Earth', 'Biology', 'Health', 'Tech'], 'ai': ['AI'], 'robots': ['Robots']}
@@ -505,6 +506,22 @@ def write(job, story, creds):
     return meta
 
 
+def place(job, story, creds, meta):
+    """Pictures placed again on the script already written (new media, same words and voice): no Qwen call.
+    write places them too, so this step is only for a run that keeps the script."""
+    src = source_text(job, story); body = src['body']
+    lines = jload(os.path.join(job, 'script.json'))['lines']
+    creds = usable(job, creds)
+    placed = place_script(lines, creds, story, body)
+    beats = meta.get('beats') or []
+    fit_headlines(lines, beats, placed, creds, story, body)
+    meta = dict(meta, beats=beats, show=placed)
+    jsave(os.path.join(job, 'meta.json'), meta)
+    for i, (l, pl) in enumerate(zip(lines, placed)):
+        print(f"  {i + 1}: {l}\n      shows {pl['key'] + ' ' + clip(pl['title'], 60) if pl['kind'] == 'm' else 'the article page'}")
+    return meta
+
+
 # ------------------------------------------------------------------ media
 OK_LIC = re.compile(r'^(public domain|pd|cc0|cc by(?!-sa)(?!-nc)(?!-nd)[\w .-]*)$', re.I)
 
@@ -730,35 +747,92 @@ def gov(url):
     return h.endswith('.gov') or h.endswith('.mil')
 
 
-def article_media(story):
-    """The source article's own pictures and video (og:image, figures, mp4 links), only from .gov pages."""
+NASA_CREDIT = re.compile(r"\b(NASA|Goddard|JPL|Caltech/IPAC|STScI)\b")
+NOT_PD_CREDIT = re.compile(r"\b(Getty|Shutterstock|AFP|Reuters|AP Photo|Alamy|Future|ESO|ESA|CSA|JAXA|SpaceX|Blue Origin|"
+                           r"Roscosmos|CNSA|CC BY|Wikimedia|Tesla|Boston Dynamics|Figure|Unitree)\b", re.I)
+
+
+def page_media(u, page, story, nasa_only=False):
+    """Pictures and mp4 links on one page. nasa_only: a news site's page, where only figures whose caption credit
+    names NASA alone (public domain) are taken, never the site's own or agency photos with other owners."""
     out = []
-    for src in (story.get('sources') or [])[:3]:
-        u = src.get('url') if isinstance(src, dict) else None
-        if not gov(u): continue
-        try: page = get(u, 30).decode('utf-8', 'replace')
-        except Exception: continue
-        title = clean_html((re.search(r'<title>(.*?)</title>', page, re.S) or [None, story.get('title', '')])[1])
-        urls = re.findall(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)', page)
+    title = clean_html((re.search(r'<title>(.*?)</title>', page, re.S) or [None, story.get('title', '')])[1])
+    urls = []
+    if nasa_only:
+        for fg in re.finditer(r'<figure\b.*?</figure>', page, re.S | re.I):
+            block = fg.group(0); cap = clean_html(block)
+            cr = re.search(r'credit:?\s*(.{0,120})', cap, re.I)
+            if not cr or not NASA_CREDIT.search(cr.group(1)) or NOT_PD_CREDIT.search(cr.group(1)): continue
+            im = re.search(r'<img\b[^>]*>', block)
+            if not im: continue
+            tag = im.group(0); srcs = re.findall(r'(?:data-src|src)=["\']([^"\']+)', tag)
+            ss = re.findall(r'(?:data-srcset|srcset)=["\']([^"\']+)', tag) + re.findall(r'srcset=["\']([^"\']+)', block)
+            if ss: srcs = [ss[0].split(',')[-1].strip().split(' ')[0]] + srcs
+            alt = clean_html((re.search(r'alt=["\']([^"\']*)', tag) or [None, ''])[1])
+            capt = re.sub(r'\(?\s*image credit:?.*$', '', cap, flags=re.I).strip()
+            if srcs: urls.append((srcs[0], alt or capt[:120] or title, capt[:400], 'NASA'))
+    else:
+        for x in re.findall(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)', page):
+            urls.append((x, title, story.get('title', ''), urllib.parse.urlparse(u).hostname))
         for im in re.finditer(r'<img\b[^>]*>', page):
             tag = im.group(0); srcs = re.findall(r'(?:src|data-src)=["\']([^"\']+)', tag)
             ss = re.findall(r'srcset=["\']([^"\']+)', tag)
             if ss: srcs = [ss[0].split(',')[-1].strip().split(' ')[0]] + srcs
             alt = clean_html((re.search(r'alt=["\']([^"\']*)', tag) or [None, ''])[1])
-            for x in srcs[:1]: urls.append((x, alt))
-        vids = re.findall(r'(https?://[^"\'\s>]+\.mp4)', page)
-        seen = set()
-        for x in urls:
-            x, alt = (x if isinstance(x, tuple) else (x, title))
-            x = urllib.parse.urljoin(u, html.unescape(x))
-            if x in seen or not re.search(r'\.(jpe?g|png|webp)(\?|$)', x, re.I) or re.search(r'logo|icon|avatar|sprite|badge', x, re.I): continue
-            seen.add(x)
-            out.append({'url': x, 'title': alt or title, 'desc': story.get('title', ''), 'kw': '', 'credit': urllib.parse.urlparse(u).hostname,
-                        'license': 'Public domain', 'src': 'article'})
-        for x in list(dict.fromkeys(vids))[:3]:
-            if gov(x): out.append({'url': x, 'title': title, 'desc': story.get('title', ''), 'kw': '', 'credit': urllib.parse.urlparse(u).hostname,
-                                   'license': 'Public domain', 'video': True, 'src': 'article'})
-    return out[:16]
+            for x in srcs[:1]: urls.append((x, alt or title, story.get('title', ''), urllib.parse.urlparse(u).hostname))
+    seen = set()
+    for x, alt, desc, cred in urls:
+        x = urllib.parse.urljoin(u, html.unescape(x))
+        if x in seen or not re.search(r'\.(jpe?g|png|webp)(\?|$)', x, re.I) or re.search(r'logo|icon|avatar|sprite|badge', x, re.I): continue
+        seen.add(x)
+        out.append({'url': x, 'title': alt, 'desc': desc, 'kw': '', 'credit': cred, 'license': 'Public domain', 'src': 'article', 'own': True})
+    if not nasa_only:
+        for x in list(dict.fromkeys(re.findall(r'(https?://[^"\'\s>]+\.mp4)', page)))[:3]:
+            if gov(x): out.append({'url': x, 'title': title, 'desc': story.get('title', ''), 'kw': '', 'own': True,
+                                   'credit': urllib.parse.urlparse(u).hostname, 'license': 'Public domain', 'video': True, 'src': 'article'})
+    return out
+
+
+def article_media(story, main_keys=()):
+    """The story's own pictures (Tommy, Dec 16: 'it didnt show any of romans pics'): the source article's .gov media,
+    the NASA-credited figures on a news site's article, and the .gov pages that article links to about the main
+    subject (the NASA release with the new images)."""
+    out, linked = [], []
+    for src in (story.get('sources') or [])[:3]:
+        u = src.get('url') if isinstance(src, dict) else None
+        if not u: continue
+        try: page = get(u, 30)
+        except Exception: continue
+        if gov(u):
+            out += page_media(u, page, story)
+            continue
+        out += page_media(u, page, story, nasa_only=True)
+        for h, txt in re.findall(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', page, re.S | re.I):
+            h = urllib.parse.urljoin(u, html.unescape(h))
+            if not gov(h) or h in linked or re.search(r'/(contact|about|privacy|careers|subscribe|newsletter)\b', h, re.I): continue
+            if main_keys and not (S.has(main_keys, h.replace('-', ' ').replace('/', ' ')) or S.has(main_keys, clean_html(txt))): continue
+            linked.append(h)
+    for h in linked[:4]:
+        try: out += page_media(h, get(h, 30), story)
+        except Exception: continue
+    print(f"  story's own media: {len(out)} ({len(linked)} linked NASA pages)")
+    return out[:30]
+
+
+def nasa_recent(q, year, n=24):
+    """Newest NASA library pictures of the main subject (the images it released), skipping launch and assembly photos."""
+    out = []
+    for page in (1, 2):
+        try: d = json.loads(get(f'https://images-api.nasa.gov/search?media_type=image&year_start={year}&page={page}&q=' + urllib.parse.quote(q)))
+        except Exception: break
+        for it in d.get('collection', {}).get('items', []):
+            meta = (it.get('data') or [{}])[0]
+            if not meta.get('nasa_id') or S.STAGE.search(meta.get('title', '')): continue
+            out.append({'href': it.get('href'), 'title': meta.get('title', ''), 'desc': clean_html(meta.get('description', ''))[:600],
+                        'kw': ' '.join(meta.get('keywords') or []), 'credit': (meta.get('center') or 'NASA').replace('JPL', 'NASA/JPL'),
+                        'license': 'Public domain', 'video': False, 'src': 'nasa', 'own': True, 'date': meta.get('date_created', '')[:10]})
+    out.sort(key=lambda m: m['date'], reverse=True)
+    return out[:n]
 
 
 def svs_search(q, n=4):
@@ -854,7 +928,14 @@ def media(job, slot, story):
     print('  subjects: ' + '; '.join(f"{x['about']} ({x['kind']})" for x in subs))
     for d_ in ('img', 'vid'):
         shutil.rmtree(os.path.join(job, d_), ignore_errors=True); os.makedirs(os.path.join(job, d_))
-    hits = [dict(m, q='article') for m in article_media(story)]
+    first = subs[0]['about'] if subs else ''
+    main_need = subs[0]['need'] if subs else ()
+    hits = [dict(m, q='article') for m in article_media(story, main_need)]
+    if slot == 'space' and main_need:
+        yr0 = int((story.get('date') or str(datetime.date.today()))[:4])
+        short = ' '.join(main_need[0])
+        for q in dict.fromkeys([first, f'{short} space telescope' if 'Telescope' in first else short]):
+            for m in nasa_recent(q, yr0 - 1): m['q'] = q + ' (newest)'; hits.append(m)
     if story.get('image', {}).get('url') and gov(story['image']['url']):
         hits.append({'url': story['image']['url'], 'title': story['image'].get('alt') or story['title'], 'desc': story['title'],
                      'kw': '', 'credit': story['image'].get('credit', ''), 'license': 'Public domain', 'src': 'article', 'q': 'article'})
@@ -873,6 +954,13 @@ def media(job, slot, story):
     def about(m):
         """The story subject this picture's title names, or None. No logos, slates, posters, people at events, promos."""
         t = m.get('title', ''); tk = t + ' ' + m.get('kw', '')
+        if m.get('own') and subs and not any(S.has(x['need'], t) for x in subs):
+            # the story's own picture of what the main subject saw: its caption says what it shows ('a nebula'), and
+            # it is the main subject's (Roman's) image, so the title gets both for placing and for CLIP
+            ctx = (m.get('desc') or '') + ' ' + m.get('kw', '')
+            seen = next((x for x in subs if x['kind'] == 'thing' and S.has(x['need'], ctx)), None)
+            m['title'] = t = f"{t} ({subs[0]['about']}{' ' + seen['about'] if seen else ''} image)"
+            tk = t + ' ' + m.get('kw', '')
         for x in sorted(subs, key=lambda x: ['place', 'thing', 'named'].index(x['kind'])):  # 'Roman nebula' is the nebula
             if not S.has(x['need'], t): continue
             if x['kind'] == 'place' and S.PLACE.search(t) and re.search(r'\b(diagram|graphic|chart|illustration|map)\b', t, re.I): return x
@@ -885,9 +973,10 @@ def media(job, slot, story):
     def named(m):  # the subject's full name in the title first ('Nancy Grace Roman Space Telescope (2020)'), then the article's own
         x = about(m) or {}
         full = x.get('about', '').lower() in (m.get('title') or '').lower()
-        return (not full, m.get('src') != 'article', bool(m.get('video')) is False)
+        stage = bool(S.STAGE.search(m.get('title') or ''))
+        return (not m.get('own'), stage, not full, bool(m.get('video')) is False)
     order = sorted(hits, key=named)
-    first = subs[0]['about'] if subs else ''
+    nstage = {}
     for m in order:
         x = about(m)
         if not x: continue
@@ -900,7 +989,10 @@ def media(job, slot, story):
                 nvid += 1; n[1] += 1
                 m.update(key='vid/' + os.path.basename(path), w=r[0], h=r[1], dur=r[2], clean=r[3], about=x['about']); got.append(m)
         else:
-            if n[0] >= (10 if x['about'] == first else 6) or nimg >= 50: continue
+            if n[0] >= (14 if x['about'] == first else 6) or nimg >= 50: continue
+            if S.STAGE.search(m.get('title') or '') and not m.get('own'):   # launch photos: a few, not the whole budget
+                if nstage.get(x['about'], 0) >= 3: continue
+                nstage[x['about']] = nstage.get(x['about'], 0) + 1
             path = os.path.join(job, 'img', f'm{nimg + 1:02d}.jpg')
             size = fetch_image(m, path, keep_text=x['kind'] == 'place' and bool(S.PLACE.search(m.get('title', ''))))
             if size:
@@ -1397,6 +1489,8 @@ def main(argv):
             elif step == 'media': creds = media(job, slot, story)
             elif step == 'write': meta = write(job, story, creds)
             elif step == 'rank': rank(job)
+            elif step == 'place':
+                if 'write' not in steps: meta = place(job, story, creds, meta)
             elif step == 'voice': voice(job)
             elif step == 'shots': shots(job, slot, meta, creds)
             elif step == 'mix': mix(job)

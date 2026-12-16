@@ -89,7 +89,7 @@ def _run_job(j):
 SHORTS_DIR = os.environ.get('SV_SHORTS_DIR') or os.path.join(os.path.expanduser('~'), 'ShortsRender')
 REVIEW_REPO = os.path.join(SHORTS_DIR, 'review-repo')
 REVIEW_URL, REVIEW_BRANCH = 'https://github.com/Ciber101/shorts-render-review.git', 'claude/shorts-render-review'
-MAKE_STEPS = ['pick', 'media', 'rank', 'write', 'voice', 'shots', 'mix', 'render', 'review']
+MAKE_STEPS = ['pick', 'media', 'rank', 'write', 'place', 'voice', 'shots', 'mix', 'render', 'review']
 TEST_LOCK = os.path.join(ROOT, 'work', 'testshort.lock')
 
 
