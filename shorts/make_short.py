@@ -705,6 +705,8 @@ def shots(job, slot, meta, creds):
     rk = (jload(os.path.join(job, 'rank.json')) or {}).get('scores', {})
     byk = {m['key']: m for m in creds}
     story_w = set().union(set(), *[words(e) for c in ctxs for e in c['ents']]) - GENERIC - STOP - COMMON
+    allents = [e for c in ctxs for e in c['ents'] if words(e) - GENERIC - STOP - COMMON]
+    main = max(allents, key=lambda e: (sum(e.lower() in c['line'].lower() or bool(words(e) & words(c['line'])) for c in ctxs), -allents.index(e))) if allents else ''
 
     def on_story(m):
         """The source article's own media, or a NASA visualization whose title names something the story names
@@ -738,7 +740,16 @@ def shots(job, slot, meta, creds):
                 all(abs(i - j) >= 2 for j, g in given.items() if g['key'] == k)]
         if opts:
             k = max(opts)[1]; given[i] = byk[k]; used[k] += 1
-    sh, ovs, labels, plan = [], [], [], []
+            continue
+        # no figure to show either ('view wide swath' is no fact card): the story's main subject, already shown,
+        # stays a picture for this line (Roman for a Roman story), never on the next line, 3 times at most
+        if figure(ctxs[i]['line']): continue
+        subj = words(main) - GENERIC - STOP - COMMON if main else set()
+        opts = [(rk[k]['lines'][i] if k in rk else 0, k) for k in used if used[k] < 3 and subj & words(byk[k].get('title', ''))
+                and all(abs(i - j) >= 2 for j, g in given.items() if g['key'] == k)]
+        if opts:
+            k = max(opts)[1]; given[i] = byk[k]; used[k] += 1
+    sh, ovs, labels, plan, vend = [], [], [], [], {}
     for i in range(n):
         t0, t1 = T0[i], T1[i]; need = t1 - t0 + 0.6
         b = beats[i] if i < len(beats) and isinstance(beats[i], dict) else {}
@@ -754,7 +765,11 @@ def shots(job, slot, meta, creds):
             ok_, c, kw = fits(i, m); r = rk.get(m['key'], {})
             if m.get('video'):
                 cc = next(cc for cc in sorted(m.get('clean', [[0, m['dur']]])) if cc[1] - cc[0] >= need)
-                sh.append([t0, 'vfit', m['key'], round(cc[0] + min(1.0, (cc[1] - cc[0] - need) / 2), 2)]); at = sh[-1][3] + (t1 - t0) / 2
+                st_ = round(cc[0] + min(1.0, (cc[1] - cc[0] - need) / 2), 2)
+                later = [c_ for c_ in sorted(m.get('clean', [])) if c_[1] - max(c_[0], vend.get(m['key'], 0)) >= need]
+                if m['key'] in vend and later: st_ = round(max(later[0][0], vend[m['key']]), 2)  # shown again: the next stretch
+                vend[m['key']] = st_ + need
+                sh.append([t0, 'vfit', m['key'], st_]); at = st_ + (t1 - t0) / 2
             else:
                 sh.append([t0, 'fit', m['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)]); at = None
             labels.append([t0, t1, short_credit(m)])
