@@ -140,12 +140,11 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
         if t >= story_end - 0.1: break
         a = fr[k, y0:y1, x0:x1].astype(np.float32)
         if a.std() < 5 or ((a > 50).mean() < 0.02 and a.mean() < 22): dark.append(t)
-        rm = a.mean(1); rp = np.percentile(a, 99, axis=1)
-        q = len(rm) // 3
-        for side, pk in ((rm[:q], rp[:q]), (rm[::-1][:q], rp[::-1][:q])):  # flat black band at the card's top or bottom, then a hard edge
-            j = 0
+        rp = np.percentile(a, 99, axis=1); q = len(rp) // 3
+        for b_ in (a, a[::-1]):  # a flat black band at the card's top or bottom that ends in a straight edge across the card
+            pk = rp if b_ is a else rp[::-1]; j = 0
             while j < q and pk[j] < 12: j += 1
-            if (4 <= j < q - 3 and side[j:j + 3].mean() > 12) or j >= 0.22 * len(rm): bars.append(t); break
+            if 3 <= j < q - 3 and (b_[j + 1:j + 3].mean(0) - b_[max(0, j - 3):j - 1].mean(0) > 8).mean() > 0.6: bars.append(t); break
     for a_, b_ in spans(dark): P.append(f'{a_:.1f} to {b_:.1f} s: the picture is nearly black or empty')
     for a_, b_ in spans(bars): P.append(f'{a_:.1f} to {b_:.1f} s: black bars inside the picture card')
     # 2. captions: every spoken word is on screen while it is said, and no chunk ends on an abbreviation

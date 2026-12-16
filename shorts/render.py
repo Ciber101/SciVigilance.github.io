@@ -317,6 +317,9 @@ def fill_box(g, iw, ih):
     Returns (w, h, x0, y0, x1, y1) in full pixels: the window moves from (x0, y0) to (x1, y1) over the shot."""
     A = MEDIA_W / MEDIA_H; gh, gw = g.shape; s = iw / gw
     bw, bh, bx, by = smart_box(g, iw, ih)
+    ring = np.concatenate([g[:max(1, gh // 30)].ravel(), g[-max(1, gh // 30):].ravel(), g[:, :max(1, gw // 30)].ravel(), g[:, -max(1, gw // 30):].ravel()])
+    if np.percentile(ring, 95) < 12:   # a thing on true black (a spacecraft model): the whole thing, on a black card
+        return bw // 2 * 2, bh // 2 * 2, bx, by, bx, by, True
     if bw / bh > A: w, h = bh * A, bh
     else: w, h = bw, bw / A
     w, h = int(w) // 2 * 2, int(h) // 2 * 2
@@ -331,12 +334,12 @@ def fill_box(g, iw, ih):
             x0 = x1 = bx + min(max(((lo + hi) / 2 - ww / 2) * s, 0), bw - w)
         else:                      # pan from its left part to its right part, no further than the detail goes
             x0 = bx + min(max(lo * s - 0.04 * w, 0), bw - w); x1 = bx + min(max(hi * s - w + 0.04 * w, 0), bw - w)
-        return w, h, int(x0), int(by), int(x1), int(by)
+        return w, h, int(x0), int(by), int(x1), int(by), False
     e = det.sum(1); e = e / max(e.sum(), 1e-6); c = np.cumsum(e); hh = h / s
     lo, hi = np.searchsorted(c, 0.06), np.searchsorted(c, 0.94)
     mid = (lo + hi) / 2 if hi - lo <= hh else lo + hh * 0.45   # tall detail: keep its upper part (faces, rockets' tops)
     y = by + min(max((mid - hh / 2) * s, 0), bh - h)
-    return w, h, int(bx), int(y), int(bx), int(y)
+    return w, h, int(bx), int(y), int(bx), int(y), False
 
 
 _INNER = {}
@@ -346,10 +349,14 @@ def card_image(im, k, z=1.0, p=0.0):
     """The media card, always filled: a window of the card's shape where the picture's detail is, a slow push in,
     and a slow pan across a picture whose detail is wider than the card."""
     if k not in _INNER: _INNER[k] = fill_box(gray_small(im), *im.size)
-    w, h, x0, y0, x1, y1 = _INNER[k]
+    w, h, x0, y0, x1, y1, pad = _INNER[k]
     x, y = x0 + (x1 - x0) * p, y0 + (y1 - y0) * p
     w2, h2 = w / z, h / z; x2, y2 = x + (w - w2) / 2, y + (h - h2) / 2
-    return np.asarray(im.resize((MEDIA_W, MEDIA_H), Image.BICUBIC, box=(x2, y2, x2 + w2, y2 + h2))).astype(np.float32)
+    if not pad: return np.asarray(im.resize((MEDIA_W, MEDIA_H), Image.BICUBIC, box=(x2, y2, x2 + w2, y2 + h2))).astype(np.float32)
+    sc = min(MEDIA_W / w2, MEDIA_H / h2); fw, fh = max(2, round(w2 * sc)), max(2, round(h2 * sc))
+    out = np.zeros((MEDIA_H, MEDIA_W, 3), np.float32); ox, oy = (MEDIA_W - fw) // 2, (MEDIA_H - fh) // 2
+    out[oy:oy + fh, ox:ox + fw] = np.asarray(im.resize((fw, fh), Image.BICUBIC, box=(x2, y2, x2 + w2, y2 + h2)))
+    return out
 
 
 _FACT = {}
@@ -491,10 +498,11 @@ def frame_of(job, i, t, preview=False):
                 vf = f'fps={FPS},crop={cw}:{ch}:{x}:{(vh - ch) // 2},scale={W}:{H}:flags=lanczos'; ow, oh = W, H
             else:
                 # the whole clip in the card: at most a small crop, the rest shown on a blurred copy of itself
-                cw, ch, x0, y0, x1, y1 = clip_box(f, float(s[3]), shot_len(job, i), vw, vh)
+                cw, ch, x0, y0, x1, y1, pad = clip_box(f, float(s[3]), shot_len(job, i), vw, vh)
                 D = max(0.5, shot_len(job, i))   # filled card; a clip wider than its detail pans slowly across
                 vf = (f"fps={FPS},setpts=PTS-STARTPTS,crop={cw}:{ch}:'{x0}+({x1 - x0})*min(1,t/{D:.2f})':'{y0}+({y1 - y0})*min(1,t/{D:.2f})',"
-                      f'scale={MEDIA_W}:{MEDIA_H}:flags=lanczos'); ow, oh = MEDIA_W, MEDIA_H
+                      f'scale={MEDIA_W}:{MEDIA_H}' + (':force_original_aspect_ratio=decrease:flags=lanczos,'
+                      f'pad={MEDIA_W}:{MEDIA_H}:(ow-iw)/2:(oh-ih)/2:black' if pad else ':flags=lanczos')); ow, oh = MEDIA_W, MEDIA_H
             ss = float(s[3]) + (t if preview else 0)
             VID[key] = Clip(f, ss, n, vf, ow, oh)
             if preview: fr = VID[key].get(0)

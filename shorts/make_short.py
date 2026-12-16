@@ -232,8 +232,9 @@ def media_list(creds):
 def quote_ok(snt):
     """An article sentence a quote card can show: 10 to 40 words, a fact, no page boilerplate, opinion or first person."""
     if not 10 <= len(snt.split()) <= 40 or not re.search(r'[.!]$', snt): return False
+    snt_ = re.sub(r'\s\((?=[^)]*\d)[^()]{1,30}\)', '', snt)   # '(1.5 million km)' is fine on a card
     if re.search(r'[“”"?()]|\b(click|subscribe|newsletter|sign up|follow us|this article|read more|submitting|terms|privacy|'
-                 r'cookies?|staff writer|contributing|writer|editor|ph\.?d|she/her|he/him|they/them|copyright|all rights)\b', snt, re.I): return False
+                 r'cookies?|staff writer|contributing|writer|editor|ph\.?d|she/her|he/him|they/them|copyright|all rights)\b', snt_, re.I): return False
     if HYPE.search(snt) or writer.FIRST_PERSON.search(snt) or VIEW.search(snt) or writer.OPINION.search(snt): return False
     return bool(re.search(r'\d|\b[A-Z][a-z]+\s+[A-Z]', snt[1:]))
 
@@ -263,12 +264,12 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         same3 = lambda k: len(last2) == 2 and alike(last2[0], last2[1]) and alike(creds[k]['title'], last2[1])
         cand = sorted(ok, key=lambda k: (same3(k), S.foreign(creds[k]['title'], sub, entities, main), k != want,
                                          bool(both) and not S.has(both, creds[k]['title']), uses.get(creds[k]['key'], 0), -creds[k].get('self', 0)))
-        cand = [k for k in cand if uses.get(creds[k]['key'], 0) < 2 or creds[k]['key'] == prev]
+        cand = [k for k in cand if not uses.get(creds[k]['key'], 0) or creds[k]['key'] == prev]  # no picture comes back later
         if not cand:
             have = sorted({m['about'] for m in creds if m.get('about')})
             qs = [f'Q{k + 1}' for k, q in enumerate(quotes) if S.has(sub['need'], q['text'])]
             errs.append(f"line {i + 1} is about {sub['about']} but no picture left in MEDIA shows {sub['about']}"
-                        + (' (each picture can be used twice)' if ok else '') + '; ' +
+                        + (' (a picture is shown once; it can stay on for the next line only)' if ok else '') + '; ' +
                         (f"show it with {' or '.join(qs)} and retell that sentence, or " if qs else '') +
                         f"rewrite it about what a picture shows ({', '.join(have[:10])})")
             out.append(None); continue
@@ -878,6 +879,9 @@ def empty_look(job, m):
                 im = Image.open(p).convert('L'); im.thumbnail((256, 256)); g = np.asarray(im)
     except Exception:
         g = None
+    if g is not None:   # judge what the card shows: letterbox bars inside the picture are cut first (the L2 strip)
+        g = g.astype(np.float32); r_ = np.where(np.percentile(g, 98, axis=1) > 24)[0]; c_ = np.where(np.percentile(g, 98, axis=0) > 24)[0]
+        if len(r_) and len(c_): g = g[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
     _EMPTY[k] = bool(g is not None and (g > 50).mean() < 0.006 and g.mean() < 15)  # a sparse diagram or star field is not empty
     if _EMPTY[k]: print(f"    nearly empty black, used last: {clip(m['title'], 60)}")
     return _EMPTY[k]
@@ -926,7 +930,7 @@ def shots(job, slot, meta, creds):
         cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (uses.get(m['key'], 0) < 2 or m['key'] == prev)
                  and not (m['key'] == (plan[-1]['key'] if plan else None) and m['key'] != prev)]
         alt = set()   # a line about the story's place (Roman's orbit) may show the spacecraft that is there
-        if sub['kind'] == 'place' and main:
+        if sub['kind'] == 'place' and main and sub.get('also'):
             fresh = [m for m in cands if not uses.get(m['key'], 0) and not empty_look(job, m)]
             if not fresh:
                 later = {x.get('key') for x in show[i + 1:] if x}
