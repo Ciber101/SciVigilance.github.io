@@ -841,6 +841,21 @@ HOLD_MAX = 7.0  # seconds one picture may stay on screen across lines
 _EMPTY = {}
 
 
+def wrong_event(title, say):
+    """A title naming an event the line doesn't (a launch photo for a line about the orbit)."""
+    return any(re.search(r'\b' + w, title, re.I) and not re.search(r'\b' + w, say, re.I)
+               for w in ('launch', 'liftoff', 'test', 'assembl', 'construct', 'clean ?room'))
+
+
+CONCEPTS = [r'\b(sky|skies|survey|field of view|wide|swath|view)', r'\b(orbit|orbits|orbiting|lagrange|l2)\b',
+            r'\b(mirror|optic|optical|telescope)', r'\b(galax|cluster|nebula)', r'\b(fuel|propellant|refuel)']
+
+
+def concept_hits(title, say):
+    """How many of a few plain ideas the line and the title share (wide sky view and a survey visualization)."""
+    return sum(1 for c in CONCEPTS if re.search(c, title, re.I) and re.search(c, say, re.I))
+
+
 def empty_look(job, m):
     """True for a picture that is nearly all empty black once its bars are cut (the faint L2 orbit animation that
     opened the Dec 16 render). Such a picture is used only when nothing else shows the line."""
@@ -863,7 +878,7 @@ def empty_look(job, m):
                 im = Image.open(p).convert('L'); im.thumbnail((256, 256)); g = np.asarray(im)
     except Exception:
         g = None
-    _EMPTY[k] = bool(g is not None and (g > 50).mean() < 0.025 and g.mean() < 25)
+    _EMPTY[k] = bool(g is not None and (g > 50).mean() < 0.006 and g.mean() < 15)  # a sparse diagram or star field is not empty
     if _EMPTY[k]: print(f"    nearly empty black, used last: {clip(m['title'], 60)}")
     return _EMPTY[k]
 
@@ -910,12 +925,21 @@ def shots(job, slot, meta, creds):
                                                     for cc in m.get('clean', [[0, m.get('dur', 0)]]))
         cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (uses.get(m['key'], 0) < 2 or m['key'] == prev)
                  and not (m['key'] == (plan[-1]['key'] if plan else None) and m['key'] != prev)]
+        alt = set()   # a line about the story's place (Roman's orbit) may show the spacecraft that is there
+        if sub['kind'] == 'place' and main:
+            fresh = [m for m in cands if not uses.get(m['key'], 0) and not empty_look(job, m)]
+            if not fresh:
+                later = {x.get('key') for x in show[i + 1:] if x}
+                more = [m for m in ok_items if m not in cands and S.shows({'kind': 'main', 'about': '', 'need': main, 'also': []}, m['title'], say)
+                        and not uses.get(m['key'], 0) and m['key'] != (plan[-1]['key'] if plan else None)]
+                more.sort(key=lambda m: (m['key'] in later, wrong_event(m['title'], say), -concept_hits(m['title'], say)))
+                cands += more[:6]; alt = {m['key'] for m in more[:6]}
         held = (t1 - sh[-1][0]) if prev and sh else 0
         lastt = [byk[p_['key']]['title'] for p_ in plan[-2:] if p_.get('key') in byk]
         same3 = lambda m: len(lastt) == 2 and alike(lastt[0], lastt[1]) and alike(m['title'], lastt[1])
         if held > HOLD_MAX and any(c['key'] != prev and clip_ok(c) for c in cands):  # one picture never holds for 12 s
             cands = [c for c in cands if c['key'] != prev]
-        cands.sort(key=lambda m: (same3(m), empty_look(job, m), bool(uses.get(m['key'], 0)) and m['key'] != prev,
+        cands.sort(key=lambda m: (same3(m), empty_look(job, m), bool(uses.get(m['key'], 0)) and m['key'] != prev, m['key'] in alt,
                                   m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),
                                   uses.get(m['key'], 0), -m.get('self', 0)))  # the item the line was written for first
         m = cands[0] if cands and clip_ok(cands[0]) else next((c for c in cands if not c.get('video')), None)
