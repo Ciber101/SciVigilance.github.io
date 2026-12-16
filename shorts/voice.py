@@ -2,7 +2,7 @@
 r"""SciVigil short narration: Chatterbox voice, checked word by word with Whisper, with word timings for captions.
 
   C:\Users\robbi\ShortsRender\voicetest\venv\Scripts\python.exe shorts\voice.py JOB_DIR
-  JOB_DIR/script.json: {"lines": [...], "outro_say": "...", "outro_gap": 1.3, "outro_exaggeration": 0.55}
+  JOB_DIR/script.json: {"lines": [...], "outro_say": "...", "outro_gap": 0.9, "outro_exaggeration": 0.55}
   writes voice.wav, timing.json ({lines: [{text, start, end, match, words: [[word, start, end]]}], duration}),
   voice_report.json. Last line: VOICE_OK ... or VOICE_FLAGGED ... (a line still had a wrong word after every take).
 
