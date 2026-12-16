@@ -72,9 +72,19 @@ function wrap(){   // Dec 16: each word of the sentence gets its own marker, pai
   }
   firstW=ws[0]; return true;
 }
+function tidy(){   // players, ads and empty boxes (pictures the site's own script would have filled) read as dark blocks
+  var q=document.querySelectorAll('iframe,video,object,embed,[class*=jwplayer],[class*=player],[class*=advert],[id*=advert],[class*=ad-slot],[class*=dfp],[class*=taboola],[class*=outbrain]');
+  for(var i=0;i<q.length;i++) if(!q[i].querySelector('sv-w')) q[i].style.setProperty('display','none','important');
+  var b=document.querySelectorAll('div,figure,aside,section,picture');
+  for(var i=0;i<b.length;i++){ var e=b[i]; if(e.offsetHeight<60||e.querySelector('sv-w,svg,canvas')) continue;
+   if((e.innerText||'').trim()) continue;
+   var im=e.querySelectorAll('img'), ok=false; for(var k=0;k<im.length;k++) if(im[k].complete&&im[k].naturalWidth>40) ok=true;
+   if(!ok) e.style.setProperty('display','none','important'); }
+}
 function measure(){
  try{
   if(!wrapped){ if(!wrap()) return; wrapped=true; }
+  tidy();
   var root=document.documentElement;
   root.style.transform='none'; void root.offsetHeight;
   var r=firstW.getBoundingClientRect(), rr=root.getBoundingClientRect();

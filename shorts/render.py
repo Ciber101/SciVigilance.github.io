@@ -534,7 +534,7 @@ def article_frame(job, s, t):
     fg = Image.alpha_composite(fg, hl)
     pc = tuple(int(v) for v in np.median(np.asarray(fg.convert('RGB'))[:6].reshape(-1, 3), 0))   # the page's own color
     band = np.zeros((MEDIA_H, MEDIA_W, 4), np.uint8); band[..., :3] = pc
-    band[:140, :, 3] = (255 * np.clip(1.25 - np.linspace(0, 1.25, 140), 0, 1))[:, None]   # the page fades under the source pill
+    band[:180, :, 3] = (255 * np.clip(1.6 - np.linspace(0, 1.6, 180), 0, 1))[:, None]   # the page fades out under the source pill (Dec 16: text showed behind it)
     fg = Image.alpha_composite(fg, Image.fromarray(band, 'RGBA')); d = ImageDraw.Draw(fg)
     src, date = (s[6] if len(s) > 6 else '') or '', s[7] if len(s) > 7 else ''
     pill = '  ·  '.join(x for x in (src.upper(), nice_date(date)) if x)
