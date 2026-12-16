@@ -981,7 +981,10 @@ def main(argv):
             elif step == 'render': render(job); finish(job, slot, meta, creds)
             elif step == 'review':
                 r = subprocess.run([sys.executable, os.path.join(HERE, 'review.py'), job], capture_output=True, text=True, encoding='utf-8', errors='replace')
-                print('  ' + ((r.stdout + r.stderr).strip().splitlines() or ['review: no output'])[-1])
+                outl = (r.stdout + r.stderr).strip().splitlines() or ['review: no output']
+                for l in outl[:-1]:
+                    if l.strip().startswith('CHECK '): print('  ' + l.strip())
+                print('  ' + outl[-1])
     except (Fail, sv_llm.LLMError) as e:
         print(f'SHORT_FAILED {step}: {e}'); return 1
     except Exception as e:
