@@ -177,8 +177,15 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
     seen = {}
     for p_ in plan:
         if p_.get('kind') in ('fit', 'vfit') and p_.get('key'):
-            if p_['key'] in seen: P.append(f"line {p_['line']}: the same picture as line {seen[p_['key']]} again")
-            else: seen[p_['key']] = p_['line']
+            if p_['key'] in seen:   # a clip back at a later stretch passes only when its frames on screen look different
+                q_ = seen[p_['key']]; same = True
+                if p_.get('kind') == 'vfit':
+                    f1 = [fr[k, y0:y1, x0:x1].astype(np.float32) for k in range(int(q_['t0'] * R.FPS) + 2, min(n, int(q_['t1'] * R.FPS)), 6)]
+                    f2 = [fr[k, y0:y1, x0:x1].astype(np.float32) for k in range(int(p_['t0'] * R.FPS) + 2, min(n, int(p_['t1'] * R.FPS)), 6)]
+                    corr = lambda a, b: float(np.corrcoef(a.ravel(), b.ravel())[0, 1])
+                    if f1 and f2: same = max(corr(a, b) for a in f1 for b in f2) > 0.7
+                if same: P.append(f"line {p_['line']}: the same picture as line {q_['line']} again")
+            else: seen[p_['key']] = p_
     tt = [(p_['line'], (creds.get(p_.get('key')) or {}).get('title', '')) for p_ in plan if p_.get('kind') in ('fit', 'vfit')]
     for (l1, a), (l2, b), (l3, c) in zip(tt, tt[1:], tt[2:]):
         if a and b and c and M.alike(a, b) and M.alike(b, c): P.append(f'lines {l1} to {l3}: three pictures in a row look the same')
