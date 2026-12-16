@@ -235,6 +235,9 @@ def local_text(system, user, job='script', timeout=3600, max_tokens=None):
         call = openai_text if p.get('api') == 'openai' else ollama_text
         try:
             with qwen_lock(os.environ.get('SV_JOB', os.path.basename(sys.argv[0]) or 'script')):
+                import gpu_room  # a GPU step may have stopped the server to make room: start it again first
+                if name == use and gpu_room.stopped_by_us():
+                    gpu_room.restore()
                 t0 = time.time()
                 text, level = call(p, system, user, job, timeout, max_tokens)
         except ServerDown as ex:

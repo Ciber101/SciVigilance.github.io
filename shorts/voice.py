@@ -375,7 +375,12 @@ def free_gb(torch):
 
 
 def make_room(torch, need):
-    """Unload Ollama models (they reload on their next request) when the GPU is short of memory."""
+    """Stop the writer model and unload Ollama models (both come back when next needed) when the GPU is short of memory."""
+    if free_gb(torch) >= need: return
+    try:  # qwen4_fast keeps its model on the GPU: stop it for now, the next write or the end of the job starts it again
+        import gpu_room
+        gpu_room.free(need + 1, os.environ.get('SV_JOB', 'voice'))
+    except Exception as e: print('could not stop the writer model:', e, flush=True)
     if free_gb(torch) >= need: return
     try:
         for row in subprocess.run(['ollama', 'ps'], capture_output=True, text=True, timeout=20).stdout.splitlines()[1:]:

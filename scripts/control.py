@@ -43,7 +43,25 @@ def enabled(j): return state().get(j['id'], {}).get('enabled', j.get('enabled', 
 def now(): return datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
 
 
+def give_back_gpu(who='control'):
+    """Start qwen4_fast again if a GPU step stopped it (scripts/gpu_room.py). Waits for the PC lock so no job is mid-GPU."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+        import gpu_room, qwen_lock
+        if not gpu_room.stopped_by_us(): return
+        if qwen_lock.acquire(who, wait=3 * 3600, hold=1200, pid=os.getpid()):
+            try: gpu_room.restore()
+            finally: qwen_lock.release(who)
+    except Exception as e:
+        print('could not start the writer model again:', e)
+
+
 def run_job(j):
+    try: return _run_job(j)
+    finally: give_back_gpu(j['id'] + '-done')
+
+
+def _run_job(j):
     if not j.get('command'): return 'SKIPPED', f"{j['name']} runs inside n8n"
     os.makedirs(LOGDIR, exist_ok=True)
     log = os.path.join(LOGDIR, f"{j['id']}-{datetime.date.today().isoformat()}.log")
@@ -154,6 +172,7 @@ def testshort(argv):
     finally:
         try: os.remove(TEST_LOCK)
         except Exception: pass
+        give_back_gpu('testshort-done')
 
 
 def main(argv):

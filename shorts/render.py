@@ -642,12 +642,14 @@ def main(argv):
            '-i', os.path.join(d, 'mix.wav'), '-af', f'apad,atrim=0:{job.dur:.2f},loudnorm=I=-14:TP=-1.5', *vcodec,
            '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', '-t', f'{job.dur:.2f}', out]
     lock = None
-    if '--cpu' not in argv:  # NVENC shares the GPU with Qwen and the voice: hold the PC lock, free Ollama's VRAM
+    if '--cpu' not in argv:  # NVENC shares the GPU with Qwen and the voice: hold the PC lock, free the writer model's and Ollama's VRAM
         sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'scripts'))
         try:
             import qwen_lock as lock
             if not lock.acquire('shorts-render', wait=3 * 3600, hold=3600, pid=os.getpid()):
                 print('RENDER_FAILED GPU lock busy'); return 2
+            import gpu_room
+            gpu_room.free(2, 'shorts-render')  # NVENC needs a little room beside qwen4_fast
             for l in subprocess.run(['ollama', 'ps'], capture_output=True, text=True, timeout=20).stdout.splitlines()[1:]:
                 if l.split(): subprocess.run(['ollama', 'stop', l.split()[0]], timeout=60)
         except Exception as e:

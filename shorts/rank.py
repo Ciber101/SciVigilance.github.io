@@ -94,6 +94,10 @@ def main(job):
     who = os.environ.get('SV_JOB', 'shorts-rank')
     if not qwen_lock.acquire(who, wait=float(os.environ.get('SV_LOCK_WAIT', 3 * 3600)), hold=3600, pid=os.getpid()):
         raise SystemExit('RANK_FAILED GPU lock busy')
+    try:
+        import gpu_room
+        gpu_room.free(3, who)  # CLIP needs room beside qwen4_fast
+    except Exception as e: print('could not stop the writer model:', e, flush=True)
     try: return run(job)
     finally: qwen_lock.release(who)
 
