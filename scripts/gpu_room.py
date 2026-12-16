@@ -11,6 +11,10 @@ control.py calls it when a job ends, so the server is back afterwards. If Tommy 
 Call free() only while holding the qwen lock (scripts/qwen_lock.py), so nothing writes while the server is down.
 
 CLI:  py -3.14 scripts/gpu_room.py status            -> GPU free MiB, server up/down, note
+      py -3.14 scripts/gpu_room.py run GB WHO OLLAMA_MODEL -- COMMAND...
+            -> takes the qwen lock, makes GB of room, runs COMMAND (its output and exit code pass through),
+               unloads OLLAMA_MODEL ("-" for none), starts the writer model again, frees the lock.
+               The X bot's image describe step (Ollama qwen3-vl) runs this way.
       py -3.14 scripts/gpu_room.py free [GB] [who]   -> stop the server if less than GB (default 8) is free
       py -3.14 scripts/gpu_room.py restore           -> start it again if free() stopped it
 """
@@ -167,8 +171,38 @@ def restore(wait=900):
     return True
 
 
+def run(need_gb, who, ollama_model, command):
+    """Run one GPU command with room made for it, then give the GPU back. Returns the command's exit code."""
+    sys.path.insert(0, HERE)
+    import qwen_lock
+    held = False
+    try:
+        held = qwen_lock.acquire(who, wait=900, hold=1800, pid=os.getpid())
+    except Exception as e:
+        _say(f'lock step skipped: {e}')
+    try:
+        try:
+            free(need_gb, who)
+        except Exception as e:
+            _say(f'could not make room: {e}')
+        code = subprocess.run(command).returncode
+        if ollama_model and ollama_model != '-':
+            subprocess.run(['ollama', 'stop', ollama_model], capture_output=True, timeout=120)
+        try:
+            restore()
+        except Exception as e:
+            _say(f'could not start the writer model again: {e}')
+        return code
+    finally:
+        if held:
+            qwen_lock.release(who)
+
+
 def main(a):
     cmd = a[0] if a else ''
+    if cmd == 'run' and '--' in a and a.index('--') >= 4:
+        i = a.index('--')
+        return run(float(a[1]), a[2], a[3], a[i + 1:])
     if cmd == 'status':
         name, p = _profile()
         print(f'GPU free {free_mib()} MiB | {name} {"up" if up(p.get("url", "")) else "down"} | '
