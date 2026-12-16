@@ -962,7 +962,7 @@ def empty_look(job, m):
     try:
         if m.get('video'):
             p = os.path.join(job, m['key']); gw, gh = 96, 54
-            r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', p, '-vf', f'fps=1,scale={gw}:{gh},format=gray', '-frames:v', '8',
+            r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', p, '-vf', f"fps={12 / max(1.0, float(m.get('dur') or 12)):.4f},scale={gw}:{gh},format=gray", '-frames:v', '12',
                                 '-f', 'rawvideo', '-'], capture_output=True, stdin=subprocess.DEVNULL, timeout=120)
             a = np.frombuffer(r.stdout, np.uint8); n = len(a) // (gw * gh)
             if n: g = a[:n * gw * gh].reshape(n, gh, gw)
@@ -976,9 +976,9 @@ def empty_look(job, m):
         g = None
 
     def dark(f):   # what the card shows, letterbox bars cut first (the L2 strip); the same test as the frame check
-        f = f.astype(np.float32); r_ = np.where(np.percentile(f, 98, axis=1) > 24)[0]; c_ = np.where(np.percentile(f, 98, axis=0) > 24)[0]
+        f = f.astype(np.float32); r_ = np.where(f.max(1) > 16)[0]; c_ = np.where(f.max(0) > 16)[0]   # only true black bars
         if len(r_) and len(c_): f = f[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
-        return f.std() < 5 or ((f > 50).mean() < 0.02 and f.mean() < 22) or (f.shape[1] > 2.0 * f.shape[0] and f.mean() < 12)
+        return f.std() < 5 or f.mean() < 10 or ((f > 50).mean() < 0.02 and f.mean() < 22) or (f.shape[1] > 2.0 * f.shape[0] and f.mean() < 12)
     # nearly empty, or faint on black for most of a clip (Dec 16: the galaxy collision animation, the L2 orbit animation)
     _EMPTY[k] = bool(g is not None and len(g) and sum(dark(f) for f in g) * 2 >= len(g))
     if _EMPTY[k]: print(f"    nearly empty or faint on black, not used: {clip(m['title'], 60)}")
