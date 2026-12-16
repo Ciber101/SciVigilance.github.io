@@ -46,17 +46,23 @@ def run(job):
     creds = json.load(open(os.path.join(job, 'credits.json'), encoding='utf-8'))
     model = CLIPModel.from_pretrained(MODEL).to('cuda').eval(); proc = CLIPProcessor.from_pretrained(MODEL)
 
+    def proj(out, layer):
+        """The projected CLIP embedding, the same on every transformers version: run the tower, take its pooled
+        output and apply the projection (transformers 5 returns an output object from get_*_features)."""
+        pooled = out if torch.is_tensor(out) else out.pooler_output
+        e = layer(pooled)
+        if e.shape[-1] != model.config.projection_dim: raise SystemExit(f'RANK_FAILED embedding size {tuple(e.shape)}')
+        return torch.nn.functional.normalize(e.float(), dim=-1)
+
     def text_emb(ts):
         with torch.inference_mode():
             x = proc(text=ts, return_tensors='pt', padding=True, truncation=True).to('cuda')
-            e = model.get_text_features(**x)
-        return torch.nn.functional.normalize(e, dim=-1)
+            return proj(model.text_model(input_ids=x['input_ids'], attention_mask=x.get('attention_mask')), model.text_projection)
 
     def img_emb(ims):
         with torch.inference_mode():
             x = proc(images=ims, return_tensors='pt').to('cuda')
-            e = model.get_image_features(**x)
-        return torch.nn.functional.normalize(e, dim=-1)
+            return proj(model.vision_model(pixel_values=x['pixel_values']), model.visual_projection)
 
     # each line: the sentence itself, and "a picture of" the things it names
     prompts, owner = [], []
