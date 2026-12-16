@@ -4,7 +4,7 @@
 qwen4_fast (scripts/llm.json, port 8084) keeps its model on the GPU the whole time it runs (about 14.6 GB of 16 GB),
 so the Chatterbox voice, CLIP ranking and NVENC render don't fit beside it. Before a GPU step, free() stops that
 server, but only when the GPU really is short and only if the process on the port is the one llm.json names.
-It leaves a note (~/.scivigil/llm_stopped.json). restore() starts it again with Tommy's launcher and waits until it
+It leaves a note (~/.scivigil/llm_stopped.json). restore() starts it again with Tommy's launcher (hidden window) and waits until it
 answers. sv_llm.py calls restore() by itself when it needs to write and finds the server stopped this way, and
 control.py calls it when a job ends, so the server is back afterwards. If Tommy had the server off, nothing starts it.
 
@@ -135,9 +135,13 @@ def restore(wait=900):
             if not launcher or not os.path.exists(launcher):
                 _say(f'cannot restart {name}: launcher not found ({launcher})'); return False
             _say(f'starting {name} again (stopped for {note.get("by")} at {note.get("at")})')
-            if WIN:  # its own minimized window, not tied to this job
-                subprocess.Popen(['cmd', '/c', 'start', 'qwen4_fast', '/min', launcher], cwd=os.path.dirname(launcher),
-                                 creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+            if WIN:  # its own hidden console, not tied to this job, no window or popup
+                si = subprocess.STARTUPINFO()
+                si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                si.wShowWindow = 0  # SW_HIDE
+                subprocess.Popen(['cmd', '/c', launcher], cwd=os.path.dirname(launcher), startupinfo=si,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 creationflags=subprocess.CREATE_NEW_CONSOLE | subprocess.CREATE_NEW_PROCESS_GROUP)
             else:
                 subprocess.Popen([launcher], start_new_session=True)
         t0 = time.time()
