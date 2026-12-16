@@ -63,6 +63,7 @@ def jsave(p, o): json.dump(o, open(p, 'w', encoding='utf-8'), ensure_ascii=False
 def get(url, timeout=30, binary=False):
     """Fetch, with two more tries after a busy reply (Wikimedia and SVS answer 429 or 5xx when busy)."""
     import time, urllib.error
+    url = re.sub(r'[^\x00-\x7f]', lambda c: urllib.parse.quote(c.group()), url)   # 'California’s' in a file name
     for n in range(3):
         try:
             r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read()
@@ -349,6 +350,7 @@ def quote_ok(snt):
 
 RELEASED = re.compile(r'\b(releas\w*|took|taken|captur\w*|shar\w*|unveil\w*|publish\w*|first)\b[^.]*\b(images?|pictures?|photos?|views?)\b|'
                       r'\b(images?|pictures?|photos?)\b[^.]*\b(released|taken|captured|shared|unveiled|published)\b', re.I)
+LOOKS = re.compile(r'\b(observ\w*|infrared|universe|cosmos|sky|survey\w*|imag\w*|views?|see|sees|seen|study|studies|galax\w*|stars?)\b', re.I)
 
 
 def fit_headlines(lines, beats, placed, creds, story, body):
@@ -407,7 +409,7 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         cand = [k for k in cand if not uses.get(creds[k]['key'], 0) or creds[k]['key'] == prev]  # no picture comes back later
         if not cand and back: cand = back   # a clip seen 3 or more lines ago comes back at a later stretch, a different shot
         if RELEASED.search(say):   # 'managers released images of nebulas' is not shown with another telescope's nebula (Dec 16 frames)
-            cand = [k for k in cand if main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
+            cand = [k for k in cand if creds[k].get('seen') or main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
         if not cand and not prevq and nq < MAX_QUOTES:   # no picture left: the article's own sentence that the line retells
             best = max(((S.overlap(say, q['text']), q) for q in quotes if not any(o and o.get('text') == q['text'] for o in out)),
                        key=lambda x: x[0][0], default=None)
@@ -458,8 +460,12 @@ def place_script(lines, creds, story, body):
             if mk: ok = [k for k in ok if k in mk] or mk
         if not ok and sub['kind'] == 'place' and sub.get('also'):   # 'Roman reached L2' with no L2 picture: Roman
             ok = [k for k, m in enumerate(creds) if S.has(sub['also'], m['title'])]
-        if RELEASED.search(say):   # 'released images of nebulas': only those images, not another telescope's nebula; else the article
-            ok = [k for k in ok if main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
+        if RELEASED.search(say):   # 'released images of nebulas': those images (Tommy, Dec 16: "it didnt show any of romans pics")
+            seen = [k for k, m in enumerate(creds) if m.get('seen') and not uses.get(m['key'], 0)]
+            ok = sorted(seen, key=lambda k: not (sub['kind'] != 'none' and S.shows(sub, creds[k]['title'], say))) or \
+                [k for k in ok if main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
+        elif not ok and LOOKS.search(say):   # a line about what the telescope observes, with nothing else to show: its own images
+            ok = [k for k, m in enumerate(creds) if m.get('seen') and not uses.get(m['key'], 0)]
         ok.sort(key=lambda k: (uses.get(creds[k]['key'], 0), S.foreign(creds[k]['title'], sub, entities, main) if sub['kind'] != 'none' else 0, -creds[k].get('self', 0)))
         if ok:
             m = creds[ok[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
@@ -511,6 +517,7 @@ def place(job, story, creds, meta):
     write places them too, so this step is only for a run that keeps the script."""
     src = source_text(job, story); body = src['body']
     lines = jload(os.path.join(job, 'script.json'))['lines']
+    if lines and lines[-1].strip() == OUTRO: lines = lines[:-1]   # the outro is added by voice, not placed
     creds = usable(job, creds)
     placed = place_script(lines, creds, story, body)
     beats = meta.get('beats') or []
@@ -554,16 +561,19 @@ def nasa_search(q, kind='image', n=6):
     return out
 
 
-def nasa_asset(m):
-    """Largest usable file of a NASA hit (looked up only for pictures that are going to be used)."""
+def nasa_assets(m):
+    """Usable files of a NASA hit, best first (looked up only for pictures that are going to be used)."""
     try: assets = json.loads(get(m['href']))
-    except Exception: return None
-    if m.get('video'):
-        mp4 = [a for a in assets if a.endswith('.mp4')]
-        u = next((a for k in ('~large', '~medium', '~orig') for a in mp4 if k + '.mp4' in a), None)
-    else:
-        u = next((a for a in assets if re.search(r'~(large|orig)\.jpe?g$', a)), None) or next((a for a in assets if a.endswith('.jpg')), None)
-    return u.replace('http://', 'https://') if u else None
+    except Exception: return []
+    ext = ('.mp4',) if m.get('video') else ('.jpg', '.jpeg', '.png')
+    fs = [a for a in assets if a.lower().endswith(ext)]
+    rank_ = lambda a: next((i for i, k in enumerate(('~large', '~orig', '~medium')) if k in a), 3)
+    return [a.replace('http://', 'https://') for a in sorted(fs, key=rank_)]
+
+
+def nasa_asset(m):
+    a = nasa_assets(m)
+    return a[0] if a else None
 
 
 def commons_search(q, video=False, n=6, svg=False):
@@ -702,19 +712,25 @@ CLIP_MIN = float(os.environ.get('SV_CLIP_MIN', 0.20))     # how much a picture m
 CLIP_MARGIN = float(os.environ.get('SV_CLIP_MARGIN', 0.03))  # ... and more than like any "not this" prompt
 EVENT = re.compile(r'\b(arrival|arrives|arrived|media day|encapsulat\w*|ceremony|promo|promos|trailer|teaser|unboxing|'
                    r'shipping|shipped|transport\w*|truck|offload\w*|briefing|panel|award\w*|visit\w*|tour|reception|'
-                   r'ribbon|groundbreaking|signing|exhibit\w*|booth|open house|parade|rally)\b', re.I)
+                   r'ribbon|groundbreaking|signing|exhibit\w*|booth|open house|parade|rally|celebrat\w*|first light viewing|'
+                   r'viewing party|watch party|AGU|AAS|symposium|conference|town hall)\b', re.I)
+PEOPLE_DESC = re.compile(r'\b(attendees?|audience|speaks|spoke|presents|presented|presentation|panelists?|looks? on|'
+                         r'watch(es|ed)? as|guests?|employees?|crowd|applau\w*|poses?|posing)\b', re.I)
 NOT_CLIPS = re.compile(r'\b(interview|lecture|talk|talks|webinar|q ?& ?a|show|episode|podcast|live|livestream|broadcast|'
                        r'countdown|news conference|hangout|vlog|music|song|parody|day|week|month)\b', re.I)
 COMMON = set('sun earth moon space star stars sky planet planets rocket satellite spacecraft robot robots ai'.split())
 
 
 def fetch_image(m, path, keep_text=False):
-    url = m.get('url') or (nasa_asset(m) if m.get('src') == 'nasa' else None)
-    if not url: return None
+    urls = [m['url']] if m.get('url') else (nasa_assets(m)[:3] if m.get('src') == 'nasa' else [])
+    if not urls: return None
     lf = os.path.join(LIB, m['file']) if m.get('file') else ''
-    try: size = save_img(open(lf, 'rb').read() if lf and os.path.exists(lf) else get(url, 60, True), path)
-    except Exception as e:
-        print(f"    could not download ({type(e).__name__}): {clip(m.get('title', ''), 60)}"); return None
+    size, url = None, urls[0]
+    for url in urls:   # Dec 16: 'Roman Fornax A Dwarf Galaxy Close-Up' failed on its first file; the next size works
+        try: size = save_img(open(lf, 'rb').read() if lf and os.path.exists(lf) else get(url, 60, True), path); break
+        except Exception as e: err = e
+    else:
+        print(f"    could not download ({type(err).__name__}): {clip(m.get('title', ''), 60)}"); return None
     if not size: return None
     from PIL import Image
     import textcheck
@@ -770,22 +786,22 @@ def page_media(u, page, story, nasa_only=False):
             if ss: srcs = [ss[0].split(',')[-1].strip().split(' ')[0]] + srcs
             alt = clean_html((re.search(r'alt=["\']([^"\']*)', tag) or [None, ''])[1])
             capt = re.sub(r'\(?\s*image credit:?.*$', '', cap, flags=re.I).strip()
-            if srcs: urls.append((srcs[0], alt or capt[:120] or title, capt[:400], 'NASA'))
+            if srcs: urls.append((srcs[0], alt or capt[:120] or title, capt[:400], 'NASA', True))
     else:
         for x in re.findall(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)', page):
-            urls.append((x, title, story.get('title', ''), urllib.parse.urlparse(u).hostname))
+            urls.append((x, title, story.get('title', ''), urllib.parse.urlparse(u).hostname, True))
         for im in re.finditer(r'<img\b[^>]*>', page):
             tag = im.group(0); srcs = re.findall(r'(?:src|data-src)=["\']([^"\']+)', tag)
             ss = re.findall(r'srcset=["\']([^"\']+)', tag)
             if ss: srcs = [ss[0].split(',')[-1].strip().split(' ')[0]] + srcs
             alt = clean_html((re.search(r'alt=["\']([^"\']*)', tag) or [None, ''])[1])
-            for x in srcs[:1]: urls.append((x, alt or title, story.get('title', ''), urllib.parse.urlparse(u).hostname))
+            for x in srcs[:1]: urls.append((x, alt or title, story.get('title', ''), urllib.parse.urlparse(u).hostname, False))
     seen = set()
-    for x, alt, desc, cred in urls:
+    for x, alt, desc, cred, own in urls:   # own: the page's lead image or a credited figure (an <img> elsewhere must name a subject)
         x = urllib.parse.urljoin(u, html.unescape(x))
         if x in seen or not re.search(r'\.(jpe?g|png|webp)(\?|$)', x, re.I) or re.search(r'logo|icon|avatar|sprite|badge', x, re.I): continue
         seen.add(x)
-        out.append({'url': x, 'title': alt, 'desc': desc, 'kw': '', 'credit': cred, 'license': 'Public domain', 'src': 'article', 'own': True})
+        out.append({'url': x, 'title': alt, 'desc': desc, 'kw': '', 'credit': cred, 'license': 'Public domain', 'src': 'article', 'own': own})
     if not nasa_only:
         for x in list(dict.fromkeys(re.findall(r'(https?://[^"\'\s>]+\.mp4)', page)))[:3]:
             if gov(x): out.append({'url': x, 'title': title, 'desc': story.get('title', ''), 'kw': '', 'own': True,
@@ -827,7 +843,8 @@ def nasa_recent(q, year, n=24):
         except Exception: break
         for it in d.get('collection', {}).get('items', []):
             meta = (it.get('data') or [{}])[0]
-            if not meta.get('nasa_id') or S.STAGE.search(meta.get('title', '')): continue
+            if not meta.get('nasa_id') or S.STAGE.search(meta.get('title', '')) or EVENT.search(meta.get('title', '')): continue
+            if PEOPLE_DESC.search(clean_html(meta.get('description', ''))[:400]): continue   # people at an event, not the images
             out.append({'href': it.get('href'), 'title': meta.get('title', ''), 'desc': clean_html(meta.get('description', ''))[:600],
                         'kw': ' '.join(meta.get('keywords') or []), 'credit': (meta.get('center') or 'NASA').replace('JPL', 'NASA/JPL'),
                         'license': 'Public domain', 'video': False, 'src': 'nasa', 'own': True, 'date': meta.get('date_created', '')[:10]})
@@ -936,6 +953,14 @@ def media(job, slot, story):
         short = ' '.join(main_need[0])
         for q in dict.fromkeys([first, f'{short} space telescope' if 'Telescope' in first else short]):
             for m in nasa_recent(q, yr0 - 1): m['q'] = q + ' (newest)'; hits.append(m)
+    if main_need and RELEASED.search(src['body']):   # the story says images were released: search for those images
+        d0 = datetime.date.fromisoformat((story.get('date') or str(datetime.date.today()))[:10])
+        short = ' '.join(main_need[0]).title()
+        qs = [f"{first} {d0.strftime('%B %Y')}", f'{first} image', f'{short} first images', f'{short} galaxy', f'{short} nebula',
+              f'{short} star cluster']
+        for q in qs:
+            for m in commons_search(q, False, 8) + (nasa_recent(q, d0.year - 1, 10) if slot == 'space' else []):
+                m['q'] = q + ' (released)'; hits.append(m)
     if story.get('image', {}).get('url') and gov(story['image']['url']):
         hits.append({'url': story['image']['url'], 'title': story['image'].get('alt') or story['title'], 'desc': story['title'],
                      'kw': '', 'credit': story['image'].get('credit', ''), 'license': 'Public domain', 'src': 'article', 'q': 'article'})
@@ -951,9 +976,19 @@ def media(job, slot, story):
     hits = list(uniq.values())
     yr = datetime.date.today().year
 
+    def seen_by_main(m):
+        """A picture the story's main subject took (Roman's Fornax A), not a picture of it: its title names the subject and
+        what it saw (a galaxy, NGC 1316, 'image', 'first light'), and it is no launch, assembly or event photo."""
+        t = m.get('title', '')
+        if not main_need or not S.has(main_need, t) or S.STAGE.search(t) or EVENT.search(t) or NOT_PICTURES.search(t): return False
+        if PEOPLE_DESC.search((m.get('desc') or '')[:400]) or words(t) & PEOPLE: return False
+        return bool(S.SEEN.search(t) or re.search(r'\b(images?|first light|view|galax\w*|nebula\w*|clusters?|stars?|NGC|deep field)\b', t, re.I)
+                    or any(S.has([ph], t) for ph in S.SCI_T))
+
     def about(m):
         """The story subject this picture's title names, or None. No logos, slates, posters, people at events, promos."""
         t = m.get('title', ''); tk = t + ' ' + m.get('kw', '')
+        if m.get('own') and PEOPLE_DESC.search((m.get('desc') or '')[:400]): return None
         if m.get('own') and subs and not any(S.has(x['need'], t) for x in subs):
             # the story's own picture of what the main subject saw: its caption says what it shows ('a nebula'), and
             # it is the main subject's (Roman's) image, so the title gets both for placing and for CLIP
@@ -974,7 +1009,9 @@ def media(job, slot, story):
         x = about(m) or {}
         full = x.get('about', '').lower() in (m.get('title') or '').lower()
         stage = bool(S.STAGE.search(m.get('title') or ''))
-        return (not m.get('own'), stage, not full, bool(m.get('video')) is False)
+        return (not m.get('seen'), not m.get('own'), stage, not full, bool(m.get('video')) is False)
+    for m in hits:
+        if seen_by_main(m): m['seen'] = True
     order = sorted(hits, key=named)
     nstage = {}
     for m in order:
