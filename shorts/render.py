@@ -593,9 +593,15 @@ def frame_of(job, i, t, preview=False):
                         pc = ''.join(f'{int(v):02x}' for v in np.median(ring, 0))
                     PADV[(i, kind)] = np.array([int(pc[j:j + 2], 16) for j in (0, 2, 4)], np.float32)
                 D = max(0.5, shot_len(job, i))   # filled card; a clip wider than its detail pans slowly across
+                if pad:   # Dec 16 review: a flat color beside a clip with a soft lit background read as a box in a box, so the
+                    sw, sh = (MEDIA_W, int(MEDIA_W * ch / cw) // 2 * 2) if cw / ch > MEDIA_W / MEDIA_H else (int(MEDIA_H * cw / ch) // 2 * 2, MEDIA_H)
+                    sw, sh = min(sw, MEDIA_W), min(sh, MEDIA_H); pl, pt = (MEDIA_W - sw) // 2, (MEDIA_H - sh) // 2   # clip's own edge
+                    fit = (f'scale={sw}:{sh}:flags=lanczos,pad={MEDIA_W}:{MEDIA_H}:{pl}:{pt}:0x{pc}'              # is drawn out to the card's
+                           + (f',fillborders=left={pl}:right={MEDIA_W - sw - pl}:top={pt}:bottom={MEDIA_H - sh - pt}:mode=smear,'   # edge,
+                              f'split[sa][sb];[sa]gblur=sigma=24[sc];[sb]crop={sw}:{sh}:{pl}:{pt}[sd];[sc][sd]overlay={pl}:{pt}' if pl or pt else ''))   # softened
+                else: fit = f'scale={MEDIA_W}:{MEDIA_H}:flags=lanczos'
                 vf = (f"fps={FPS},setpts=PTS-STARTPTS,crop={cw}:{ch}:'{x0}+({x1 - x0})*min(1,t/{D:.2f})':'{y0}+({y1 - y0})*min(1,t/{D:.2f})',"
-                      f'scale={MEDIA_W}:{MEDIA_H}' + (':force_original_aspect_ratio=decrease:flags=lanczos,'
-                      f'pad={MEDIA_W}:{MEDIA_H}:(ow-iw)/2:(oh-ih)/2:0x{pc}' if pad else ':flags=lanczos')); ow, oh = MEDIA_W, MEDIA_H
+                      + fit); ow, oh = MEDIA_W, MEDIA_H
             ss = float(s[3]) + (t if preview else 0)
             VID[key] = Clip(f, ss, n, vf, ow, oh)
             if preview: fr = VID[key].get(0)
