@@ -320,7 +320,10 @@ def fill_box(g, iw, ih):
     ring = np.concatenate([g[:max(1, gh // 30)].ravel(), g[-max(1, gh // 30):].ravel(), g[:, :max(1, gw // 30)].ravel(), g[:, -max(1, gw // 30):].ravel()])
     if np.percentile(ring, 95) < 12:   # a thing on true black (a spacecraft model): the whole thing, on a black card
         return bw // 2 * 2, bh // 2 * 2, bx, by, bx, by, True
-    if bw / bh > A: w, h = bh * A, bh
+    sub0 = g[int(by / s):max(int(by / s) + 1, int((by + bh) / s)), int(bx / s):max(int(bx / s) + 1, int((bx + bw) / s))]
+    wide_dark = bw / bh > A * 1.6 and np.median(sub0) < 14   # a wide diagram on black (Roman's path to L2): a wider view
+    if wide_dark: w, h = min(bw, bh * A * 1.9), bh            # on a black card, so each moment shows more than a thin line
+    elif bw / bh > A: w, h = bh * A, bh
     else: w, h = bw, bw / A
     w, h = int(w) // 2 * 2, int(h) // 2 * 2
     sub = g[int(by / s):max(int(by / s) + 1, int((by + bh) / s)), int(bx / s):max(int(bx / s) + 1, int((bx + bw) / s))]
@@ -329,12 +332,12 @@ def fill_box(g, iw, ih):
     if w < bw - 2:   # wider than the card: find where the detail is, left to right
         e = det.sum(0); e = e / max(e.sum(), 1e-6); c = np.cumsum(e)
         ww = w / s
-        lo, hi = np.searchsorted(c, 0.06) , np.searchsorted(c, 0.94)
+        lo, hi = np.searchsorted(c, 0.03), np.searchsorted(c, 0.98)
         if hi - lo <= ww * 1.05:   # the detail fits the window: hold on it
             x0 = x1 = bx + min(max(((lo + hi) / 2 - ww / 2) * s, 0), bw - w)
         else:                      # pan from its left part to its right part, no further than the detail goes
-            x0 = bx + min(max(lo * s - 0.04 * w, 0), bw - w); x1 = bx + min(max(hi * s - w + 0.04 * w, 0), bw - w)
-        return w, h, int(x0), int(by), int(x1), int(by), False
+            x0 = bx + min(max(lo * s - 0.06 * w, 0), bw - w); x1 = bx + min(max(hi * s - w + 0.08 * w, 0), bw - w)
+        return w, h, int(x0), int(by), int(x1), int(by), wide_dark
     e = det.sum(1); e = e / max(e.sum(), 1e-6); c = np.cumsum(e); hh = h / s
     lo, hi = np.searchsorted(c, 0.06), np.searchsorted(c, 0.94)
     mid = (lo + hi) / 2 if hi - lo <= hh else lo + hh * 0.45   # tall detail: keep its upper part (faces, rockets' tops)
