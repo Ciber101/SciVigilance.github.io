@@ -262,6 +262,54 @@ def keep_crop(iw, ih):
     return cw, ch, (iw - cw) // 2, int((ih - ch) * (0.35 if ch < ih else 0.5))
 
 
+def gray_small(im, w=192):
+    L = im.convert('L')
+    return np.asarray(L.resize((w, max(2, round(w * L.size[1] / L.size[0])))), np.float32)
+
+
+def smart_box(g, iw, ih):
+    """The part of a picture or clip that goes in the card (Dec 16 frames: black bars and things floating small on
+    black). g is a small gray copy (for a clip, the brightest of its frames). Letterbox bars are cut; then, where the
+    picture is a thing on empty black, the view closes in on the thing toward the card's shape, cutting only empty
+    black (never more than 2.2x). Anything else keeps the old rule: whole picture, at most MAX_CROP off the long side.
+    Returns (w, h, x, y) in full pixels."""
+    gh, gw = g.shape; s = iw / gw; A = MEDIA_W / MEDIA_H
+    r_ = np.where(np.percentile(g, 98, axis=1) > 24)[0]; c_ = np.where(np.percentile(g, 98, axis=0) > 24)[0]
+    if not len(r_) or not len(c_): return keep_crop(iw, ih)
+    by0, by1, bx0, bx1 = r_[0], r_[-1] + 1, c_[0], c_[-1] + 1
+    if by1 - by0 < 0.6 * gh: by0, by1 = 0, gh   # not bars: a thing on black (handled below)
+    if bx1 - bx0 < 0.6 * gw: bx0, bx1 = 0, gw
+    sub = g[by0:by1, bx0:bx1] > 40
+    rr = np.where(sub.sum(1) > max(1, sub.shape[1] * 0.004))[0]; cc = np.where(sub.sum(0) > max(1, sub.shape[0] * 0.004))[0]
+    bw, bh = bx1 - bx0, by1 - by0
+    if not len(rr) or not len(cc) or ((rr[-1] + 1 - rr[0]) >= 0.9 * bh and (cc[-1] + 1 - cc[0]) >= 0.9 * bw):
+        if bw >= 0.97 * gw and bh >= 0.97 * gh: return keep_crop(iw, ih)
+        cw, ch, x, y = keep_crop(bw * s, bh * s)   # bars cut, then the usual small crop
+        return cw, ch, int(bx0 * s) + x, int(by0 * s) + y
+    cy0, cy1, cx0, cx1 = by0 + rr[0], by0 + rr[-1] + 1, bx0 + cc[0], bx0 + cc[-1] + 1
+    w, h = (cx1 - cx0) * 1.16 + 2, (cy1 - cy0) * 1.16 + 2
+    w, h = max(w, h * A, bw / 2.2, bh * A / 2.2), 0
+    h = w / A
+    if w > bw: w = bw
+    if h > bh: h = bh
+    mx, my = (cx0 + cx1) / 2, (cy0 + cy1) / 2
+    x = min(max(mx - w / 2, bx0), bx1 - w); y = min(max(my - h / 2, by0), by1 - h)
+    W2, H2 = int(w * s) // 2 * 2, int(h * s) // 2 * 2
+    return max(2, W2), max(2, H2), int(x * s), int(y * s)
+
+
+def clip_box(f, ss, dur, vw, vh):
+    """smart_box for a clip, from its frames over the shot (the brightest value each pixel reaches)."""
+    gw = 192; gh = max(2, round(gw * vh / vw / 2) * 2)
+    r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', f'{ss:.2f}', '-t', f'{max(1.0, dur):.2f}', '-i', f,
+                        '-vf', f'fps=3,scale={gw}:{gh},format=gray', '-f', 'rawvideo', '-'], capture_output=True, stdin=subprocess.DEVNULL)
+    a = np.frombuffer(r.stdout, np.uint8)
+    n = len(a) // (gw * gh)
+    if not n: return keep_crop(vw, vh)
+    g = a[:n * gw * gh].reshape(n, gh, gw).max(0).astype(np.float32)
+    return smart_box(g, vw, vh)
+
+
 _INNER = {}
 
 
@@ -274,7 +322,7 @@ def card_image(im, k, z=1.0):
         cw, ch = (bh * A, bh) if bw / bh > A else (bw, bw / A)
         b = b.crop(((bw - cw) / 2, (bh - ch) / 2, (bw + cw) / 2, (bh + ch) / 2)).resize((MEDIA_W // 4, MEDIA_H // 4))
         b = b.filter(ImageFilter.GaussianBlur(9)).resize((MEDIA_W, MEDIA_H), Image.BILINEAR)
-        _INNER[k] = (np.asarray(b).astype(np.float32) * 0.62, keep_crop(iw, ih))
+        _INNER[k] = (np.asarray(b).astype(np.float32) * 0.62, smart_box(gray_small(im), iw, ih))
     inner, (cw, ch, x, y) = _INNER[k]
     # slow push in: the visible part shrinks by z around its center (z <= 1.04, so the crop stays small)
     w2, h2 = cw / z, ch / z; x2, y2 = x + (cw - w2) / 2, y + (ch - h2) / 2
@@ -424,8 +472,7 @@ def frame_of(job, i, t, preview=False):
                 vf = f'fps={FPS},crop={cw}:{ch}:{x}:{(vh - ch) // 2},scale={W}:{H}:flags=lanczos'; ow, oh = W, H
             else:
                 # the whole clip in the card: at most a small crop, the rest shown on a blurred copy of itself
-                bx, by, bw_, bh_ = content_box(f, float(s[3]), shot_len(job, i), vw, vh)
-                cw, ch, x, y = keep_crop(bw_, bh_); x += bx; y += by
+                cw, ch, x, y = clip_box(f, float(s[3]), shot_len(job, i), vw, vh)
                 vf = (f'fps={FPS},crop={cw}:{ch}:{x}:{y},split[f][b];'
                       f'[b]scale={MEDIA_W // 4}:{MEDIA_H // 4}:force_original_aspect_ratio=increase,crop={MEDIA_W // 4}:{MEDIA_H // 4},'
                       f'boxblur=8:2,eq=brightness=-0.10,scale={MEDIA_W}:{MEDIA_H}[bb];'

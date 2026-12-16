@@ -127,16 +127,27 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
     import make_short as M, render as R
     P = []
     story_end = float(shots.get('outro') or total)
-    # 1. every frame: the picture area is never black or blank while a story line is said
-    fw, fh = 108, 192
+    # 1. every frame: the picture card is never black, nearly empty or blank, and has no black bars, while a story line is said
+    fw, fh = 144, 256
     r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', vid, '-vf', f'scale={fw}:{fh}', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'],
                        capture_output=True, stdin=subprocess.DEVNULL)
     fr = np.frombuffer(r.stdout, np.uint8)
-    n = len(fr) // (fw * fh); fr = fr[:n * fw * fh].reshape(n, fh, fw).astype(np.float32)
-    y0, y1 = int(fh * 540 / 1920), int(fh * 1630 / 1920)
-    area = fr[:, y0:y1, 4:fw - 4]
-    dark = [(k / R.FPS) for k in range(n) if k / R.FPS < story_end - 0.1 and (area[k].mean() < 16 or area[k].std() < 5)]
-    for a, b in spans(dark): P.append(f'{a:.1f} to {b:.1f} s: the picture area is nearly black or blank')
+    n = len(fr) // (fw * fh); fr = fr[:n * fw * fh].reshape(n, fh, fw)
+    y0, y1, x0, x1 = round(fh * 545 / 1920), round(fh * 1625 / 1920), round(fw * 30 / 1080), round(fw * 1050 / 1080)
+    dark, bars = [], []
+    for k in range(n):
+        t = k / R.FPS
+        if t >= story_end - 0.1: break
+        a = fr[k, y0:y1, x0:x1].astype(np.float32)
+        if a.std() < 5 or ((a > 50).mean() < 0.02 and a.mean() < 22): dark.append(t)
+        rm = a.mean(1); rp = np.percentile(a, 99, axis=1)
+        q = len(rm) // 3
+        for side, pk in ((rm[:q], rp[:q]), (rm[::-1][:q], rp[::-1][:q])):  # flat black band at the card's top or bottom, then a hard edge
+            j = 0
+            while j < q and pk[j] < 12: j += 1
+            if (4 <= j < q - 3 and side[j:j + 3].mean() > 12) or j >= 0.22 * len(rm): bars.append(t); break
+    for a_, b_ in spans(dark): P.append(f'{a_:.1f} to {b_:.1f} s: the picture is nearly black or empty')
+    for a_, b_ in spans(bars): P.append(f'{a_:.1f} to {b_:.1f} s: black bars inside the picture card')
     # 2. captions: every spoken word is on screen while it is said, and no chunk ends on an abbreviation
     ws = [(w, s_, e) for ln in lines for w, s_, e in ln.get('words', [])]
     ch = R.make_chunks(ws)
@@ -162,6 +173,11 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
         cur = [p_.get('key'), p_['t0'], p_['t1'], p_['line']]; runs.append(cur)
     for k, a, b, ln in runs:
         if k and b - a > M.HOLD_MAX + 0.3: P.append(f'line {ln}: one picture stays on screen {b - a:.1f} s')
+    seen = {}
+    for p_ in plan:
+        if p_.get('kind') in ('fit', 'vfit') and p_.get('key'):
+            if p_['key'] in seen: P.append(f"line {p_['line']}: the same picture as line {seen[p_['key']]} again")
+            else: seen[p_['key']] = p_['line']
     tt = [(p_['line'], (creds.get(p_.get('key')) or {}).get('title', '')) for p_ in plan if p_.get('kind') in ('fit', 'vfit')]
     for (l1, a), (l2, b), (l3, c) in zip(tt, tt[1:], tt[2:]):
         if a and b and c and M.alike(a, b) and M.alike(b, c): P.append(f'lines {l1} to {l3}: three pictures in a row look the same')

@@ -838,13 +838,45 @@ def storyboard(job):
 HOLD_MAX = 7.0  # seconds one picture may stay on screen across lines
 
 
+_EMPTY = {}
+
+
+def empty_look(job, m):
+    """True for a picture that is nearly all empty black once its bars are cut (the faint L2 orbit animation that
+    opened the Dec 16 render). Such a picture is used only when nothing else shows the line."""
+    k = (job, m['key'])
+    if k in _EMPTY: return _EMPTY[k]
+    import numpy as np
+    g = None
+    try:
+        if m.get('video'):
+            p = os.path.join(job, m['key']); gw, gh = 96, 54
+            r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', p, '-vf', f'fps=1,scale={gw}:{gh},format=gray', '-frames:v', '8',
+                                '-f', 'rawvideo', '-'], capture_output=True, stdin=subprocess.DEVNULL, timeout=120)
+            a = np.frombuffer(r.stdout, np.uint8); n = len(a) // (gw * gh)
+            if n: g = a[:n * gw * gh].reshape(n, gh, gw).max(0)
+        else:
+            from PIL import Image
+            p = next((os.path.join(job, 'img', m['key'] + e) for e in ('.jpg', '.png', '.jpeg', '.webp', '')
+                      if os.path.exists(os.path.join(job, 'img', m['key'] + e))), None)
+            if p:
+                im = Image.open(p).convert('L'); im.thumbnail((256, 256)); g = np.asarray(im)
+    except Exception:
+        g = None
+    _EMPTY[k] = bool(g is not None and (g > 50).mean() < 0.025 and g.mean() < 25)
+    if _EMPTY[k]: print(f"    nearly empty black, used last: {clip(m['title'], 60)}")
+    return _EMPTY[k]
+
+
 def shots(job, slot, meta, creds):
     """One shot per line, from the item the line was written for (meta.json 'show'): the picture or clip whose title
     shows what the line says, or the article quote card. A clip too short for its line gives way to another picture of
     the same subject. A line that keeps the same item as the line before keeps it on screen. No fact cards. Any line
     whose picture doesn't show what it says stops the short here, at the storyboard, before anything is rendered."""
     tim = jload(os.path.join(job, 'timing.json'))
-    lines = tim['lines']; dur = round(lines[-1]['end'] + 0.1, 2)  # the video ends right after the last word
+    lines = tim['lines']
+    lastw = (lines[-1].get('words') or [[None, 0, lines[-1]['end']]])[-1][2]
+    dur = round(min(lines[-1]['end'], lastw) + 0.1, 2)  # the video ends right after the last word (0.9 s tail on Dec 16)
     beats = meta.get('beats') or []; show = meta.get('show') or []
     if fix_beats([ln.get('text', '') for ln in lines], beats): raise Fail('shots: a headline has a number its line does not say; run write again')
     n = len(lines) - (1 if len(lines) > 1 and lines[-1].get('text', '').strip() == OUTRO else 0)
@@ -883,7 +915,8 @@ def shots(job, slot, meta, creds):
         same3 = lambda m: len(lastt) == 2 and alike(lastt[0], lastt[1]) and alike(m['title'], lastt[1])
         if held > HOLD_MAX and any(c['key'] != prev and clip_ok(c) for c in cands):  # one picture never holds for 12 s
             cands = [c for c in cands if c['key'] != prev]
-        cands.sort(key=lambda m: (same3(m), m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),
+        cands.sort(key=lambda m: (same3(m), empty_look(job, m), bool(uses.get(m['key'], 0)) and m['key'] != prev,
+                                  m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),
                                   uses.get(m['key'], 0), -m.get('self', 0)))  # the item the line was written for first
         m = cands[0] if cands and clip_ok(cands[0]) else next((c for c in cands if not c.get('video')), None)
         if not m:
