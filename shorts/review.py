@@ -172,7 +172,7 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
         if p_.get('kind') == 'same' and cur: cur[2] = p_['t1']; continue
         cur = [p_.get('key'), p_['t0'], p_['t1'], p_['line']]; runs.append(cur)
     for k, a, b, ln in runs:
-        lim = M.HOLD_LONG if (creds.get(k) or {}).get('video') or (creds.get(k) or {}).get('text') else M.HOLD_MAX
+        lim = M.HOLD_LONG if (creds.get(k) or {}).get('video') or M.diagram(creds.get(k) or {}) else M.HOLD_MAX
         if k and b - a > lim + 0.3: P.append(f'line {ln}: one picture stays on screen {b - a:.1f} s')
     seen = {}
     for p_ in plan:

@@ -947,6 +947,11 @@ def concept_hits(title, say):
     return sum(1 for c in CONCEPTS if re.search(c, title, re.I) and re.search(c, say, re.I))
 
 
+def diagram(m):
+    """A labeled diagram: kept for its labels, or any picture of a Lagrange point (the NOIRLab L1 to L5 chart)."""
+    return bool(m.get('text') or (not m.get('video') and S.PLACE.search(m.get('title', ''))))
+
+
 def empty_look(job, m):
     """True for a picture that is nearly all empty black once its bars are cut (the faint L2 orbit animation that
     opened the Dec 16 render). Such a picture is used only when nothing else shows the line."""
@@ -960,21 +965,22 @@ def empty_look(job, m):
             r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', p, '-vf', f'fps=1,scale={gw}:{gh},format=gray', '-frames:v', '8',
                                 '-f', 'rawvideo', '-'], capture_output=True, stdin=subprocess.DEVNULL, timeout=120)
             a = np.frombuffer(r.stdout, np.uint8); n = len(a) // (gw * gh)
-            if n: g = a[:n * gw * gh].reshape(n, gh, gw).max(0)
+            if n: g = a[:n * gw * gh].reshape(n, gh, gw)
         else:
             from PIL import Image
             p = next((os.path.join(job, 'img', m['key'] + e) for e in ('.jpg', '.png', '.jpeg', '.webp', '')
                       if os.path.exists(os.path.join(job, 'img', m['key'] + e))), None)
             if p:
-                im = Image.open(p).convert('L'); im.thumbnail((256, 256)); g = np.asarray(im)
+                im = Image.open(p).convert('L'); im.thumbnail((256, 256)); g = np.asarray(im)[None]
     except Exception:
         g = None
-    if g is not None:   # judge what the card shows: letterbox bars inside the picture are cut first (the L2 strip)
-        g = g.astype(np.float32); r_ = np.where(np.percentile(g, 98, axis=1) > 24)[0]; c_ = np.where(np.percentile(g, 98, axis=0) > 24)[0]
-        if len(r_) and len(c_): g = g[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
-    # nearly empty, or a faint thin-line diagram on black (Dec 16: the L2 orbit animation read as a dark screen even when
-    # panned); a star field or a bright diagram is not
-    _EMPTY[k] = bool(g is not None and (((g > 50).mean() < 0.006 and g.mean() < 15) or (g.shape[1] > 2.0 * g.shape[0] and g.mean() < 12)))
+
+    def dark(f):   # what the card shows, letterbox bars cut first (the L2 strip); the same test as the frame check
+        f = f.astype(np.float32); r_ = np.where(np.percentile(f, 98, axis=1) > 24)[0]; c_ = np.where(np.percentile(f, 98, axis=0) > 24)[0]
+        if len(r_) and len(c_): f = f[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
+        return f.std() < 5 or ((f > 50).mean() < 0.02 and f.mean() < 22) or (f.shape[1] > 2.0 * f.shape[0] and f.mean() < 12)
+    # nearly empty, or faint on black for most of a clip (Dec 16: the galaxy collision animation, the L2 orbit animation)
+    _EMPTY[k] = bool(g is not None and len(g) and sum(dark(f) for f in g) * 2 >= len(g))
     if _EMPTY[k]: print(f"    nearly empty or faint on black, not used: {clip(m['title'], 60)}")
     return _EMPTY[k]
 
@@ -1038,7 +1044,7 @@ def shots(job, slot, meta, creds):
             fresh = [c for c in cands if c['key'] != prev and not uses.get(c['key'], 0) and clip_ok(c) and not empty_look(job, c) and not same3(c)]
             pm = byk.get(prev, {})
             if fresh: cands = fresh
-            elif not pm.get('video') and not pm.get('text'): detail = True
+            elif not pm.get('video') and not diagram(pm): detail = True
         cands.sort(key=lambda m: (same3(m), empty_look(job, m), bool(uses.get(m['key'], 0)) and m['key'] != prev, m['key'] in alt,
                                   m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),
                                   uses.get(m['key'], 0), -m.get('self', 0)))  # the item the line was written for first
@@ -1065,7 +1071,7 @@ def shots(job, slot, meta, creds):
             vend[m['key']] = st_ + need
             sh.append([t0, 'vfit', m['key'], st_]); at = st_ + (t1 - t0) / 2
         else:
-            if m.get('text'): sh.append([t0, 'fit', m['key'], 1.0, 1.0, 1])   # a labeled diagram is shown whole, nothing cut
+            if diagram(m): sh.append([t0, 'fit', m['key'], 1.0, 1.0, 1])   # a labeled diagram is shown whole, nothing cut
             else: sh.append([t0, 'fit', m['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)])
             at = None
         labels.append([t0, t1, short_credit(m)])
