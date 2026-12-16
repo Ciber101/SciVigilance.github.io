@@ -6,8 +6,9 @@ capture(url, html, sentence, out_jpg) renders the source article's own page in a
 and returns where each of the sentence's words is on the picture, so render.py can scroll the page and draw the
 underline under the words as they are said.
 
-How the word places are found without touching the page: the window is twice the view's height; the top half is the
-page as it is, and in the bottom half a small block of a unique color sits exactly one view below each word. The
+How the word places are found: the window is twice the view's height; the top half is the page as it is, and each
+word of the sentence carries a small block of a unique color that the page paints exactly one view below the word, in
+the bottom half (so the blocks move with the text if a font or picture arrives late). The
 picture's top half is kept; the colored blocks give the word boxes. The site's own scripts are left out (no pop-ups,
 no layout changes after the page is measured); fixed bars, cookie banners and dialogs are hidden.
 """
@@ -21,7 +22,7 @@ BROWSERS = [os.environ.get('SV_BROWSER', ''),
 
 JS = r"""
 (function(){
-var TARGET=%s, VH=%d, AT=%d, hid=false, marks=[];
+var TARGET=%s, VH=%d, AT=%d, hid=false;
 function norm(c){c=c.toLowerCase(); if(c=='\u2018'||c=='\u2019')return "'"; if(c=='\u201c'||c=='\u201d')return '"'; if(c=='\u2013'||c=='\u2014')return '-'; return c;}
 function hide(){
   if(hid)return; hid=true;
@@ -31,15 +32,12 @@ function hide(){
   for(var i=0;i<dl.length;i++) dl[i].style.setProperty('display','none','important');
   document.documentElement.style.setProperty('overflow','visible','important'); document.body.style.setProperty('overflow','visible','important');
 }
-function measure(){
- try{
-  hide();
-  var root=document.documentElement;
-  for(var i=0;i<marks.length;i++) marks[i].remove(); marks=[];
-  root.style.transform='none'; void root.offsetHeight;   // measured where the page is laid out now (web fonts swap in late)
+var wrapped=false, firstW=null;
+function wrap(){   // Dec 16: each word of the sentence gets its own marker, painted one view below the word by the page itself,
+  hide();          // so a late font or picture that moves the text moves the markers with it (measuring once went stale)
   var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n, full='', map=[], sp=true;
   while(n=w.nextNode()){
-   var p=n.parentElement; if(!p)continue; var t=p.tagName; if(t=='SCRIPT'||t=='STYLE'||t=='NOSCRIPT')continue;
+   var p=n.parentElement; if(!p)continue; var t=p.tagName; if(t=='SCRIPT'||t=='STYLE'||t=='NOSCRIPT'||t=='TEXTAREA')continue;
    if(!p.offsetParent) continue;
    var s=n.nodeValue;
    for(var k=0;k<s.length;k++){var c=s[k]; if(/\s/.test(c)){ if(!sp){full+=' '; map.push([n,k]); sp=true;} } else { full+=norm(c); map.push([n,k]); sp=false; } }
@@ -47,25 +45,40 @@ function measure(){
   var tg=''; for(var k=0;k<TARGET.length;k++){var c=TARGET[k]; tg+=/\s/.test(c)?' ':norm(c);} tg=tg.replace(/ +/g,' ').trim();
   var at=full.indexOf(tg), len=tg.length;
   if(at<0){ var h=tg.slice(0,Math.min(70,tg.length)); at=full.indexOf(h); len=h.length; }
-  if(at<0){ document.title='SV_NOTFOUND'; return; }
-  var boxes=[], i0=at;
+  if(at<0){ document.title='SV_NOTFOUND'; return false; }
+  var segs=[], i0=at, j=0;          // [node, start, end, word number], one per text node a word touches
   for(var k=at;k<=at+len;k++){
    if(k==at+len||full[k]==' '){
-    if(k>i0){ var r=document.createRange(); try{ r.setStart(map[i0][0],map[i0][1]); r.setEnd(map[k-1][0],map[k-1][1]+1);
-      var rs=r.getClientRects(), b=null; for(var j=0;j<rs.length;j++){ if(rs[j].width>0){ b=rs[j]; break; } } boxes.push(b?[b.left+scrollX,b.top+scrollY,b.width,b.height]:null);
-     }catch(e){ boxes.push(null); } }
+    if(k>i0){ var a=i0; for(var q=i0;q<k;q++){ if(q==k-1||map[q+1][0]!==map[a][0]){ segs.push([map[a][0],map[a][1],map[q][1]+1,j]); a=q+1; } } j++; }
     i0=k+1;
    }
   }
-  var first=null; for(var j=0;j<boxes.length;j++) if(boxes[j]){first=boxes[j];break;}
-  if(!first){ document.title='SV_NOTFOUND'; return; }
-  var rr=root.getBoundingClientRect(), ox=rr.left+scrollX, oy=rr.top+scrollY;
-  root.style.position='relative';
-  for(var j=0;j<boxes.length;j++){ var b=boxes[j]; if(!b)continue;
-   var d=document.createElement('div');
-   d.setAttribute('style','position:absolute;margin:0;padding:0;border:0;z-index:2147483647;left:'+(b[0]-ox+2)+'px;top:'+(b[1]-oy+VH+2)+'px;width:'+Math.max(2,b[2]-4)+'px;height:'+Math.max(2,b[3]-4)+'px;background:rgb(7,251,'+(j+10)+')');
-   root.appendChild(d); marks.push(d); }
-  root.style.transform='translateY('+(-(first[1]-AT))+'px)';
+  var ws=[];
+  for(var x=segs.length-1;x>=0;x--){   // from the end, so the places still to wrap stay right
+   var g=segs[x], node=g[0];
+   if(g[2]<node.nodeValue.length) node.splitText(g[2]);
+   var mid=g[1]>0?node.splitText(g[1]):node;
+   var sw=document.createElement('sv-w'); sw.setAttribute('style','position:relative !important;display:inline !important');
+   mid.parentNode.insertBefore(sw,mid); sw.appendChild(mid);
+   var m=document.createElement('sv-m');
+   m.setAttribute('style','position:absolute !important;display:block !important;left:2px !important;right:2px !important;top:2px !important;bottom:2px !important;margin:0 !important;padding:0 !important;border:0 !important;z-index:2147483647 !important;transform:translateY('+VH+'px) !important;background:rgb(7,251,'+(g[3]+10)+') !important');
+   sw.appendChild(m); ws.unshift(sw);
+   for(var e=sw.parentElement;e&&e!==document.documentElement;e=e.parentElement){   // nothing above the words may clip the markers
+    var cs=getComputedStyle(e);
+    if(cs.overflow!='visible'||cs.overflowX!='visible'||cs.overflowY!='visible') e.style.setProperty('overflow','visible','important');
+    if(cs.clipPath&&cs.clipPath!='none') e.style.setProperty('clip-path','none','important');
+    if(cs.contain&&cs.contain!='none') e.style.setProperty('contain','none','important');
+   }
+  }
+  firstW=ws[0]; return true;
+}
+function measure(){
+ try{
+  if(!wrapped){ if(!wrap()) return; wrapped=true; }
+  var root=document.documentElement;
+  root.style.transform='none'; void root.offsetHeight;
+  var r=firstW.getBoundingClientRect(), rr=root.getBoundingClientRect();
+  root.style.transform='translateY('+(-(r.top-rr.top-AT))+'px)';
   document.title='SV_OK';
  }catch(e){ document.title='SV_ERR '+e; }
 }
