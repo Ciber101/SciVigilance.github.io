@@ -180,13 +180,14 @@ def load_dict():
         spell |= set(d.get('spell', [])); word |= set(d.get('word', []))
     keys = sorted(say, key=len, reverse=True)
     rx = re.compile(r'(?<![\w-])(' + '|'.join(re.escape(k) for k in keys) + r")(?=(?:'s|s)?(?![\w]|-(?!\d)))") if keys else None
-    alt, check = {}, {}
+    alt, check, find = {}, {}, {}
     for p in DICT_PATHS:
         if os.path.exists(p):
-            try: d = json.load(open(p, encoding='utf-8')); alt.update(d.get('alt', {})); check.update(d.get('check', {}))
+            try: d = json.load(open(p, encoding='utf-8')); alt.update(d.get('alt', {})); check.update(d.get('check', {})); find.update(d.get('find', {}))
             except Exception: pass
     _DICT = {'say': say, 'spell': spell, 'word': word, 'rx': rx,
-             'alt': {k: v for k, v in alt.items() if not k.startswith('_')}, 'check': {k: v for k, v in check.items() if not k.startswith('_')}}
+             'alt': {k: v for k, v in alt.items() if not k.startswith('_')}, 'check': {k: v for k, v in check.items() if not k.startswith('_')},
+             'find': {k: v for k, v in find.items() if not k.startswith('_')}}
     return _DICT
 
 

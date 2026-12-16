@@ -8,8 +8,8 @@ r"""Golden takes: hear about 20 takes of one name, pick the one that sounds righ
                                                   passes the sound check or not)
   %VENV% shorts\make_name_takes.py NASA --pick 7  saves take 7 as ~/ShortsRender/golden/nasa.wav
 
-Each take is the name said inside a plain sentence ("The update came from NASA today."), cut out at the quiet
-points around it, so it sounds like it does in a real line. The respellings come from scripts/pronounce.json (say
+Each take is the name said inside a plain sentence ("The update came from NASA today."), found by its sounds
+(phonemes, not Whisper's word times, which can be off by a word) and cut out at the quiet points around it, so it sounds like it does in a real line. The respellings come from scripts/pronounce.json (say
 and alt). shorts/voice.py then puts the golden take in place of the name in every line, matched in loudness, and
 checks the whole line again by ear; if the line with the golden take doesn't pass, it uses a full take that does.
 Holds the PC's one-at-a-time GPU lock.
@@ -28,8 +28,8 @@ CARRIERS = ['The update came from {} today.', 'Engineers at {} confirmed the dat
 NUMS = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split()
 
 
-def quiet_cut(a, s, e):
-    """Move the cut points to the quietest 10 ms within 60 ms of Whisper's word edges."""
+def quiet_cut(a, s, e, ws=(-0.06, 0.03), we=(-0.03, 0.06)):
+    """Move the cut points to the quietest 10 ms near the given edges."""
     fr = int(V.SR * 0.01)
 
     def q(t, lo, hi):
@@ -38,7 +38,7 @@ def quiet_cut(a, s, e):
             r = float(np.sqrt((a[x:x + fr] ** 2).mean()))
             if best is None or r < best: best, bt = r, x / V.SR
         return bt
-    return q(s, -0.06, 0.03), q(e, -0.03, 0.06)
+    return q(s, *ws), q(e, *we)
 
 
 def make(name):
@@ -76,16 +76,16 @@ def make(name):
             _, bad, _, spans = V.compare(ref, [(x, s, e_) for w, s, e_ in heard for x in V.tokens(w)])
             i = next((n for n, t in enumerate(ref) if V.name_of(t) == wk), None)
             if i is None or i not in spans or spans[i][0] is None: continue
-            s, e_ = quiet_cut(a, *spans[i])
+            loc = V.locate(ph(a16), wk, *spans[i]) if ph else None
+            if loc:  # cut where the name's sounds are; Whisper's times can be off by a whole word
+                s, e_ = quiet_cut(a, loc[0], loc[1], (-0.03, 0.02), (-0.02, 0.05))
+            else:
+                s, e_ = quiet_cut(a, spans[i][0], spans[i][1] + 0.25)
             cut = a[int(s * V.SR):int(e_ * V.SR)].copy()
             if len(cut) < int(0.15 * V.SR): continue
             f = int(0.008 * V.SR); cut[:f] *= np.linspace(0, 1, f); cut[-f:] *= np.linspace(1, 0, f)
-            sounds = ''
-            ok = not bad
-            if ph:
-                c16 = np.interp(np.arange(0, len(cut), V.SR / 16000), np.arange(len(cut)), cut).astype(np.float32)
-                sounds = re.sub(r'[ˈˌ\s|]', '', ''.join(p for p, _ in ph(c16)))
-                ok = ok and bool(re.search(e['check'], sounds))
+            sounds = loc[2] if loc else '(not found)'
+            ok = bool(loc and loc[3]) if ph else not bad
             k += 1
             sf.write(os.path.join(out, f'take{k:02d}.wav'), cut, V.SR)
             rows.append({'take': k, 'said_as': sp, 'sounds': sounds, 'passes_sound_check': ok, 'heard_line_ok': not bad})

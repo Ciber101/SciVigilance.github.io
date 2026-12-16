@@ -67,12 +67,13 @@ def names():
         for k, v in D['say'].items():
             wk = ''.join(tokens(k))
             if not wk: continue
-            e = _VAR.setdefault(wk, {'keys': [], 'say': [], 'joined': set(), 'check': None})
+            e = _VAR.setdefault(wk, {'keys': [], 'say': [], 'joined': set(), 'check': None, 'find': None})
             e['keys'].append(k)
             for x in [v] + list(D['alt'].get(k, [])):
                 if x not in e['say']: e['say'].append(x)
                 e['joined'].add(''.join(re.findall(r"[a-z0-9']+", x.lower())))
             e['check'] = e['check'] or D['check'].get(k)
+            e['find'] = e['find'] or D.get('find', {}).get(k) or e['check']
     return _VAR
 
 
@@ -130,17 +131,51 @@ def compare(ref, hyp):
     return sm.ratio(), wrong, ok, spans
 
 
+STRIP = re.compile(r'[ˈˌ\s|]')
+
+
+def locate(phones, wk, s, e, pad=0.4):
+    """Where name wk really sits in a take, from its sounds: Whisper's word times can be off by a whole short word,
+    so the name is found in the phonemes near Whisper's span with the loose 'find' pattern. Every start point is
+    tried, so a sound from the word before or after never hides it. Prefers a match that also passes the strict
+    'check', then the longest, then the one nearest Whisper's span. phones: [(phone, start, end)].
+    Returns (start, end, sounds, passes) or None. start/end run from the gap before the name to the gap after it."""
+    n = names()[wk]; find, chk = n.get('find') or n.get('check'), n.get('check')
+    if not find: return None
+    win = [(STRIP.sub('', p), a, b) for p, a, b in phones if s - pad <= a <= e + pad]
+    win = [x for x in win if x[0]]
+    chars, owner = '', []
+    for i, (p, _, _) in enumerate(win): chars += p; owner += [i] * len(p)
+    best = None
+    for st in range(len(chars)):
+        m = re.compile(find).match(chars, st)
+        if not m or m.end() == st: continue
+        i0, i1 = owner[st], owner[m.end() - 1]
+        got = ''.join(p for p, _, _ in win[i0:i1 + 1])
+        ok = bool(chk and re.search(chk, got))
+        mid = (win[i0][1] + win[i1][2]) / 2
+        key = (ok, m.end() - st, -abs(mid - (s + e) / 2))
+        if best is None or key > best[0]: best = (key, i0, i1, got, ok)
+    if not best: return None
+    _, i0, i1, got, ok = best
+    a = max(win[i0][1] - 0.07, (win[i0 - 1][2] + 0.01) if i0 else 0.0)
+    b = min(win[i1][2] + 0.12, (win[i1 + 1][1] - 0.01) if i1 + 1 < len(win) else 1e9)
+    return a, b, got, ok
+
+
 def phone_check(ref, spans, phones):
-    """Names with a phoneme pattern in pronounce.json: the sounds recognized in the take around the word must
-    match it (NASA with the vowel of nap or nah, never noza). phones: [(phone, time)]. Returns wrong words."""
+    """Names with a phoneme pattern in pronounce.json: the sounds of the name, found where it really sits in the
+    take, must match it (NASA with the vowel of nap or nah, never noza). A leading or trailing sound from the next
+    word doesn't matter. phones: [(phone, start, end)]. Returns wrong words."""
     bad = []
     for i, r in enumerate(ref):
         k = name_of(r); pat = names()[k].get('check') if k else None
         if not pat or i not in spans or spans[i][0] is None: continue
         s, e = spans[i]
-        got = ''.join(p for p, t in phones if s - 0.12 <= t <= e + 0.12)
-        got = re.sub(r'[ˈˌ\s|]', '', got)
-        if not re.search(pat, got): bad.append(f'{r} sounded like /{got}/')
+        loc = locate(phones, k, s, e)
+        if loc and loc[3]: continue
+        got = loc[2] if loc else STRIP.sub('', ''.join(p for p, a, _ in phones if s - 0.12 <= a <= e + 0.12))
+        bad.append(f'{r} sounded like /{got}/')
     return bad
 
 
@@ -248,10 +283,11 @@ class Phones:
         with self.torch.inference_mode():
             ids = self.model(self.torch.from_numpy(x.astype(np.float32))[None].to('cuda')).logits[0].argmax(-1).cpu().numpy()
         out, prev = [], -1
-        for i, t in enumerate(ids):  # one frame = 20 ms
-            if t != prev and self.id2.get(int(t), '<pad>') not in self.skip: out.append((self.id2[int(t)], i * 0.02))
+        for i, t in enumerate(ids):  # one frame = 20 ms; each sound with the time it starts and ends
+            if t == prev and out and out[-1][3] == int(t): out[-1][2] = (i + 1) * 0.02
+            elif self.id2.get(int(t), '<pad>') not in self.skip: out.append([self.id2[int(t)], i * 0.02, (i + 1) * 0.02, int(t)])
             prev = t
-        return out
+        return [(p, a, b) for p, a, b, _ in out]
 
 
 def run(job):
@@ -292,7 +328,13 @@ def run(job):
         hyp = [(x, s, e) for w, s, e in heard for x in tokens(w)]
         match, bad, ok, spans = compare(tokens(text), hyp)
         if phones:
-            pb = phone_check(tokens(text), spans, phones(a16))
+            ph = phones(a16)
+            pb = phone_check(tokens(text), spans, ph)
+            for i, r in enumerate(tokens(text)):  # the name's real place from its sounds, for the golden take splice
+                k = name_of(r)
+                if k and r == k and i in spans and spans[i][0] is not None and names()[k].get('check'):
+                    loc = locate(ph, k, *spans[i])
+                    spans[i] = (loc[0], loc[1]) if loc else (None, None)
             for x in pb: ok[x.split()[0]] = False  # 'nasa sounded like /...'
             bad = bad + pb
         falls = pitch_falls(a) if is_outro else True
@@ -305,7 +347,7 @@ def run(job):
 
     def splice(text, a, spans):
         """Put the picked take of each listed name in place of the name as said (not possessives), at the
-        quietest points around Whisper's word edges, loudness matched, with short crossfades."""
+        quietest points around where its sounds are (not Whisper's word edges, which can be off), loudness matched, with short crossfades."""
         ref = tokens(text); cuts = []
         for i, r in enumerate(ref):
             if r in golden and i in spans and spans[i][0] is not None: cuts.append((spans[i], golden[r]))

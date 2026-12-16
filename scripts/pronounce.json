@@ -58,6 +58,11 @@
   "NASA": "n[æɑaɐ]ː?s[əɐʌɪ]", "Nasa": "n[æɑaɐ]ː?s[əɐʌɪ]",
   "IMAP": "a[ɪj]?m[æaɛɐ]p"
  },
+ "find": {
+  "_note": "Looser sound patterns used only to find where a checked name sits in a take, since Whisper's word times can be off by a word. The strict check pattern still decides if it sounds right.",
+  "NASA": "n[aɑæɐʌoɔəʊɒeɛ]ː?[ʊɪ]?[sz][əɐʌɪaɑæʊ]?", "Nasa": "n[aɑæɐʌoɔəʊɒeɛ]ː?[ʊɪ]?[sz][əɐʌɪaɑæʊ]?",
+  "IMAP": "[aɑʌæ]?[ɪji]?m[æaɛɐʌəɑ]ː?p?"
+ },
  "spell": ["ESA", "ESO", "EU", "JPL", "JWST", "ISS", "SLS", "HST", "NSF", "NIH", "FDA", "MIT", "UCLA", "USC",
            "IBM", "AMD", "ARM", "TSMC", "ASML", "AI", "AGI", "LLM", "GPT", "GPU", "TPU", "CPU", "NPU", "API",
            "SDK", "UTC", "PT", "ET", "CEO", "CTO", "USA", "UK", "US", "UN", "DNA", "RNA", "MRI", "CT", "EV",
