@@ -70,7 +70,12 @@ function measure(){
  }catch(e){ document.title='SV_ERR '+e; }
 }
 var started=false;
-function start(){ if(started)return; started=true; measure(); setTimeout(measure,3500); setTimeout(measure,8000); setTimeout(measure,12500); }
+function start(){   // Dec 16: words were measured in the fallback font, then the page's own font came in; every face is loaded
+  if(started)return; started=true;   // first, and the words are measured again whenever a font arrives, and every 0.7 s to the end
+  var ps=[]; try{ document.fonts.forEach(function(f){ ps.push(f.load().catch(function(){})); }); }catch(e){}
+  Promise.all(ps).then(function(){ setTimeout(measure,200); });
+  try{ document.fonts.addEventListener('loadingdone',function(){ setTimeout(measure,50); }); }catch(e){}
+  measure(); setInterval(measure,700); }
 window.addEventListener('load',function(){ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){ setTimeout(start,400); }); });
 document.addEventListener('DOMContentLoaded',function(){ setTimeout(start,6000); });
 })();
@@ -107,7 +112,7 @@ def capture(url, page, sentence, out_jpg, timeout=60):
         open(hp, 'w', encoding='utf-8').write(local_page(url, page, sentence))
         cmd = [b, '--headless', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio',
                '--disable-extensions', '--disable-notifications', f'--user-data-dir={os.path.join(tmp, "prof")}', '--force-color-profile=srgb',
-               f'--force-device-scale-factor={DPR}', f'--window-size={VIEW_W},{2 * VIEW_H}', '--virtual-time-budget=16000',
+               f'--force-device-scale-factor={DPR}', f'--window-size={VIEW_W},{2 * VIEW_H}', '--virtual-time-budget=20000',
                f'--screenshot={png}', 'file:///' + hp.replace('\\', '/').lstrip('/')]
         try: subprocess.run(cmd, capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired: print('    article shot: browser timed out'); return None

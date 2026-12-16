@@ -120,7 +120,7 @@ def pick(job, slot):
 
 
 # ------------------------------------------------------------------ write
-SYSTEM = """You write the narration for a SciVigil short: a 50 to 60 second vertical news video about one science, space, AI or robotics story.
+SYSTEM = """You write the narration for a SciVigil short: a 50 to 57 second vertical news video about one science, space, AI or robotics story.
 Write it like a clear news short: line 1 states the news itself, then how and why it happened, the key numbers, and the last line says what the source says happens next, with its date when the source gives one.
 Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it. Keep the source's own hedges with its facts: "about 1.5 million km", "could last at least 20 years", "may be" stay as the source has them.
 NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Say what happened, who did it, how, and what the source says comes next.
@@ -129,7 +129,7 @@ No first person (I, we, our, us). No questions to the viewer. No dashes. Plain w
 Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
  "lines": [{"say": "the narration sentence", "kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}]}
-9 to 11 lines, 140 to 165 words in total.
+9 to 11 lines, 125 to 148 words in total (the video must stay under 60 seconds).
 kicker, headline and sub are shown on screen while the line is read; the headline is a short fact from the line (a number with its unit, a name, a place). They only say what that line says: no number the line doesn't say."""
 
 
@@ -267,7 +267,7 @@ def check(out, source):
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
     n = sum(len(l.split()) for l in lines)
     if not 9 <= len(lines) <= 11: errs.append(f'{len(lines)} lines, need 9 to 11')
-    if not 135 <= n <= 170: errs.append(f'{n} words, need 140 to 165')
+    if not 118 <= n <= 152: errs.append(f'{n} words, need 125 to 148')   # under 60 s with the outro (Dec 16: 155 words ran 60.2 s)
     for i, l in enumerate(lines):
         if writer.FIRST_PERSON.search(l): errs.append(f'line {i + 1} uses first person')
         if not writer.opinion_free(l, source): errs.append(f'line {i + 1} has an opinion or hype word: {l}')
@@ -1313,6 +1313,16 @@ def shots(job, slot, meta, creds):
         labels.append([t0, t1, short_credit(m)])
         plan.append({'line': i + 1, 'kind': sh[-1][1], 'key': m['key'], 'about': sub['about'], 'shows': clip(no_ids(m['title']), 90),
                      'match': True, 'src': m.get('src'), 'clip_self': m.get('self'), 'not_this': m.get('neg'), 'at': at})
+        if not m.get('video') and not diagram(m) and t1 - t0 > HOLD_MAX:   # a long line on one still (Dec 16: 8.6 s on one picture):
+            mid = round(t0 + (t1 - t0) / 2, 2)                              # a second picture of the same thing, else a closer view
+            two = next((c for c in cands if c is not m and not c.get('video') and not uses.get(c['key'], 0) and not empty_look(job, c)
+                        and not alike(c['title'], m['title'])), None)
+            if two:
+                uses[two['key']] = 1; sh.append([mid, 'fit', two['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)])
+                labels[-1][1] = mid; labels.append([mid, t1, short_credit(two)])
+            else:
+                sh.append([mid, 'fit', m['key'], 1.24, round(1.28 + rnd.uniform(0, 0.01), 3)])
+            plan[-1]['split'] = [mid, (two or m)['key'], clip(no_ids((two or m)['title']), 90) + ('' if two else ' (closer view)')]
     for p_ in plan:
         print(f"  {p_['line']}: {p_['kind']} {p_.get('key') or ''} | about {p_['about']} | shows {clip(p_['shows'], 80)}"
               + ('' if p_['match'] else '   DOES NOT MATCH'))

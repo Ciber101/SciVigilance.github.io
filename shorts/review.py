@@ -171,8 +171,11 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
     for p_ in plan:
         if p_.get('kind') == 'same' and cur: cur[2] = p_['t1']; continue
         cur = [p_.get('key'), p_['t0'], p_['t1'], p_['line']]; runs.append(cur)
+        if p_.get('split'):   # a second picture (or a closer view) halfway through a long line
+            cur[2] = p_['split'][0]; cur = [p_['split'][1] + '#2', p_['split'][0], p_['t1'], p_['line']]; runs.append(cur)
     for k, a, b, ln in runs:
-        lim = M.HOLD_LONG if (creds.get(k) or {}).get('video') or M.diagram(creds.get(k) or {}) else M.HOLD_MAX
+        ck = creds.get((k or '').split('#')[0]) or {}
+        lim = M.HOLD_LONG if ck.get('video') or M.diagram(ck) else M.HOLD_MAX
         if k and b - a > lim + 0.3: P.append(f'line {ln}: one picture stays on screen {b - a:.1f} s')
     seen = {}
     for p_ in plan:
@@ -186,7 +189,8 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
                     if f1 and f2: same = max(corr(a, b) for a in f1 for b in f2) > 0.7
                 if same: P.append(f"line {p_['line']}: the same picture as line {q_['line']} again")
             else: seen[p_['key']] = p_
-    tt = [(p_['line'], (creds.get(p_.get('key')) or {}).get('title', '')) for p_ in plan if p_.get('kind') in ('fit', 'vfit')]
+    tt = [(p_['line'], (creds.get(p_.get('key')) or {}).get('title', '') if p_.get('kind') in ('fit', 'vfit') else '')
+          for p_ in plan if p_.get('kind') != 'same']   # an article page between them breaks the run
     for (l1, a), (l2, b), (l3, c) in zip(tt, tt[1:], tt[2:]):
         if a and b and c and M.alike(a, b) and M.alike(b, c): P.append(f'lines {l1} to {l3}: three pictures in a row look the same')
     # 5. sound: no silence over 0.6 s inside, a short tail, length, every word said right
