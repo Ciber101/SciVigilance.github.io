@@ -32,12 +32,6 @@
  "https://www.sciencenews.org/article/never-home-alone-critters-indoors-database": {
   "s": "An iNaturalist project called Never Home Alone has collected submissions of the animals people share their homes with, and spiders and insects top the list. The database offers a crowdsourced look at the critters most likely to be indoors."
  },
- "https://news.mit.edu/2026/timely-far-reaching-theta-waves-help-organize-cognition-1207": {
-  "s": "MIT neuroscientists measured brain cell activity and brain waves during a task and found that far-reaching theta waves dynamically shape processes tied to cognition. The timing of these waves appears to help organize thinking."
- },
- "https://www.anthropic.com/news/risk-report-updates": {
-  "s": "Anthropic has published two updates to its August 2026 Risk Report, revisiting catastrophic risk from misalignment — now rated low but higher than in August — and from automated AI research and development."
- },
  "https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/": {
   "s": "Google AI Ultra plan holders can now connect their subscription to eligible third-party coding agents, bringing Gemini 4 models to tools like Amp Code, fx from Vercel and OpenCode. The link grants inference-only permissions and leaves Gmail, Drive and billing untouched."
  },
@@ -131,10 +125,8 @@
   "from": "source"
  },
  "https://www.nasa.gov/news-release/nasa-sets-coverage-for-crew-13-dragon-space-station-relocation/": {
-  "s": "",
-  "why": "rejected (empty, too short or copied) by ollama",
-  "tries": 2,
-  "v2": true
+  "s": "Editor’s note: This advisory was updated on Dec. 15, 2026, to correct the number of Dragon port relocations at the International Space Station.",
+  "from": "source"
  },
  "https://www.space.com/astronomy/nasas-next-generation-roman-space-telescope-arrives-at-its-orbital-parking-spot-to-start-unveiling-the-cosmos": {
   "s": "NASA's Nancy Grace Roman Space Telescope reached its orbital destination at Lagrange point 2—about 1.5 million kilometers from Earth in the direction away from the Sun—on December 8, one day after managers released the telescope's first images of nebulas and galaxy clusters. The position provides exceptionally stable optical performance and an unobstructed view of a wide swath of sky, while keeping the telescope far enough from Earth, the Sun, and the Moon that heat from those bodies cannot interfere with its infrared observations. Although the spacecraft was designed for a five-year lifespan, mission teams expect it could operate for at least 20 years because it has used so little propellant, and it carries a refueling interface in case a future mission makes the journey to service it."
@@ -180,7 +172,7 @@
  "https://theconversation.com/dentistry-violence-proteins-and-species-interbreeding-here-are-2026s-biggest-discoveries-in-human-evolution-295613": {
   "s": "",
   "why": "rejected (empty, too short or copied) by ollama",
-  "tries": 2,
+  "tries": 3,
   "v2": true
  },
  "https://www.sciencedaily.com/releases/2026/12/261212075415.htm": {
@@ -228,10 +220,6 @@
   "s": "A fundamental concept taught in chemistry classrooms around the world for nearly a century may be flawed. Using modern computer modeling, an Australian–U.K. research team discovered that the traditional explanation of how electrons behave inside molecules, known as the inductive effect, fails to match current evidence in important cases.",
   "from": "source"
  },
- "https://www.universetoday.com/articles/this-galaxy-has-lots-of-gas-but-refuses-to-form-stars": {
-  "s": "For now, they can't, other than to conclude that quenching mechanisms are more effiecient than thought,and that they were in place only 700 million years after the Big Bagn.",
-  "from": "source"
- },
  "https://www.livescience.com/planet-earth/arctic/blood-red-heartbeat-pulses-at-the-center-of-surging-svalbard-glacier-earth-from-space": {
   "s": "NASA's ITS_LIVE project created a time-lapse visualization from nearly a decade of satellite data showing Stonebreen, a surging glacier on Edgeøya island in Norway's Svalbard archipelago, repeatedly advancing in sudden bursts over eight years in a pattern described as pulsing like a heartbeat. Surging glaciers, which represent only about 1 percent of glaciers worldwide, owe their periodic speed bursts to the way water melts beneath them in summer. Stonebreen terminates in the Barents Sea and forms part of the Edgeøyjøkulen ice sheet, which covers about 530 square miles along the island's east coast."
  },
@@ -253,7 +241,7 @@
  "https://www.livescience.com/animals/dinosaurs/like-the-dinosaur-had-died-the-day-before-newfound-predator-with-short-arms-had-extremely-well-preserved-killing-claw": {
   "s": "",
   "why": "rejected (empty, too short or copied) by ollama",
-  "tries": 2,
+  "tries": 3,
   "v2": true
  },
  "https://www.nasa.gov/image-article/cyclones-spinning-in-opposite-directions/": {
@@ -274,7 +262,7 @@
  "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia": {
   "s": "",
   "why": "rejected (empty, too short or copied) by ollama",
-  "tries": 2,
+  "tries": 3,
   "v2": true
  },
  "https://www.marktechpost.com/2026/12/14/deepseek-v4-1-flash-1214-computer-use/": {
@@ -293,17 +281,11 @@
  "https://huggingface.co/blog/ibm-research/rad-tfm": {
   "s": "",
   "why": "rejected (empty, too short or copied) by ollama",
-  "tries": 2,
+  "tries": 3,
   "v2": true
  },
  "https://huggingface.co/blog/phonon-small": {
-  "s": "",
-  "why": "rejected (empty, too short or copied) by ollama",
-  "tries": 2,
-  "v2": true
- },
- "https://simonwillison.net/2026/Dec/13/shot-scraper-video/": {
-  "s": "A developer extended the shot-scraper command-line tool, used for taking screenshots and interacting with web pages from a terminal, by adding a video subcommand that records a sequence of browser actions as a video. The command reads a YAML file specifying the actions to perform against a website and was designed so that AI agents can write those instructions without difficulty."
+  "s": "Gradium open-sourced three smaller English text-to-speech models, with the smallest download at 11.5 MB, after releasing Phonon with 31 million parameters in October. Voices can be designed from a text description or cloned from a short recording in Gradium Studio and then downloaded for Phonon. The company reported that Phonon 13M made fewer errors than the October 31M model on hard sentences involving numbers, dates, currencies and names, at 1.83% versus 2.08% word error rate, and that in a blind listening test listeners preferred it in 89 of 152 head-to-head comparisons, with an Elo of 1563 against 1512. The codec decoder also shrank from 10.3 million parameters to 2.7 million, and the tests compared the new models with Phonon 31M, Kokoro at 82 million parameters and Magpie at 357 million across 2,851 votes."
  },
  "https://www.marktechpost.com/2026/12/15/genmo-mochi-2-world-model-robot-control/": {
   "s": "Genmo has introduced Mochi 2, a 45B sparse mixture of experts video diffusion model that predicts the next chunk of video from past frames and simulates and controls robots zero shot. The company reports 59.59 percent across nine suites of the MolmoSpaces simulated manipulation benchmark without DROID specific fine tuning, ahead of ZoeInside-VLA at 49.5 percent and NVIDIA's Cosmos3-Nano-Policy at 39.0 percent, and describes real time pipelined control on a single NVIDIA B200. Genmo says it kept and labeled failed interactions rather than discarding them and trained on video without action labels, and reports that an action head on Mochi 2 matched DINOv3's final accuracy after 28 hours of teleoperation instead of 113 hours. In the company's own blind WorldJudge test, Mochi 2 ranked first of nine video models at 1154.2 Elo."
@@ -313,9 +295,6 @@
  },
  "https://www.marktechpost.com/2026/12/13/aleph-alpha-bienenelfe-mini-moe-model/": {
   "s": "Aleph Alpha released Bienenelfe-Mini, the smallest member of its Bienenelfe model family, a sparse mixture-of-experts language model for English and German with 11.9 billion total parameters and only 0.65 billion active parameters per token. The model runs on a single GPU, carries an Apache 2.0 license with open checkpoints from every training stage, and was pre-trained on approximately 10 trillion tokens. On Aleph Alpha's own evaluation framework, the post-trained model achieves an overall score of 65.5, with 63.0 in English and 68.0 in German."
- },
- "https://www.marktechpost.com/2026/12/13/how-llms-are-trained/": {
-  "s": "Large language models are built in two broad phases: pretraining, in which the network learns to predict the next token across trillions of tokens drawn from filtered web text, code, and other sources, followed by post-training, which applies supervised fine-tuning, preference optimization, and reinforcement learning. Research captured in the InstructGPT paper found that a 1.3-billion-parameter post-trained model was preferred over the 175-billion-parameter GPT-3 base model by evaluators, suggesting that training method can outweigh raw parameter count in shaping how a model behaves."
  },
  "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214": {
   "s": "Image-Text-to-Text model with 763B parameters. Download, explore files and run it on Hugging Face. DeepSeek published a new image text to text model, DeepSeek-V4.1-Flash-1214, on Hugging Face under the mit license.",
@@ -327,13 +306,13 @@
  "https://openai.com/index/introducing-gpt-6-3-astra": {
   "s": "",
   "why": "rejected (empty, too short or copied) by ollama",
-  "tries": 2,
+  "tries": 3,
   "v2": true
  },
  "https://spectrum.ieee.org/tarsbot-embodied-ai-factory-robots": {
   "s": "",
   "why": "rejected (empty, too short or copied) by ollama",
-  "tries": 2,
+  "tries": 3,
   "v2": true
  },
  "https://robohub.org/call-for-robot-holiday-videos-2026/": {
@@ -343,19 +322,8 @@
  "https://spectrum.ieee.org/video-friday-pal-robotics-kangaroo": {
   "s": "IEEE Spectrum's weekly Video Friday roundup features a biped humanoid robot called Kangaroo testing its mobility on a beach outside a controlled laboratory setting, along with a tube launched drone that the column's editor would like to see land back inside its tube. The roundup also maintains a calendar of upcoming robotics events."
  },
- "https://phys.org/news/2026-12-big-brown-indirect-echoes-hidden.html": {
-  "s": "A researcher at Johns Hopkins University found that big brown bats can detect objects hidden around corners by bouncing ultrasonic pulses off a reflective surface, using the redirected echoes much as a sonar mirror would work. Preliminary acoustic analyses suggest the bats deliberately aimed their calls at a panel to reach stationary targets they could not reach directly. When tasks grew more demanding, the animals adjusted their calls by firing them in rapid bursts, widening their frequency range, and shortening each pulse as they closed in on a target. The findings are scheduled to be presented at the 191st Meeting of the Acoustical Society of America, running December 15–17 in Baltimore."
- },
  "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/": {
   "s": "Google is sharing case studies showing how scientists are using Gemini 4 models within its Google Antigravity platform to accelerate research across fields including quantum physics, enzyme engineering, and simulation software. Agentic workflows built on these tools are helping researchers verify mathematical proofs, improve the accuracy of protein structure predictions, and speed up open-source scientific software so that large computer simulations can finish in days rather than weeks. More than 10,000 researchers have participated in a free-access pilot program, and Google states it is continuing to expand access to the platform."
- },
- "https://phys.org/news/2026-12-parenting-genes-wider-family-contribute.html": {
-  "s": "The link between parents' education and their children's school achievement reflects genetic transmission (67%), environmental effects associated with parents' education (11%) and wider-family environmental influences (22%). These findings come from an analysis of population-register data on more than half a million Norwegian children, led by Elsje van Bergen at Vrije Universiteit Amsterdam, in collaboration with colleagues in Norway and at the Max Planck Institute for Psycholinguistics.",
-  "from": "source"
- },
- "https://phys.org/news/2026-12-dismissed-genetic-graveyard-chromosome-reveals.html": {
-  "s": "For decades, scientists dismissed the Y chromosome as a \"genetic graveyard,\" stripped of many of its original genes, cluttered with \"junk\" DNA, and, they believed, of little use for studying evolution.",
-  "from": "source"
  },
  "https://www.universetoday.com/articles/carbon-rich-molecules-write-the-rules-of-enceladuss-ocean-floor": {
   "s": "Enceladus has been a focal point of astrobiological research for years. Its liquid subsurface ocean is one of the most likely spots for life off of Earth in the solar system.",
@@ -369,24 +337,8 @@
   "s": "A physician who devises screening guidelines for the American Cancer Society explains the pros and cons of the Galleri multicancer detection test.",
   "from": "source"
  },
- "https://phys.org/news/2026-12-mammal-decades-colorado-mountains.html": {
-  "s": "For the first time in more than eight decades, scientists have discovered a novel species of land mammal in the United States based on newly collected specimens. It's a tiny shrew that scurries around in the southwestern Colorado mountains.",
-  "from": "source"
- },
  "https://www.universetoday.com/articles/a-super-long-nights-moon-yule-moon": {
   "s": "Nothing seems to spur on astronomical interest more than an out-sized ‘supermoon’ rising. Perigee marks the Moon’s closest point to Earth in its orbit. This also has the distinction of arriving just after the December Solstice and right before Christmas, meaning the Full Yule Moon will ride high in the winter sky for northern hemisphere observers.",
-  "from": "source"
- },
- "https://phys.org/news/2026-12-pottery-craftspeople.html": {
-  "s": "Whether archaeologists are investigating the earliest cities in human history in Mesopotamia, excavating parts of ancient Rome or examining Neolithic graves in northern Germany, a large proportion of the finds that come to light are ceramic vessels or shards of them.",
-  "from": "source"
- },
- "https://phys.org/news/2026-12-underwater-currents-metric-tons-microplastics.html": {
-  "s": "Plastic pollution does not stop at the coastline or at the ocean surface. Microplastics originating from human activities and transported to the sea by rivers can be carried through deep-sea canyon systems to depths of several thousand meters. The deep sea is therefore by no means protected from the impacts of human activity.",
-  "from": "source"
- },
- "https://phys.org/news/2026-12-squid-cuttlefish-hidden-family-venom.html": {
-  "s": "A team led by Mandë Holford of Harvard University and the Harvard Museum of Comparative Zoology has defined a previously unrecognized venom gene family in squid and cuttlefish and, for the first time, visualized where venom genes and proteins are produced inside cephalopod venom glands. The study, published in Molecular Systems Biology, reframes cephalotoxin from a lone toxin in one cuttlefish into a diverse, long-lived part of cephalopod venom.",
   "from": "source"
  },
  "https://www.livescience.com/space/electrifying-new-nasa-video-captures-solar-wind-in-3d-for-the-first-time": {
@@ -399,6 +351,54 @@
  },
  "https://spectrum.ieee.org/robot-sounds": {
   "s": "Some of the most beloved robots of science fiction don’t use speech to communicate.",
+  "from": "source"
+ },
+ "https://phys.org/news/2026-12-huge-historic-earthquake-islands-chilean.html": {
+  "s": "The 1960 Chile earthquake is the largest earthquake ever recorded by instruments. The magnitude 9.5 megathrust event led to meter-scale deformation of the Earth's crust, in some cases raising offshore islands out of the ocean by nearly 6 meters (20 feet).",
+  "from": "source"
+ },
+ "https://www.space.com/astronomy/mars/a-dead-nasa-mars-orbiter-could-help-find-a-holy-grail-in-the-search-for-red-planet-life": {
+  "s": "While the spacecraft is no longer operational, there's a 25-year back catalog that could include evidence of hotspots on Mars. Odyssey's 25 years of data could include evidence of hotspots with potentially habitable conditions.",
+  "from": "source"
+ },
+ "https://www.marktechpost.com/2026/12/15/alibaba-openguardrail-ai-agent-guardrails/": {
+  "s": "Alibaba OpenGuardrail is an Apache 2.0 gate that makes AI agents submit evidence before risky MCP tool calls. Alibaba OpenGuardrail is an open-source service that turns agent-submitted evidence into ALLOW or DENY decisions.",
+  "from": "source"
+ },
+ "https://www.universetoday.com/articles/lightning-on-venus-good-question": {
+  "s": "It's often been called Earth's \"evil twin\" because it extremely high temperatures, volcanism that spews material out from beneath the surface under a heavy, smothering CO2 atmosphere. Not only that, somewhere in all the studies of Venus, scientists detected what they thought was the signature of lightning.",
+  "from": "source"
+ },
+ "https://phys.org/news/2026-12-real-cable-bacteria-wiring-future.html": {
+  "s": "From pacemakers and cochlear implants to implantable infusion pumps, modern medicine is equipped to treat illness using tools once seen only in science fiction.",
+  "from": "source"
+ },
+ "https://phys.org/news/2026-12-southern-alberta-isnt-rest-north.html": {
+  "s": "Southeastern Alberta is one of the few places in North America where surface air temperatures are not warming. Colleagues and I recently conducted a study published in Atmosphere-Ocean that shows this region, roughly 220,000 square kilometers (85,000 square miles) stretching from southeast of Calgary to Lethbridge and east toward Medicine Hat, has experienced a persistent spring cooling trend since 1980.",
+  "from": "source"
+ },
+ "https://phys.org/news/2026-12-cell-comparison-simple-compound-clues.html": {
+  "s": "Leaves come in two basic forms: simple, with a single blade as in spinach, or compound, divided into separate leaflets as in parsley. For decades, compound leaves have been a model for studying how evolution generates new shapes, but what happens inside the cells of a developing leaf has remained unclear.",
+  "from": "source"
+ },
+ "https://phys.org/news/2026-12-underground-scans-pompeii-excavated-villa.html": {
+  "s": "Nearly 250 years after it was reburied, the first site excavated at Pompeii is revealing new secrets. An international team of archaeologists has found evidence that \"Villa Cicero\" is larger and more complex than previously thought, with additional structures and potentially undiscovered artwork.",
+  "from": "source"
+ },
+ "https://phys.org/news/2026-12-ray-method-reveals-hidden-defects.html": {
+  "s": "Quantum computers promise big advances, but their performance depends on their smallest, most fragile components—qubits. In a study published in Physical Review Applied, a team led by the U.S. Department of Energy's (DOE) SLAC National Accelerator Laboratory demonstrated a new method to investigate defects in superconducting qubits.",
+  "from": "source"
+ },
+ "https://phys.org/news/2026-12-nucleus-tracking-reveals-reactions-weak.html": {
+  "s": "Exploring the origin of heavy elements in the universe is a central topic in nuclear astrophysics. The weak rapid neutron-capture process (weak r-process), first proposed about two decades ago, is the only known nucleosynthesis scenario that can explain the enhanced abundances of strontium, yttrium and zirconium observed in a group of metal-poor stars.",
+  "from": "source"
+ },
+ "https://www.anthropic.com/news/policy-principles-embedded-evaluators": {
+  "s": "Seven principles for laws that would embed independent evaluators inside frontier AI companies, covering access, independence, public reporting, and government action.",
+  "from": "source"
+ },
+ "https://simonwillison.net/2026/Dec/15/fly-sprites-datasette-agent/": {
+  "s": "Fly.io released Sprites 2.0 today - the upgraded version of their Sprites sandboxing product, which I first wrote about back in January.",
   "from": "source"
  }
 }
