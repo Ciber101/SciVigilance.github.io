@@ -134,7 +134,7 @@ Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
  "lines": [{"say": "the narration sentence", "show": "M3 or Q2", "kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}]}
 9 to 11 lines, 140 to 165 words in total. Line 1 states the news itself and is shown with a picture of the main subject itself (the spacecraft, robot or thing) when the MEDIA list has one. The last line says what the source says happens next, with its date when the source gives one.
-kicker, headline and sub are shown on screen above the item while the line is read; the headline is a short fact from the line (a number with its unit, a name, a place). They only say what that line says: no number the line doesn't say."""
+kicker, headline and sub are shown on screen above the item while the line is read; the headline is a short fact from the line (a number with its unit, a name, a place) and never names a thing its picture doesn't show. They only say what that line says: no number the line doesn't say."""
 
 
 # Views and judgments, checked even when the source uses the words: a quote card and the narration state facts only.
@@ -256,6 +256,7 @@ def check(out, source):
         if re.search(r'[—–]|\s-\s', l): errs.append(f'line {i + 1} has a dash')
         if l.endswith('?'): errs.append(f'line {i + 1} is a question')
         if VIEW.search(l): errs.append(f'line {i + 1} states a view ("{VIEW.search(l).group(0)}"), facts only: {l}')
+        if re.search(r'\b\d[\d,.]*[.!]?$', l.strip()): errs.append(f'line {i + 1} ends on a bare number; say what it counts (years, km): {l}')
         if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
         for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
     dist = [i + 1 for i, l in enumerate(lines) if DIST.search(l)]
@@ -324,6 +325,31 @@ def quote_ok(snt):
     return bool(re.search(r'\d|\b[A-Z][a-z]+\s+[A-Z]', snt[1:]))
 
 
+RELEASED = re.compile(r'\b(releas\w*|took|taken|captur\w*|shar\w*|unveil\w*|publish\w*|first)\b[^.]*\b(images?|pictures?|photos?|views?)\b|'
+                      r'\b(images?|pictures?|photos?)\b[^.]*\b(released|taken|captured|shared|unveiled|published)\b', re.I)
+
+
+def fit_headlines(lines, beats, placed, creds, story, body):
+    """A headline that names a thing its picture doesn't show is replaced by the line's subject that the picture does
+    show (Dec 16 frames: DISTANT GALAXIES over Webb's mirror, DARK ENERGY over a dark matter map)."""
+    main = S.main_keys(story['title'], entities); sp = S.story_place(story['title'] + ' ' + body)
+    title = {m['key']: m['title'] for m in creds}
+    for i, (l, b, pl) in enumerate(zip(lines, beats, placed)):
+        if not pl or pl.get('kind') != 'm': continue
+        t = title.get(pl['key'], pl.get('title', ''))
+        h = b.get('headline', '')
+        hs = S.subject(h.lower(), entities, main, sp)
+        if hs['kind'] == 'none' or S.shows(hs, t, l): continue
+        for part in [x.strip() for x in str(pl.get('about', '')).split(',') if x.strip()]:
+            ps = S.subject(part.lower(), entities, main, sp)
+            if (ps['kind'] == 'none' or S.shows(ps, t, l)) and said(part, l):
+                print(f'    line {i + 1}: headline {h} is not in its picture ({clip(t, 40)}), now {part.upper()}')
+                b['headline'] = part.upper()
+                if b.get('kicker') and not said(b['kicker'], t): b['kicker'] = ''
+                if b.get('sub') and S.subject(b['sub'].lower(), entities, main, sp)['kind'] != 'none' and not S.shows(S.subject(b['sub'].lower(), entities, main, sp), t, l): b['sub'] = ''
+                break
+
+
 def place_lines(says, beats, shows, creds, quotes, story, body):
     """Give every line the item that shows what it says. Qwen's pick first when it shows the line's subject, else the
     best other one (fewest other spacecraft named, least used). Errors name each line that nothing shows."""
@@ -342,6 +368,9 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         if sub['kind'] == 'none':
             errs.append(f'line {i + 1} names nothing a picture can show; name the thing in its picture: {say}'); out.append(None); continue
         ok = [k for k, m in enumerate(creds) if S.shows(sub, m['title'], say)]
+        if i == 0 and main and sub['kind'] != 'main':   # line 1 is shown with the story's own subject when it is there (Dec 16 review: Roman first seen at 48 s)
+            mk = [k for k, m in enumerate(creds) if S.has(main, m['title']) and S.has(main, say)]
+            if mk: ok = mk
         if not ok and sub['kind'] == 'place' and sub.get('also'):   # 'Roman reached L2' with no L2 picture: Roman, which is there
             msub = {'kind': 'main', 'about': sub['about'], 'need': sub['also'], 'also': []}
             ok = [k for k, m in enumerate(creds) if S.shows(msub, m['title'], say)]
@@ -353,6 +382,8 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         cand = sorted(ok, key=lambda k: (same3(k), S.foreign(creds[k]['title'], sub, entities, main), k != want,
                                          bool(both) and not S.has(both, creds[k]['title']), uses.get(creds[k]['key'], 0), -creds[k].get('self', 0)))
         cand = [k for k in cand if not uses.get(creds[k]['key'], 0) or creds[k]['key'] == prev]  # no picture comes back later
+        if RELEASED.search(say):   # 'managers released images of nebulas' is not shown with another telescope's nebula (Dec 16 frames)
+            cand = [k for k in cand if main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
         if not cand and not prevq and nq < MAX_QUOTES:   # no picture left: the article's own sentence that the line retells
             best = max(((S.overlap(say, q['text']), q) for q in quotes if not any(o and o.get('text') == q['text'] for o in out)),
                        key=lambda x: x[0][0], default=None)
@@ -415,6 +446,7 @@ def write(job, story, creds):
     minor = re.compile(r'words, need|lines, need|headline too long')  # length slips are let through, nothing else
     if errs and (not flat['lines'] or len(errs) > 2 or any(not minor.search(e) for e in errs)) or None in placed:
         raise Fail('script failed checks: ' + '; '.join(errs[:4]))
+    fit_headlines(flat['lines'], flat['beats'], placed, creds, story, body)
     jsave(os.path.join(job, 'script.json'), {'lines': flat['lines']})
     meta = {'title': flat['title'], 'beats': flat['beats'], 'show': placed, 'story': story['title'], 'sources': srcs}
     jsave(os.path.join(job, 'meta.json'), meta)
