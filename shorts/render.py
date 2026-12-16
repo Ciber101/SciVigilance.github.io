@@ -121,7 +121,7 @@ def img(job, k):
                 bw = ih * 9 / 16 if iw / ih > 9 / 16 else iw
                 f = min(1.0, 1.35 * W / bw, 2600 / max(iw, ih) if max(iw, ih) > 2600 else 1.0)
                 if f < 0.98: im = im.resize((max(1, round(iw * f)), max(1, round(ih * f))), Image.LANCZOS)
-                IM[k] = trim_dark(im); break
+                IM[k] = lift_dark(trim_dark(im)); break
         else: raise SystemExit(f'missing image img/{k}.jpg')
     return IM[k]
 
@@ -129,16 +129,53 @@ def img(job, k):
 def trim_dark(im):
     """A picture that is mostly empty black (the L2 orbit diagram: a sun dot and two thin rings, Dec 16) is cut to
     the part that has something in it, so the thing fills the card. Star fields keep their size."""
-    g = np.asarray(im.convert('L').resize((320, max(1, round(320 * im.size[1] / im.size[0]))))) > 40
+    L = np.asarray(im.convert('L').resize((320, max(1, round(320 * im.size[1] / im.size[0])))))
+    g = L > 40
     gh, gw = g.shape
     rows = np.where(g.sum(1) > max(1, gw * 0.004))[0]; cols = np.where(g.sum(0) > max(1, gh * 0.004))[0]
-    if not len(rows) or not len(cols) or g.mean() > 0.06: return im
+    if not len(rows) or not len(cols): return im
     x0, x1, y0, y1 = cols[0], cols[-1] + 1, rows[0], rows[-1] + 1
-    if (x1 - x0) * (y1 - y0) > 0.55 * gw * gh: return im
-    px, py = 0.12 * (x1 - x0) + 4, 0.12 * (y1 - y0) + 4
+    if (x1 - x0) * (y1 - y0) > 0.55 * gw * gh:
+        # big content: only cut flat black bars (letterbox) off the edges
+        r_ = np.where(L.max(1) > 18)[0]; c_ = np.where(L.max(0) > 18)[0]
+        if not len(r_) or not len(c_): return im
+        x0, x1, y0, y1 = c_[0], c_[-1] + 1, r_[0], r_[-1] + 1
+        if (x1 - x0) * (y1 - y0) > 0.97 * gw * gh: return im
+        px = py = 0
+    else:  # a thing on black (a 3D model, an orbit diagram): cut to it, so it fills the card (Dec 16 frames)
+        px, py = 0.12 * (x1 - x0) + 4, 0.12 * (y1 - y0) + 4
     f = im.size[0] / gw
     box = (max(0, (x0 - px) * f), max(0, (y0 - py) * f), min(im.size[0], (x1 + px) * f), min(im.size[1], (y1 + py) * f))
     return im.crop(tuple(int(v) for v in box))
+
+
+def lift_dark(im):
+    """A dark picture (the L2 diagram's faint sun and rings, Dec 16) is brightened so its brightest parts reach near
+    white. Bright pictures are left as they are."""
+    a = np.asarray(im).astype(np.float32); lum = a.mean(2)
+    if lum.mean() > 45: return im
+    top = np.percentile(lum, 99.7)
+    if top < 8: return im
+    f = min(3.0, 235 / top)
+    if f < 1.15: return im
+    a = 255 * (np.clip(a * f, 0, 255) / 255) ** 0.85
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def content_box(f, ss, dur, vw, vh):
+    """Where a clip's picture is: cuts letterbox bars, and a thing on black (a turning 3D model) is cut to the
+    part it moves through, with room around it, so it fills the card (Dec 16 frames)."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-ss', f'{ss:.2f}', '-t', f'{max(1.0, dur):.2f}', '-i', f,
+                        '-vf', 'fps=4,cropdetect=limit=0.09:round=2:reset=0', '-f', 'null', '-'],
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    m = re.findall(r'crop=(\d+):(\d+):(\d+):(\d+)', r.stderr)
+    if not m: return 0, 0, vw, vh
+    w, h, x, y = map(int, m[-1])
+    if w <= 0 or h <= 0 or w * h > 0.97 * vw * vh: return 0, 0, vw, vh
+    if w * h < 0.55 * vw * vh:
+        px, py = int(0.12 * w) + 4, int(0.12 * h) + 4
+        x, y = max(0, x - px), max(0, y - py); w, h = min(vw - x, w + 2 * px), min(vh - y, h + 2 * py)
+    return x, y, w // 2 * 2, h // 2 * 2
 
 
 def blur_fill(im, key, bright=0.55):
@@ -387,7 +424,8 @@ def frame_of(job, i, t, preview=False):
                 vf = f'fps={FPS},crop={cw}:{ch}:{x}:{(vh - ch) // 2},scale={W}:{H}:flags=lanczos'; ow, oh = W, H
             else:
                 # the whole clip in the card: at most a small crop, the rest shown on a blurred copy of itself
-                cw, ch, x, y = keep_crop(vw, vh)
+                bx, by, bw_, bh_ = content_box(f, float(s[3]), shot_len(job, i), vw, vh)
+                cw, ch, x, y = keep_crop(bw_, bh_); x += bx; y += by
                 vf = (f'fps={FPS},crop={cw}:{ch}:{x}:{y},split[f][b];'
                       f'[b]scale={MEDIA_W // 4}:{MEDIA_H // 4}:force_original_aspect_ratio=increase,crop={MEDIA_W // 4}:{MEDIA_H // 4},'
                       f'boxblur=8:2,eq=brightness=-0.10,scale={MEDIA_W}:{MEDIA_H}[bb];'
@@ -458,8 +496,9 @@ def caption_img(chunk_id, words, active, scale):
     return out
 
 
-def draw_caption(base, job, t):
+def draw_caption(base, job, t, since=None):
     for ci, c in enumerate(job.chunks):
+        if since is not None and c['t0'] < since: continue
         if c['t0'] <= t < c['t1']:
             act = max([k for k, w in enumerate(c['words']) if w[1] <= t] or [0])
             age = t - c['t0']; sc = 1.0 + 0.06 * (1 - ease(min(1, age / 0.10)))
@@ -572,7 +611,7 @@ def end_bg():
 
 
 def end_card(base_arr, job, t):
-    p = min(1, (t - job.end_t) / 0.4)
+    p = min(1, (t - job.end_t) / 0.2)  # quick: the last picture barely shows through (Dec 16 frames)
     out = base_arr * (1 - p) + end_bg() * p  # its own solid dark background: nothing of the last picture shows through
     im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert('RGBA')
     ov = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(ov); al = int(255 * p)
@@ -595,7 +634,7 @@ def compose(job, t, preview=False):
         b = frame_of(job, si - 1, tv - job.shots[si - 1][0]); w = ease(age / 0.3); a = a * w + b * (1 - w)
     if t >= job.end_t:
         im = end_card(a, job, t)
-        if t < job.dur_voice: draw_caption(im, job, t)  # the outro line keeps its caption over the end card
+        if t < job.dur_voice: draw_caption(im, job, t, since=job.end_t - 0.05)  # only the outro line's words, never the story's last word
         return im.convert('RGB')
     a = a * gradients()
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGBA')

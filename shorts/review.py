@@ -50,7 +50,13 @@ def run(job):
             nxt = lines[i + 1]['start'] if i + 1 < len(lines) else total
             if ln['start'] - 0.1 <= t < nxt: return i
         return len(lines) - 1
-    ts = set(round(x, 1) for x in np.arange(0, total, 1.0))
+    ts = set(round(x, 1) for x in np.arange(0, total, 0.5))  # every half second, every shot change, every caption change
+    for sh_ in shots.get('shots', []): ts |= {round(sh_[0] + 0.35, 1)}
+    try:
+        import render as R
+        ws = [(w, s_, e) for ln in lines for w, s_, e in ln.get('words', [])]
+        for c in R.make_chunks(ws): ts.add(round(c['t0'] + 0.1, 1))
+    except Exception: pass
     for ln in lines: ts |= {round(ln['start'] + 0.15, 1), round((ln['start'] + ln['end']) / 2, 1), round(max(ln['start'], ln['end'] - 0.15), 1)}
     ts |= set(round(x, 1) for x in np.arange(max(0, total - 5), total, 0.5))
     ts = sorted(t for t in ts if 0 <= t < total - 0.02)
@@ -108,8 +114,83 @@ def run(job):
     for fn in ('storyboard.jpg', 'plan.json', 'voice_report.json', 'shots.json', 'pronounce_review.json', 'lines.json', 'credits.json'):
         if os.path.exists(os.path.join(job, fn)): shutil.copy(os.path.join(job, fn), out)
     open(os.path.join(out, 'CHECKLIST.md'), 'w', encoding='utf-8').write(CHECK)
-    print(f'REVIEW_OK {out}: {len(ts)} frames, {len(files) and -(-len(files) // 20)} sheets, length {total:.1f}s, '
+    probs = autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep)
+    json.dump(probs, open(os.path.join(out, 'autocheck.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    for p_ in probs: print('  CHECK ' + p_)
+    print((f'REVIEW_OK' if not probs else f'REVIEW_ISSUES {len(probs)} found by the frame check;') + f' {out}: {len(ts)} frames, {len(files) and -(-len(files) // 20)} sheets, length {total:.1f}s, '
           f'{total - last_word:.2f}s after the last word, {len(gaps)} silences over 0.4s, {len(names)} names')
+
+
+def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
+    """Checks a script can make on every frame and every word, before a person or Claude looks (Tommy, Dec 16:
+    "detect EVERY FRAME for accuracy of the video and script"). Returns a list of problems, empty when it passes."""
+    import make_short as M, render as R
+    P = []
+    story_end = float(shots.get('outro') or total)
+    # 1. every frame: the picture area is never black or blank while a story line is said
+    fw, fh = 108, 192
+    r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', vid, '-vf', f'scale={fw}:{fh}', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'],
+                       capture_output=True, stdin=subprocess.DEVNULL)
+    fr = np.frombuffer(r.stdout, np.uint8)
+    n = len(fr) // (fw * fh); fr = fr[:n * fw * fh].reshape(n, fh, fw).astype(np.float32)
+    y0, y1 = int(fh * 540 / 1920), int(fh * 1630 / 1920)
+    area = fr[:, y0:y1, 4:fw - 4]
+    dark = [(k / R.FPS) for k in range(n) if k / R.FPS < story_end - 0.1 and (area[k].mean() < 16 or area[k].std() < 5)]
+    for a, b in spans(dark): P.append(f'{a:.1f} to {b:.1f} s: the picture area is nearly black or blank')
+    # 2. captions: every spoken word is on screen while it is said, and no chunk ends on an abbreviation
+    ws = [(w, s_, e) for ln in lines for w, s_, e in ln.get('words', [])]
+    ch = R.make_chunks(ws)
+    for w, s_, e in ws:
+        mid = (s_ + e) / 2
+        if not any(c['t0'] <= mid < c['t1'] and any(abs(x[1] - s_) < 1e-6 for x in c['words']) for c in ch):
+            P.append(f'{s_:.1f} s: the word "{w}" is said but not in the caption on screen')
+    for c in ch[:-1]:
+        if R.ABBR.match(R.clean_word(c['words'][-1][0])): P.append(f"{c['t0']:.1f} s: a caption breaks after \"{c['words'][-1][0]}\"")
+    # 3. on screen text only says what its line says
+    for i, o in enumerate(shots.get('ovs', [])):
+        if i >= len(lines): break
+        b = {'kicker': o[2], 'headline': o[3], 'sub': o[4]}; b0 = dict(b)
+        if M.fix_beats([lines[i]['text']], [b]) or b != b0:
+            P.append(f"line {i + 1}: on screen text {[x for x in b0.values() if x]} says something the line does not")
+    # 4. pictures: each line shows what it says, no picture held too long, no three of the same look in a row
+    creds = {m['key']: m for m in (json.load(open(os.path.join(job, 'credits.json'), encoding='utf-8')) if os.path.exists(os.path.join(job, 'credits.json')) else [])}
+    for p_ in plan:
+        if not p_.get('match'): P.append(f"line {p_['line']}: the picture does not show what the line says ({p_.get('shows', '')[:60]})")
+    runs, cur = [], None
+    for p_ in plan:
+        if p_.get('kind') == 'same' and cur: cur[2] = p_['t1']; continue
+        cur = [p_.get('key'), p_['t0'], p_['t1'], p_['line']]; runs.append(cur)
+    for k, a, b, ln in runs:
+        if k and b - a > M.HOLD_MAX + 0.3: P.append(f'line {ln}: one picture stays on screen {b - a:.1f} s')
+    tt = [(p_['line'], (creds.get(p_.get('key')) or {}).get('title', '')) for p_ in plan if p_.get('kind') in ('fit', 'vfit')]
+    for (l1, a), (l2, b), (l3, c) in zip(tt, tt[1:], tt[2:]):
+        if a and b and c and M.alike(a, b) and M.alike(b, c): P.append(f'lines {l1} to {l3}: three pictures in a row look the same')
+    # 5. sound: no silence over 0.6 s inside, a short tail, length, every word said right
+    for a, b in gaps:
+        if b - a > 0.6 and b < last_word: P.append(f'{a:.1f} to {b:.1f} s: {b - a:.1f} s of silence')
+    if total - last_word > 0.8: P.append(f'{total - last_word:.1f} s after the last word')
+    if not 50 <= total <= 66: P.append(f'length {total:.1f} s')
+    for i, v in enumerate(rep or []):
+        if v and (v.get('wrong') or v.get('question_tone')): P.append(f"line {i + 1}: voice {'said ' + str(v['wrong']) + ' wrong' if v.get('wrong') else 'sounds like a question'}")
+    for ln in lines:
+        if abs(float(ln.get('match') or 1) - 1) > 0.15: P.append(f"line: the voice does not match the script: {ln['text'][:60]}")
+    # 6. facts: numbers from the source, no opinions
+    src = (json.load(open(os.path.join(job, 'source.json'), encoding='utf-8')) if os.path.exists(os.path.join(job, 'source.json')) else {}).get('body', '')
+    if src:
+        for i, ln in enumerate(lines):
+            t = ln['text']
+            if t.strip() == M.OUTRO: continue
+            if not M.writer.numbers_ok(t, src): P.append(f'line {i + 1}: a number not in the source article')
+            if not M.writer.opinion_free(t, src) or M.VIEW.search(t): P.append(f'line {i + 1}: an opinion or hype word')
+    return P
+
+
+def spans(ts, gap=0.2):
+    out = []
+    for t in ts:
+        if out and t - out[-1][1] <= gap: out[-1][1] = t
+        else: out.append([t, t])
+    return [(a, b) for a, b in out if b - a >= 0.1]
 
 
 if __name__ == '__main__':

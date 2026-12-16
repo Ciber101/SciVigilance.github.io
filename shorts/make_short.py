@@ -141,7 +141,34 @@ def fix_beats(lines, beats):
                 if m: b['headline'] = m.group(1).rstrip('.,')
                 else: bad.append(i + 1)
         if not ok(b.get('kicker', '')): b['kicker'] = ''
+        # and only words the line says (Dec 16 frames: "Future mission", "Opposite the sun", "Webb images planets")
+        if not said(b.get('sub', ''), l): b['sub'] = ''
+        if not said(b.get('kicker', ''), l): b['kicker'] = ''
+        if not said(b.get('headline', ''), l) and b.get('kicker'): b['headline'], b['kicker'] = b['kicker'], ''
     return bad
+
+
+SAID_SKIP = set('and the of to a an in on at by for with from is are its it as or vs too also'.split())
+
+
+def said(text, line):
+    """Every word of an on screen text is in its spoken line (matched on its first 5 letters, numbers by value)."""
+    stem = lambda w: re.sub(r'(ing|ed|es|e|s)$', '', w)[:5] if len(w) > 3 else w
+    have = {stem(w) for w in re.findall(r"[a-z0-9]+", line.lower())} | nums(line)
+    for w in re.findall(r"[a-z0-9]+", (text or '').lower()):
+        if w in SAID_SKIP or w in nums(text): continue
+        if stem(w) not in have: return False
+    return True
+
+
+def look_words(title):
+    return {w for w in words(no_ids(title)) if w not in STOP and w not in GENERIC and not w.isdigit()}
+
+
+def alike(t1, t2):
+    """Two items that look the same on screen: titles that share most of their words (Roman 360 and Roman Beauty Pass)."""
+    a, b = look_words(t1), look_words(t2)
+    return bool(a and b) and len(a & b) / len(a | b) >= 0.5
 
 
 def check(out, source):
@@ -226,7 +253,9 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         want = int(pick[1:]) - 1 if pick.startswith('M') and pick[1:].isdigit() else -1
         prev = out[-1]['key'] if out and out[-1] and out[-1].get('kind') == 'm' else None
         both = sub.get('also') or (main if sub['kind'] == 'place' else [])   # Roman at L2 before any L2 picture
-        cand = sorted(ok, key=lambda k: (S.foreign(creds[k]['title'], sub, entities, main), k != want,
+        last2 = [o['title'] for o in out[-2:] if o and o.get('kind') == 'm']
+        same3 = lambda k: len(last2) == 2 and alike(last2[0], last2[1]) and alike(creds[k]['title'], last2[1])
+        cand = sorted(ok, key=lambda k: (same3(k), S.foreign(creds[k]['title'], sub, entities, main), k != want,
                                          bool(both) and not S.has(both, creds[k]['title']), uses.get(creds[k]['key'], 0), -creds[k].get('self', 0)))
         cand = [k for k in cand if uses.get(creds[k]['key'], 0) < 2 or creds[k]['key'] == prev]
         if not cand:
@@ -238,6 +267,9 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
                         f"rewrite it about what a picture shows ({', '.join(have[:10])})")
             out.append(None); continue
         m = creds[cand[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
+        if same3(cand[0]) and quotes:
+            errs.append(f"lines {i - 1}, {i} and {i + 1} would all show the same looking picture ({clip(no_ids(m['title']), 50)}); "
+                        f"show one of them with a QUOTES sentence it retells, or write it about something else in MEDIA")
         out.append({'kind': 'm', 'key': m['key'], 'about': sub['about'], 'title': m['title']})
     if nq > MAX_QUOTES: errs.append(f'{nq} QUOTES lines, at most {MAX_QUOTES}')
     return errs, out
@@ -704,7 +736,7 @@ def add_outro(job):
     p = os.path.join(job, 'script.json'); sc = jload(p)
     if sc and sc.get('lines'):
         if sc['lines'][-1].strip() != OUTRO: sc['lines'].append(OUTRO)
-        sc['outro_gap'] = 0.9  # end card is on screen just before the outro line, with no long silence
+        sc['outro_gap'] = 0.45  # end card is on screen just before the outro line; 0.9 left a 1 s silence (Dec 16 frames)
         sc['outro_say'] = 'Like the video, if you want.'  # comma and period: read as a statement, not a question
         sc['outro_exaggeration'] = 0.55  # a little more lift than the story lines, so it sounds encouraging
         jsave(p, sc)
@@ -797,6 +829,9 @@ def storyboard(job):
     print('  storyboard: ' + os.path.join(job, 'storyboard.jpg'))
 
 
+HOLD_MAX = 7.0  # seconds one picture may stay on screen across lines
+
+
 def shots(job, slot, meta, creds):
     """One shot per line, from the item the line was written for (meta.json 'show'): the picture or clip whose title
     shows what the line says, or the article quote card. A clip too short for its line gives way to another picture of
@@ -837,7 +872,12 @@ def shots(job, slot, meta, creds):
                                                     for cc in m.get('clean', [[0, m.get('dur', 0)]]))
         cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (uses.get(m['key'], 0) < 2 or m['key'] == prev)
                  and not (m['key'] == (plan[-1]['key'] if plan else None) and m['key'] != prev)]
-        cands.sort(key=lambda m: (m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),
+        held = (t1 - sh[-1][0]) if prev and sh else 0
+        lastt = [byk[p_['key']]['title'] for p_ in plan[-2:] if p_.get('key') in byk]
+        same3 = lambda m: len(lastt) == 2 and alike(lastt[0], lastt[1]) and alike(m['title'], lastt[1])
+        if held > HOLD_MAX and any(c['key'] != prev and clip_ok(c) for c in cands):  # one picture never holds for 12 s
+            cands = [c for c in cands if c['key'] != prev]
+        cands.sort(key=lambda m: (same3(m), m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),
                                   uses.get(m['key'], 0), -m.get('self', 0)))  # the item the line was written for first
         m = cands[0] if cands and clip_ok(cands[0]) else next((c for c in cands if not c.get('video')), None)
         if not m:
