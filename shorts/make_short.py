@@ -479,7 +479,10 @@ def write(job, story, creds):
     errs, flat = [], {'lines': []}
     for attempt in range(6):
         u = user + ('' if not errs else '\n\nYOUR LAST ANSWER FAILED THESE CHECKS, FIX THEM:\n- ' + '\n- '.join(errs[:14]))
-        out, who = sv_llm.ask_json('short_script', SYSTEM, u)
+        try: out, who = sv_llm.ask_json('short_script', SYSTEM, u)
+        except Exception as e:   # Dec 16: the local model's engine crashed mid answer once; the next try works
+            print(f'  write try {attempt + 1}: the model stopped ({str(e)[:120]}), trying again'); errs = errs or ['no answer']
+            import time; time.sleep(20); continue
         out = out or {}
         rows = [r for r in out.get('lines', []) if isinstance(r, dict) and str(r.get('say', '')).strip()]
         flat = {'title': out.get('title'), 'lines': [str(r['say']).strip() for r in rows],
