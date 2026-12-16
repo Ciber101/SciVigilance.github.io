@@ -98,8 +98,13 @@ def _merge(ls):
 def has_text(im, strict=False):
     """True when the picture shows real text: two or more text lines, or one line across almost a third of the width
     (a title or a web address). strict (video frames): big text too, and one line across a fifth of the width."""
-    ls = text_lines(im, big=strict)
-    return len(ls) >= 2 or any(x1 - x0 >= (0.2 if strict else 0.3) * WORK_W for _, _, x0, x1 in ls)
+    found = lambda ls: len(ls) >= 2 or any(x1 - x0 >= (0.2 if strict else 0.3) * WORK_W for _, _, x0, x1 in ls)
+    if found(text_lines(im, big=strict)): return True
+    if not strict: return False
+    # very big title letters have so few edges at working size that they are only seen softened (as a thumbnail)
+    if not isinstance(im, Image.Image): im = Image.fromarray(np.asarray(im).astype(np.uint8))
+    w, h = im.size
+    return found(text_lines(im.resize((360, max(8, round(h * 360 / w))), Image.BILINEAR), big=True))
 
 
 def video_clean(path, scan=60, step=0.5):

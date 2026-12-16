@@ -336,7 +336,7 @@ def score(ctx, m):
 MIN_SCORE = 3      # keyword score for a candidate to be judged by eye (CLIP) at all; see rank.py
 CAND_SCORE = 1     # downloaded as a candidate when it shares at least a name or a visible thing with a line
 CLIP_MIN = float(os.environ.get('SV_CLIP_MIN', 0.20))     # how much a picture must look like its line (CLIP cosine)
-CLIP_MARGIN = float(os.environ.get('SV_CLIP_MARGIN', 0.0))  # ... and more than like any "not this" prompt
+CLIP_MARGIN = float(os.environ.get('SV_CLIP_MARGIN', 0.03))  # ... and more than like any "not this" prompt
 EVENT = re.compile(r'\b(arrival|arrives|arrived|media day|encapsulat\w*|ceremony|promo|promos|trailer|teaser|unboxing|'
                    r'shipping|shipped|transport\w*|truck|offload\w*|briefing|panel|award\w*|visit\w*|tour|reception|'
                    r'ribbon|groundbreaking|signing|exhibit\w*|booth|open house|parade|rally)\b', re.I)
@@ -353,7 +353,7 @@ def fetch_image(m, path):
     if not size: return None
     from PIL import Image
     import textcheck
-    if textcheck.has_text(Image.open(path)):
+    if textcheck.has_text(Image.open(path), strict=True):  # big title text too ('GIANT COSMIC CAT SPOTTED!')
         print(f"    skipped (shows text): {clip(m['title'], 60)}"); os.remove(path); return None
     m['url'] = url; return size
 
@@ -461,7 +461,9 @@ def media(job, slot, story, meta):
     if story.get('image', {}).get('url') and gov(story['image']['url']):
         hits.append({'url': story['image']['url'], 'title': story['image'].get('alt') or story['title'], 'desc': story['title'],
                      'kw': '', 'credit': story['image'].get('credit', ''), 'license': 'Public domain', 'src': 'article'})
-    queries = list(dict.fromkeys(q for q in [c['query'] for c in ctxs if c['query']] + list((meta.get('search') or [])[:4])))
+    # each line's query, each named thing on its own (James Webb Space Telescope, Hubble Space Telescope), the story's searches
+    each = [e for c in ctxs for e in c['ents'] if words(e) - GENERIC - STOP - COMMON]
+    queries = list(dict.fromkeys(q for q in [c['query'] for c in ctxs if c['query']] + each + list((meta.get('search') or [])[:4])))
     n_svs = 0
     for q in queries:
         found = []
@@ -480,7 +482,7 @@ def media(job, slot, story, meta):
         ranked = sorted(((10 if trusted(m) and score(ctx, m) > -99 else score(ctx, m), k) for k, m in enumerate(hits)), reverse=True)
         have = sum(1 for g in got if score(ctx, g) >= CAND_SCORE or trusted(g))
         for sc, k in ranked:
-            if sc < CAND_SCORE or have >= 5: break
+            if sc < CAND_SCORE or have >= 8: break
             m = hits[k]
             if id(m) in tried: continue
             tried.add(id(m))
@@ -584,8 +586,14 @@ UNIT_STOP = set('the a an and of to in on at by for with from is was are were ha
 def figure(line, headline=''):
     """The date or number a fact card shows for a line: 'Jan. 4, 2027', '$4.1 billion', '3 orbital vehicles'."""
     found = []
-    for m in FIGURE.finditer(line):
-        f = m.group(0).strip(' ,.')
+    ms, pos = [], 0
+    while (m := FIGURE.search(line, pos)):  # a skipped match must not hide the date right after it ('point 2 on Dec. 8')
+        ms.append(m); pos = m.start() + 1
+    for m in ms:
+        if any(o.start() < m.start() < o.end() for o in ms if o is not m and o.start() < m.start()) and m.start() > 0 and not line[m.start() - 1].isspace(): continue
+        f = m.group(0).split(',')[0].strip(' ,.') if not re.match(r'[A-Z][a-z]+\.?\s+\d', m.group(0)) else m.group(0).strip(' ,.')
+        if re.search(r'\b(point|phase|stage|flight|level|block|pad|number|no\.?)\s$', line[:m.start()], re.I): continue
+        if m.start() and line[m.start() - 1].isalpha(): continue  # the 2 of L2, the 9 of B9
         if re.search(r"[A-Z][\w'-]*\s$", line[:m.start()]) and not re.match(r'\$|[A-Z]', f): continue  # Falcon 9, Artemis 2
         ws = f.split()
         while len(ws) > 1 and ws[-1].lower() in UNIT_STOP: ws.pop()  # '3 vehicles to' -> '3 vehicles'
@@ -654,7 +662,7 @@ def storyboard(job):
         try:
             if key and key.startswith('vid/'):
                 fr = os.path.join(job, 'work_frame.jpg')
-                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-ss', '1', '-i', os.path.join(job, key), '-frames:v', '1', fr], stdin=subprocess.DEVNULL)
+                subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-ss', f"{r.get('at') or 1:.2f}", '-i', os.path.join(job, key), '-frames:v', '1', fr], stdin=subprocess.DEVNULL)
                 th = Image.open(fr).convert('RGB')
             elif key:
                 th = Image.open(os.path.join(job, 'img', key + '.jpg')).convert('RGB')
@@ -696,13 +704,19 @@ def shots(job, slot, meta, creds):
     T0 = [starts[i] for i in range(n)]; T1 = [starts[i + 1] if i + 1 < n else dur for i in range(n)]
     rk = (jload(os.path.join(job, 'rank.json')) or {}).get('scores', {})
     byk = {m['key']: m for m in creds}
+    story_w = set().union(set(), *[words(e) for c in ctxs for e in c['ents']]) - GENERIC - STOP - COMMON
+
+    def on_story(m):
+        """The source article's own media, or a NASA visualization whose title names something the story names
+        (not Trojan asteroids or a cosmic cat for a Roman telescope story)."""
+        return m.get('src') == 'article' or (m.get('src') == 'svs' and bool(words(m.get('title', '')) & story_w))
 
     def fits(i, m):
         """(fits, CLIP score, keyword score): a picture fits a line when it looks like the line (CLIP) more than
         like any 'not this' prompt and isn't ruled out by its title (people, events, promos)."""
         kw = score(ctxs[i], m)
         r = rk.get(m['key'])
-        if kw <= -99 or not r: return False, 0.0, kw
+        if kw <= -99 or not r or not (kw >= MIN_SCORE or on_story(m)): return False, 0.0, kw
         c = r['lines'][i]
         if m.get('video') and not any(cc[1] - cc[0] >= T1[i] - T0[i] + 0.6 for cc in m.get('clean', [[0, m.get('dur', 0)]])):
             return False, c, kw
@@ -717,10 +731,10 @@ def shots(job, slot, meta, creds):
     for r_, c_ in assign(W):
         if W[r_][c_] > 0: given[slots[r_]] = creds[c_]
     used = {m['key']: 1 for m in given.values()}
-    # a line with nothing of its own: the best fitting picture from a line at least two away (each shown twice at most)
+    # a line with nothing of its own: the best fitting picture from a line at least two away (each shown 3 times at most)
     for i in slots:
         if i in given: continue
-        opts = [(F[i, k][1], k) for k in used if used[k] < 2 and F[i, k][0] and
+        opts = [(F[i, k][1], k) for k in used if used[k] < 3 and F[i, k][0] and
                 all(abs(i - j) >= 2 for j, g in given.items() if g['key'] == k)]
         if opts:
             k = max(opts)[1]; given[i] = byk[k]; used[k] += 1
@@ -740,12 +754,12 @@ def shots(job, slot, meta, creds):
             ok_, c, kw = fits(i, m); r = rk.get(m['key'], {})
             if m.get('video'):
                 cc = next(cc for cc in sorted(m.get('clean', [[0, m['dur']]])) if cc[1] - cc[0] >= need)
-                sh.append([t0, 'vfit', m['key'], round(cc[0] + min(1.0, (cc[1] - cc[0] - need) / 2), 2)])
+                sh.append([t0, 'vfit', m['key'], round(cc[0] + min(1.0, (cc[1] - cc[0] - need) / 2), 2)]); at = sh[-1][3] + (t1 - t0) / 2
             else:
-                sh.append([t0, 'fit', m['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)])
+                sh.append([t0, 'fit', m['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)]); at = None
             labels.append([t0, t1, short_credit(m)])
             plan.append({'line': i + 1, 'kind': sh[-1][1], 'key': m['key'], 'title': clip(m.get('title', ''), 70), 'src': m.get('src'),
-                         'clip': round(c, 3), 'not_this': round(r.get('neg', 0), 3), 'not_this_what': r.get('neg_what'), 'keywords': kw})
+                         'clip': round(c, 3), 'not_this': round(r.get('neg', 0), 3), 'not_this_what': r.get('neg_what'), 'keywords': kw, 'at': at})
         elif (ctx['inherited'] and sh and sh[-1][1] in ('fit', 'vfit') and labels):
             labels[-1][1] = t1; plan.append({'line': i + 1, 'kind': 'same', 'key': sh[-1][2]})  # same subject: keep it on screen
         else:
