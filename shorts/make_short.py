@@ -128,11 +128,12 @@ Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appea
 A line that says a mission released, took or made images is shown only with those images (or a QUOTES line); a picture of the same kind of thing from another telescope is not those images, so write that line about the thing itself instead.
 The kicker and sub never repeat the headline's words and never give a second number next to the headline's number.
 NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Say what happened, who did it, how, and what the source says comes next.
+Say each fact once: a distance, date or number appears in one line only (give miles and km together in that one line). Each line makes sense heard alone: never start with "The same", "Likewise", "Similarly" or "As with", and never lean on an earlier line's words. After line 1, call the main subject by its short name (Roman, Webb, Hubble).
 No first person (I, we, our, us). No questions to the viewer. No dashes. Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing its item shows (the spacecraft, robot, company, place or thing) instead of it or they.
 Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
  "lines": [{"say": "the narration sentence", "show": "M3 or Q2", "kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}]}
-9 to 11 lines, 140 to 165 words in total. Line 1 states the news itself. The last line says what the source says happens next, with its date when the source gives one.
+9 to 11 lines, 140 to 165 words in total. Line 1 states the news itself and is shown with a picture of the main subject itself (the spacecraft, robot or thing) when the MEDIA list has one. The last line says what the source says happens next, with its date when the source gives one.
 kicker, headline and sub are shown on screen above the item while the line is read; the headline is a short fact from the line (a number with its unit, a name, a place). They only say what that line says: no number the line doesn't say."""
 
 
@@ -182,6 +183,17 @@ def fix_beats(lines, beats):
         if b.get('kicker') and wd(b['kicker']) and wd(b['kicker']) <= wd(b.get('headline', '')): b['kicker'] = ''   # EXOPLANETS over EXOPLANETS
         if b.get('sub') and wd(b['sub']) <= wd(b.get('headline', '')): b['sub'] = ''
         if nums(b.get('kicker', '')) and nums(b.get('headline', '')) and nums(b['kicker']) != nums(b['headline']): b['kicker'] = ''  # FIVE YEARS over 20 YEARS
+        # the line's hedges stay on screen (Dec 16 review: 20 YEARS for "at least 20 years", "Expanding universe" for "may be accelerating")
+        hl = b.get('headline', '')
+        for n in sorted(nums(hl), key=len, reverse=True):
+            hm = re.search(HEDGE + r'\s+(?:a\s+)?' + re.escape(n), l, re.I) or re.search(HEDGE + r'\s+[\d,.]*' + re.escape(n), l, re.I)
+            if hm and not re.match(HEDGE, hl.strip(), re.I):
+                b['headline'] = re.match(HEDGE, hm.group(0), re.I).group(0).upper() + ' ' + hl.strip(); break
+        mod = re.search(r'\b(may|might|could)\b', l, re.I)
+        if mod:
+            pre = l[:mod.start()]
+            for k in ('sub', 'kicker'):
+                if b.get(k) and not said(b[k], pre): b[k] = ''
     return bad
 
 
@@ -191,8 +203,9 @@ SAID_SKIP = set('and the of to a an in on at by for with from is are its it as o
 def said(text, line):
     """Every word of an on screen text is in its spoken line (matched on its first 5 letters, numbers by value)."""
     stem = lambda w: re.sub(r'(ing|ed|es|e|s)$', '', w)[:5] if len(w) > 3 else w
-    have = {stem(w) for w in re.findall(r"[a-z0-9]+", line.lower())} | nums(line)
-    for w in re.findall(r"[a-z0-9]+", (text or '').lower()):
+    join = lambda t: re.sub(r'([a-z])-([a-z])', r'\1\2', (t or '').lower())   # close-up is one word: "close planets" is not said
+    have = {stem(w) for w in re.findall(r"[a-z0-9]+", join(line))} | nums(line)
+    for w in re.findall(r"[a-z0-9]+", join(text)):
         if w in SAID_SKIP or w in nums(text): continue
         if stem(w) not in have: return False
     return True
@@ -208,6 +221,28 @@ def alike(t1, t2):
     return bool(a and b) and len(a & b) / len(a | b) >= 0.5
 
 
+BACKREF = re.compile(r'^\s*(the same|same goes|same is|likewise|similarly|as with|this is also|that is also|also like)\b', re.I)
+DIST = re.compile(r'\b\d[\d,.]*\s*(?:million|billion|thousand)?\s*(?:miles|km|kilometers|kilometres|light[- ]years)\b|'
+                  r'\b(?:a|one)\s+(?:million|billion|thousand)\s+(?:miles|km|kilometers|kilometres|light[- ]years)\b', re.I)
+HEDGE = r'(?:about|around|roughly|nearly|almost|approximately|more than|over|at least|up to|as many as|as much as)'
+NUMPH = r'((?:\d[\d,.]*|a|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|fifty|hundred)\s+(?:million|billion|thousand|hundred)?\s*[a-z]+)'
+
+
+def dropped_hedges(line, source):
+    """Number phrases the source gives with a hedge ('about a million miles', 'at least 20 years') that the line says
+    without it (Dec 16 review: 'a million miles', and '20 YEARS' for 'could persist for at least 20')."""
+    out = []
+    for m in re.finditer(HEDGE + r'\s+' + NUMPH, source, re.I):
+        ph = re.sub(r'\s+', ' ', m.group(1).lower()).strip()
+        if len(ph.split()) < 2: continue
+        low = re.sub(r'\s+', ' ', line.lower())
+        for k in re.finditer(re.escape(ph), low):
+            before = low[max(0, k.start() - 24):k.start()]
+            if not re.search(HEDGE + r'\s*$', before) and not re.search(r'\(\s*$', before):
+                out.append(re.sub(r'\s+', ' ', m.group(0))); break
+    return sorted(set(out))
+
+
 def check(out, source):
     errs = []
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
@@ -221,6 +256,10 @@ def check(out, source):
         if re.search(r'[—–]|\s-\s', l): errs.append(f'line {i + 1} has a dash')
         if l.endswith('?'): errs.append(f'line {i + 1} is a question')
         if VIEW.search(l): errs.append(f'line {i + 1} states a view ("{VIEW.search(l).group(0)}"), facts only: {l}')
+        if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
+        for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
+    dist = [i + 1 for i, l in enumerate(lines) if DIST.search(l)]
+    if len(dist) > 1: errs.append(f'lines {", ".join(map(str, dist))} each give a distance; say a distance once (miles and km together in one line)')
     beats = out.get('beats', [])
     if len(beats) != len(lines): errs.append(f'{len(beats)} beats for {len(lines)} lines, need one per line')
     for i, b in enumerate(beats):
@@ -857,6 +896,7 @@ def no_ids(s):
 def credit_title(t, n=42):
     """A title that fits the credit line, cut at a whole phrase (Dec 16: 'Artist's impression of the expected dark')."""
     t = re.sub(r'\s*\([^)]*\)\s*', ' ', t).strip()
+    t = re.sub(r'\s*-\s+|\s+-\s*', ' - ', t)   # 'Animation- James Webb' is a separator, not a hyphen (Dec 16 review)
     t = re.sub(r'\b(Sun-Earth )?Lagrange Point 2\b', 'L2', t, flags=re.I)
     if len(t) > n: t = re.sub(r'(\s+(Beauty|Pass|Animation|Visualization|Video|Footage|Image|Photo|360|\d{4}))+$', '', t, flags=re.I)
     if len(t) <= n: return t.rstrip(' ,;:-')
@@ -969,7 +1009,9 @@ def seg_dark(job, m, a, b):
         r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', f'{t:.2f}', '-i', os.path.join(job, m['key']), '-frames:v', '1',
                             '-vf', f'scale={gw}:{gh},format=gray', '-f', 'rawvideo', '-'], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
         if len(r.stdout) == gw * gh:
-            f = np.frombuffer(r.stdout, np.uint8).reshape(gh, gw); n += card_dark(f, trim=False); st.append(f'{f.mean():.0f}/{(f > 50).mean():.3f}')
+            f = np.frombuffer(r.stdout, np.uint8).reshape(gh, gw)
+            n += card_dark(f, trim=False) or (f.mean() < 16 and (f > 50).mean() < 0.08)   # a dim clip reads dark on a phone (Dec 16 review: mean 13)
+            st.append(f'{f.mean():.0f}/{(f > 50).mean():.3f}')
         else: n += 1; st.append('none')
     print(f"    {clip(m['title'], 40)} {a:.1f}-{b:.1f} s: mean/bright {' '.join(st)}{' dark' if n * 2 >= 4 else ''}")
     return n * 2 >= 4

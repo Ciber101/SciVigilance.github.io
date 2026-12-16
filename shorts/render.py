@@ -466,14 +466,17 @@ def quote_panel(s):
     pf = font('bold', 30); tw = d.textlength(pill, font=pf)
     d.rounded_rectangle((pad, 96, pad + tw + 48, 150), 27, fill=(*ORANGE, 255))
     d.text((pad + 24, 123), pill, font=pf, fill=(*WHITE, 255), anchor='lm')
-    f, lines, sz = fit_text(d, text, 'bold', 64, 38, pw - 2 * pad, 10)
-    lh = int(sz * 1.34)
+    top, bottom = 200, ph - 175            # the sentence never reaches the source line (Dec 16 review: it overlapped "observations.")
+    for sz in range(64, 25, -2):
+        f = font('bold', sz); lines = wrap(d, text, f, pw - 2 * pad, 99) or [text]
+        lh = int(sz * 1.34)
+        if all(d.textlength(l, font=f) <= pw - 2 * pad for l in lines) and lh * (len(lines) - 1) + sz + 18 <= bottom - top: break
     norm = lambda w: re.sub(r'[^a-z0-9]', '', w.lower())
     toks = text.split(); hw = [norm(w) for w in hl.split() if norm(w)]
     on = set()
     for i in range(len(toks) - len(hw) + 1):   # the spoken words, as a run of the sentence's own words
         if hw and [norm(w) for w in toks[i:i + len(hw)]] == hw: on = set(range(i, i + len(hw))); break
-    y = max(200, int((ph - 230 - lh * len(lines)) / 2) + 120); k = 0
+    y = max(top, min(int((ph - 230 - lh * len(lines)) / 2) + 120, bottom - (lh * (len(lines) - 1) + sz + 18))); k = 0
     for ln in lines:
         x = pad
         for w in ln.split(' '):
@@ -504,8 +507,12 @@ def frame_of(job, i, t, preview=False):
         return cover(img(job, k), c, z0 + (z1 - z0) * p)
     if kind in ('fit', 'pan'):
         k = s[2]; im = img(job, k)
-        if kind == 'fit' and len(s) > 5 and s[5] and k not in _INNER:   # a labeled diagram: the whole picture, no crop or pan
-            _INNER[k] = (im.size[0], im.size[1], 0, 0, 0, 0, True)
+        if kind == 'fit' and len(s) > 5 and s[5] and k not in _INNER:   # a labeled diagram: every part of it is seen
+            iw, ih = im.size; A = MEDIA_W / MEDIA_H
+            if iw / ih > A * 1.25:   # a wide one fills the card's height and pans from its left edge to its right edge
+                _INNER[k] = (ih * A, ih, 0, 0, iw - ih * A, 0, False)   # (Dec 16 review: shown whole it left black bands and tiny labels)
+            else:
+                _INNER[k] = (iw, ih, 0, 0, 0, 0, True)
         z = (s[3] + (s[4] - s[3]) * p) if kind == 'fit' else 1.0 + 0.03 * p
         fg = card_image(im, k, z, p)
         if _INNER[k][6]:   # a whole picture on its own background color: the screen behind is that color, darker
