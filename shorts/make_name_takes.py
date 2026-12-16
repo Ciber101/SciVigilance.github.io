@@ -6,6 +6,7 @@ r"""Golden takes: hear about 20 takes of one name, pick the one that sounds righ
                                                   take01.wav ... take20.wav, listen.wav (a voice says the take's
                                                   number before each one), takes.json (respelling, sounds heard,
                                                   passes the sound check or not)
+  %VENV% shorts\make_name_takes.py NASA --say Nassa  all 20 takes said one way (a comma list for more)
   %VENV% shorts\make_name_takes.py NASA --pick 7  saves take 7 as ~/ShortsRender/golden/nasa.wav
 
 Each take is the name said inside a plain sentence ("The update came from NASA today."), found by its sounds
@@ -41,7 +42,7 @@ def quiet_cut(a, s, e, ws=(-0.06, 0.03), we=(-0.03, 0.06)):
     return q(s, *ws), q(e, *we)
 
 
-def make(name):
+def make(name, only=None):
     import soundfile as sf, torch
     from chatterbox.tts import ChatterboxTTS
     from faster_whisper import WhisperModel
@@ -62,11 +63,11 @@ def make(name):
         return V.trim(w.squeeze().float().cpu().numpy().astype(np.float32))
 
     rows, listen, k = [], [], 0
-    variants = e['say']
+    variants = only or e['say']
     per = max(1, -(-20 // len(variants)))
     for vi, sp in enumerate(variants):
-        for j in range(per):
-            if k >= 20: break
+        for j in range(per * 2):  # takes Whisper can't place are skipped, so try up to twice as many
+            if k >= 20 or k >= per * (vi + 1): break
             sent = CARRIERS[j % len(CARRIERS)]
             a = say(V.tts_normalize.normalize(sent.format(sp)), 7001 + 97 * vi + j)
             a16 = np.interp(np.arange(0, len(a), V.SR / 16000), np.arange(len(a)), a).astype(np.float32)
@@ -88,7 +89,7 @@ def make(name):
             ok = bool(loc and loc[3]) if ph else not bad
             k += 1
             sf.write(os.path.join(out, f'take{k:02d}.wav'), cut, V.SR)
-            rows.append({'take': k, 'said_as': sp, 'sounds': sounds, 'passes_sound_check': ok, 'heard_line_ok': not bad})
+            rows.append({'take': k, 'said_as': sp, 'seed': 7001 + 97 * vi + j, 'sounds': sounds, 'passes_sound_check': ok, 'heard_line_ok': not bad})
             listen += [say(f'Take {NUMS[k - 1]}.', 11), np.zeros(int(0.35 * V.SR), np.float32), cut, np.zeros(int(0.9 * V.SR), np.float32)]
             print(f'take {k}: said as "{sp}", sounds /{sounds}/', 'passes' if ok else 'FAILS the sound check', flush=True)
     if not rows: raise SystemExit('NAME_TAKES_FAILED no usable take')
@@ -110,7 +111,8 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if not a: raise SystemExit(__doc__)
     if '--pick' in a: pick(a[0], a[a.index('--pick') + 1]); sys.exit(0)
+    only = [x.strip() for x in a[a.index('--say') + 1].split(',') if x.strip()] if '--say' in a else None
     import qwen_lock
     if not qwen_lock.acquire('name-takes', wait=3 * 3600, hold=3600, pid=os.getpid()): raise SystemExit('NAME_TAKES_FAILED GPU lock busy')
-    try: make(a[0])
+    try: make(a[0], only)
     finally: qwen_lock.release('name-takes')

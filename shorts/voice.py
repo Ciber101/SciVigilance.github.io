@@ -8,7 +8,7 @@ r"""SciVigil short narration: Chatterbox voice, checked word by word with Whispe
 
 How a line is made:
   1. scripts/tts_normalize.py turns the line into what the voice should say (numbers, dates, money, acronyms,
-     scripts/pronounce.json respellings such as NASA -> Nahsa, IMAP -> Eye-map).
+     scripts/pronounce.json respellings such as NASA -> Nassa, IMAP -> Eye-map).
   2. Chatterbox says it. Whisper writes down what it heard, with no hint of what to expect. The heard words are
      compared with the WRITTEN words of the line (NASA = nasa, 2027 = twenty twenty-seven). EVERY word counts:
      a word missing, added or heard as another word is wrong ("their"/"there" and our own respelling written
