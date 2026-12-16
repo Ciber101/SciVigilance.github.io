@@ -89,7 +89,7 @@ def alive(pid):
     except Exception: return False
 
 
-def push_review(name, job, out):
+def push_review(name, job, out, steps=()):
     """Copy the review pack (or what exists after a failure) to the private review repo and push. Returns the commit."""
     if not os.path.isdir(os.path.join(REVIEW_REPO, '.git')):
         c, o = git(['clone', '-q', '-b', REVIEW_BRANCH, REVIEW_URL, REVIEW_REPO], SHORTS_DIR)
@@ -99,10 +99,11 @@ def push_review(name, job, out):
     git(['checkout', '-q', REVIEW_BRANCH], REVIEW_REPO); git(['pull', '-q', '--rebase', 'origin', REVIEW_BRANCH], REVIEW_REPO)
     dst = os.path.join(REVIEW_REPO, name)
     shutil.rmtree(dst, ignore_errors=True); os.makedirs(dst, exist_ok=True)
-    if os.path.isdir(os.path.join(job, 'review')): shutil.copytree(os.path.join(job, 'review'), dst, dirs_exist_ok=True)
+    # the review folder only when this run made it (an older one holds the last render's plan and storyboard)
+    if 'review' in steps and os.path.isdir(os.path.join(job, 'review')): shutil.copytree(os.path.join(job, 'review'), dst, dirs_exist_ok=True)
     for f in ['voice_report.json', 'plan.json', 'storyboard.jpg', 'shots.json', 'timing.json', 'lines.json', 'credits.json',
-              'rank.json', 'script.json', 'pronounce_review.json']:
-        if os.path.exists(os.path.join(job, f)) and not os.path.exists(os.path.join(dst, f)): shutil.copy(os.path.join(job, f), dst)
+              'rank.json', 'script.json', 'pronounce_review.json']:  # the job's own files are always the newest
+        if os.path.exists(os.path.join(job, f)): shutil.copy(os.path.join(job, f), dst)
     open(os.path.join(dst, 'run_output.txt'), 'w', encoding='utf-8').write(out[-200000:])
     git(['add', '-A', name], REVIEW_REPO)
     c, o = git(['-c', 'user.name=Ciber101', '-c', 'user.email=Ciber101@users.noreply.github.com', 'commit', '-q', '-m',
@@ -145,7 +146,7 @@ def testshort(argv):
         for f, k in (('review/timeline.json', 'length'), ('timing.json', 'duration')):
             try: length = json.load(open(os.path.join(job, f), encoding='utf-8'))[k]; break
             except Exception: pass
-        commit, err = push_review(name, job, out)
+        commit, err = push_review(name, job, out, steps.split(','))
         print(f"testshort: {'SHORT_OK' if ok else 'SHORT_FAILED ' + why[:160]} | length {length if length is not None else '-'} s"
               f" | {round((time.time() - t0) / 60, 1)} min | review {commit or 'NOT PUSHED ' + err}")
         print('CONTROL_OK testshort' if ok and commit else 'CONTROL_FAILED testshort')
