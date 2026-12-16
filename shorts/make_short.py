@@ -263,6 +263,9 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         if sub['kind'] == 'none':
             errs.append(f'line {i + 1} names nothing a picture can show; name the thing in its picture: {say}'); out.append(None); continue
         ok = [k for k, m in enumerate(creds) if S.shows(sub, m['title'], say)]
+        if not ok and sub['kind'] == 'place' and sub.get('also'):   # 'Roman reached L2' with no L2 picture: Roman, which is there
+            msub = {'kind': 'main', 'about': sub['about'], 'need': sub['also'], 'also': []}
+            ok = [k for k, m in enumerate(creds) if S.shows(msub, m['title'], say)]
         want = int(pick[1:]) - 1 if pick.startswith('M') and pick[1:].isdigit() else -1
         prev = out[-1]['key'] if out and out[-1] and out[-1].get('kind') == 'm' else None
         both = sub.get('also') or (main if sub['kind'] == 'place' else [])   # Roman at L2 before any L2 picture
@@ -909,7 +912,7 @@ def empty_look(job, m):
         if len(r_) and len(c_): g = g[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
     # nearly empty, or a faint thin-line diagram on black (Dec 16: the L2 orbit animation read as a dark screen even when
     # panned); a star field or a bright diagram is not
-    _EMPTY[k] = bool(g is not None and (((g > 50).mean() < 0.006 and g.mean() < 15) or ((g > 50).mean() < 0.05 and g.mean() < 10)))
+    _EMPTY[k] = bool(g is not None and (((g > 50).mean() < 0.006 and g.mean() < 15) or (g.shape[1] > 2.0 * g.shape[0] and g.mean() < 12)))
     if _EMPTY[k]: print(f"    nearly empty or faint on black, not used: {clip(m['title'], 60)}")
     return _EMPTY[k]
 
