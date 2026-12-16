@@ -372,7 +372,7 @@ def explainers(force=False):
             print(f'explainers: {key} writer failed after {time.time() - t0:.0f}s; keeping old file:', ex, file=sys.stderr)
             return key, {}, None
 
-    workers = 1 if sv_llm.MODE == 'ollama' else 4  # one local model works best one job at a time
+    workers = 1 if sv_llm.MODE == 'local' else 4  # one local model works best one job at a time
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
         outs = {k: (o, w) for k, o, w in ex.map(lambda p: write_set(p[0], p[2]), plan)}
     writers = sorted({w for _, w in outs.values() if w})

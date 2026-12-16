@@ -1,0 +1,26 @@
+{
+  "_about": "The one place that says which local model writes SciVigil text (site, shorts, newsletter, long forms). To switch models, change \"use\". The X bot in n8n has its own copy of url/model in its four LLM nodes.",
+  "use": "qwen4_fast",
+  "fallback": "ollama_qwen4",
+  "models": {
+    "qwen4_fast": {
+      "api": "openai",
+      "url": "http://127.0.0.1:8084",
+      "model": "qwen4-35b-a3b",
+      "key": "local",
+      "temperature": 0.3,
+      "max_tokens": 16384,
+      "reasoning": "off",
+      "reasoning_for": {"explainers": "low", "short_script": "low", "longform": "low"},
+      "launcher": "C:\\Users\\robbi\\Desktop\\Start qwen4_fast.cmd"
+    },
+    "ollama_qwen4": {
+      "_about": "The old setup before 2026-12-16 (Ollama, first installed qwen model, which was qwen4-512k:latest). Set \"use\" to this to roll back.",
+      "api": "ollama",
+      "url": "http://localhost:11434",
+      "model": "",
+      "temperature": 0.3,
+      "num_ctx": 32768
+    }
+  }
+}

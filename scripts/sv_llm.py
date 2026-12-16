@@ -2,24 +2,33 @@
 """One place to ask a model for JSON. Used by scripts/writer.py.
 
 Tommy's rule: scripts do the work, a model only fills gaps, and Claude stays out unless asked for.
-Order (SV_WRITER env, default "ollama"):
-  ollama -> local Ollama (Qwen) only, the default
-  auto   -> headless Claude Code (`claude -p`, no tools), then local Ollama if that fails
+Order (SV_WRITER env, default "local"):
+  local  -> the local model in scripts/llm.json only, the default ("ollama" means the same, kept for old setups)
+  auto   -> headless Claude Code (`claude -p`, no tools), then the local model if that fails
   claude -> Claude Code only
   files  -> no model: writes work/llm/<name>.request.json and reads work/llm/<name>.response.json
             (for testing by hand: run once to get the request, write the response, run again)
 
+Which local model: scripts/llm.json ("use" picks a profile, "fallback" is tried only when that server is not running).
+  api "openai" -> POST <url>/v1/chat/completions (qwen4_fast on 8084), thinking set per job by "reasoning"/"reasoning_for"
+  api "ollama" -> POST <url>/api/chat (the old Ollama setup)
+
 Env knobs:
+  SV_LLM           profile name in llm.json, overrides "use"
   SV_CLAUDE        path to the claude CLI (default: found on PATH)
   SV_CLAUDE_MODEL  model alias for claude -p (default: sonnet)
-  SV_OLLAMA_URL    default http://localhost:11434
-  SV_OLLAMA_MODEL  default: first installed model with "qwen" in its name, else the first model
+  SV_OLLAMA_URL / SV_OLLAMA_MODEL   still override url/model of an "ollama" profile
+
+Quick check from a terminal:  py -3.14 scripts/sv_llm.py test     (one tiny call, prints model, time, answer)
 """
-import json, os, re, shutil, subprocess, sys, time, urllib.request
+import json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = os.path.join(ROOT, 'work')
-MODE = os.environ.get('SV_WRITER', 'ollama').lower()
+MODE = os.environ.get('SV_WRITER', 'local').lower()
+if MODE == 'ollama':
+    MODE = 'local'  # old name for the same thing
+CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'llm.json')
 
 
 class LLMError(Exception):
@@ -117,41 +126,130 @@ def claude_json(system, user, timeout=1500):
     return extract_json(out.get('result') or '')
 
 
-def _ollama_get(url, timeout=10):
-    return json.load(urllib.request.urlopen(url, timeout=timeout))
+def _get(url, timeout=10, headers=None):
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=timeout))
 
 
-def ollama_model(base):
-    m = os.environ.get('SV_OLLAMA_MODEL')
-    if m:
-        return m
-    names = [x['name'] for x in _ollama_get(base + '/api/tags').get('models', [])]
-    if not names:
-        raise LLMError('ollama has no models installed')
-    return next((n for n in names if 'qwen' in n.lower()), names[0])
-
-
-def ollama_json(system, user, timeout=3600):
-    base = os.environ.get('SV_OLLAMA_URL', 'http://localhost:11434').rstrip('/')
+def load_config():
     try:
-        model = ollama_model(base)
-    except LLMError:
-        raise
+        cfg = json.load(open(CONFIG, encoding='utf-8'))
     except Exception as ex:
-        raise LLMError(f'ollama not reachable at {base}: {ex}')
-    body = json.dumps({'model': model, 'stream': False, 'format': 'json',
-                       'options': {'temperature': 0.3, 'num_ctx': 32768},
-                       'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}).encode()
+        raise LLMError(f'cannot read {CONFIG}: {ex}')
+    models = cfg.get('models') or {}
+    use = os.environ.get('SV_LLM') or cfg.get('use')
+    if use not in models:
+        raise LLMError(f'llm.json: no model profile named {use!r}')
+    fb = cfg.get('fallback')
+    return use, models, (fb if fb in models and fb != use else None)
+
+
+def profile(name=None):
+    """(profile_name, settings) for the profile in use, or the one named."""
+    use, models, _ = load_config()
+    name = name or use
+    p = dict(models[name])
+    if p.get('api') == 'ollama':
+        p['url'] = os.environ.get('SV_OLLAMA_URL') or p.get('url') or 'http://localhost:11434'
+        p['model'] = os.environ.get('SV_OLLAMA_MODEL') or p.get('model') or ''
+    p['url'] = p['url'].rstrip('/')
+    return name, p
+
+
+def reasoning_for(p, job):
+    for prefix, level in (p.get('reasoning_for') or {}).items():
+        if job.startswith(prefix):
+            return level
+    return p.get('reasoning', 'off')
+
+
+def _down(ex):
+    """True when the server is simply not running (connection refused), as opposed to a slow or bad answer."""
+    r = getattr(ex, 'reason', ex)
+    return isinstance(r, ConnectionRefusedError) or 'refused' in str(r).lower() or 'actively refused' in str(r).lower()
+
+
+class ServerDown(LLMError):
+    pass
+
+
+def _post(url, body, headers, timeout):
+    try:
+        return json.load(urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(),
+                         {'Content-Type': 'application/json', **headers}), timeout=timeout))
+    except urllib.error.HTTPError as ex:
+        raise LLMError(f'{url} HTTP {ex.code}: {ex.read()[:300].decode("utf-8", "replace")}')
+    except Exception as ex:
+        if _down(ex):
+            raise ServerDown(f'nothing answering at {url}')
+        raise LLMError(f'{url} failed: {ex}')
+
+
+def _clean(text):
+    return re.sub(r'<think>[\s\S]*?</think>', '', text or '').strip()
+
+
+def openai_text(p, system, user, job, timeout=3600, max_tokens=None):
+    level = reasoning_for(p, job)
+    body = {'model': p['model'], 'stream': False, 'temperature': p.get('temperature', 0.3),
+            'max_tokens': max_tokens or p.get('max_tokens', 16384),
+            'messages': ([{'role': 'system', 'content': system}] if system else []) + [{'role': 'user', 'content': user}],
+            'chat_template_kwargs': {'enable_thinking': level != 'off'}}
+    if level != 'off':
+        body['reasoning_effort'] = level
+    r = _post(p['url'] + '/v1/chat/completions', body, {'Authorization': 'Bearer ' + p.get('key', 'local')}, timeout)
+    try:
+        ch = r['choices'][0]
+    except Exception:
+        raise LLMError(f'unexpected answer: {str(r)[:300]}')
+    if ch.get('finish_reason') == 'length':
+        raise LLMError(f'answer cut off at max_tokens ({body["max_tokens"]}, thinking {level})')
+    return _clean((ch.get('message') or {}).get('content')), level
+
+
+def ollama_text(p, system, user, job, timeout=3600, max_tokens=None):
+    model = p['model']
+    if not model:
+        try:
+            names = [x['name'] for x in _get(p['url'] + '/api/tags').get('models', [])]
+        except Exception as ex:
+            raise (ServerDown if _down(ex) else LLMError)(f'ollama not reachable at {p["url"]}: {ex}')
+        if not names:
+            raise LLMError('ollama has no models installed')
+        model = p['model'] = next((n for n in names if 'qwen' in n.lower()), names[0])
+    opts = {'temperature': p.get('temperature', 0.3), 'num_ctx': p.get('num_ctx', 32768)}
+    if max_tokens:
+        opts['num_predict'] = max_tokens
+    body = {'model': model, 'stream': False, 'format': 'json', 'options': opts,
+            'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}
+    r = _post(p['url'] + '/api/chat', body, {}, timeout)
+    return _clean(r.get('message', {}).get('content', '')), 'default'
+
+
+def local_text(system, user, job='script', timeout=3600, max_tokens=None):
+    """Ask the local model in llm.json; returns (text, writer_name). Tries the fallback only if the main server isn't running."""
+    use, _, fb = load_config()
     from qwen_lock import qwen_lock  # one Qwen job at a time on the PC (site, shorts, newsletter, long forms, X bot)
-    try:
-        with qwen_lock(os.environ.get('SV_JOB', os.path.basename(sys.argv[0]) or 'script')):
-            t0 = time.time()
-            r = json.load(urllib.request.urlopen(urllib.request.Request(base + '/api/chat', body, {'Content-Type': 'application/json'}),
-                                                 timeout=timeout))
-    except Exception as ex:
-        raise LLMError(f'ollama call failed: {ex}')
-    print(f'  ollama ({model}) ok in {time.time() - t0:.0f}s', file=sys.stderr)
-    return extract_json(r.get('message', {}).get('content', ''))
+    tried = []
+    for name in [use] + ([fb] if fb else []):
+        name, p = profile(name)
+        call = openai_text if p.get('api') == 'openai' else ollama_text
+        try:
+            with qwen_lock(os.environ.get('SV_JOB', os.path.basename(sys.argv[0]) or 'script')):
+                t0 = time.time()
+                text, level = call(p, system, user, job, timeout, max_tokens)
+        except ServerDown as ex:
+            tried.append(str(ex)); print(f'  {name}: {ex}' + (', trying the fallback' if name == use and fb else ''), file=sys.stderr)
+            continue
+        except TimeoutError as ex:
+            raise LLMError(str(ex))
+        print(f'  {name} ({p["model"]}, thinking {level}) ok in {time.time() - t0:.0f}s', file=sys.stderr)
+        return text, name
+    raise LLMError('no local model running: ' + '; '.join(tried))
+
+
+def local_json(system, user, job='script', timeout=3600):
+    text, name = local_text(system, user, job, timeout)
+    return extract_json(text), name
 
 
 def files_json(name, system, user):
@@ -175,9 +273,22 @@ def ask_json(name, system, user, allow_fallback=True):
             return claude_json(system, user), 'claude'
         except LLMError as ex:
             errors.append(str(ex)); print('  ' + str(ex), file=sys.stderr)
-    if MODE == 'ollama' or (MODE == 'auto' and allow_fallback):
+    if MODE == 'local' or (MODE == 'auto' and allow_fallback):
         try:
-            return ollama_json(system, user), 'ollama'
+            return local_json(system, user, name)
         except LLMError as ex:
             errors.append(str(ex)); print('  ' + str(ex), file=sys.stderr)
     raise LLMError('; '.join(errors) or f'no writer for SV_WRITER={MODE}')
+
+
+if __name__ == '__main__':
+    if sys.argv[1:2] != ['test']:
+        print(__doc__); sys.exit(1)
+    name, p = profile()
+    print(f'profile {name}: {p.get("api")} {p["url"]} model {p["model"] or "(first qwen in Ollama)"}')
+    try:
+        t0 = time.time()
+        out, who = local_json('Reply with JSON only.', 'Return exactly {"ok": true}', 'test')
+        print(f'LLM_OK {who} {time.time() - t0:.1f}s -> {json.dumps(out)}')
+    except LLMError as ex:
+        print('LLM_FAILED', ex); sys.exit(2)
