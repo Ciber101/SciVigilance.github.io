@@ -952,6 +952,39 @@ def diagram(m):
     return bool(m.get('text') or (not m.get('video') and S.PLACE.search(m.get('title', ''))))
 
 
+def card_dark(f):
+    """A gray frame that reads as a dark screen in the card, letterbox bars cut first (the L2 strip); the frame check's test."""
+    import numpy as np
+    f = f.astype(np.float32); r_ = np.where(f.max(1) > 16)[0]; c_ = np.where(f.max(0) > 16)[0]   # only true black bars
+    if len(r_) and len(c_): f = f[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
+    return bool(f.std() < 5 or f.mean() < 10 or ((f > 50).mean() < 0.02 and f.mean() < 22) or (f.shape[1] > 2.0 * f.shape[0] and f.mean() < 12))
+
+
+def seg_dark(job, m, a, b):
+    """True when most of the clip between a and b seconds reads dark (Dec 16: the galaxy collision animation's dark stretch)."""
+    import numpy as np
+    gw, gh, n = 96, 54, 0
+    for t in (a + (b - a) * x for x in (0.1, 0.4, 0.7, 0.95)):
+        r = subprocess.run(['ffmpeg', '-loglevel', 'error', '-ss', f'{t:.2f}', '-i', os.path.join(job, m['key']), '-frames:v', '1',
+                            '-vf', f'scale={gw}:{gh},format=gray', '-f', 'rawvideo', '-'], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+        if len(r.stdout) == gw * gh: n += card_dark(np.frombuffer(r.stdout, np.uint8).reshape(gh, gw))
+        else: n += 1
+    return n * 2 >= 4
+
+
+def bright_start(job, m, need, done):
+    """Where in the clip a shot of `need` seconds starts: in a text-free stretch, after what was shown, not dark."""
+    tries = []
+    for cc in sorted(m.get('clean', [[0, m['dur']]])):
+        lo = max(cc[0], done); hi = cc[1] - need
+        if hi < lo: continue
+        first = round(lo + (min(1.0, (cc[1] - cc[0] - need) / 2) if not done else 0), 2)
+        tries += [first] + [round(lo + k * (hi - lo) / 5, 2) for k in range(6)]
+    for st in list(dict.fromkeys(tries))[:10]:
+        if not seg_dark(job, m, st, st + need): return st
+    return None
+
+
 def empty_look(job, m):
     """True for a picture that is nearly all empty black once its bars are cut (the faint L2 orbit animation that
     opened the Dec 16 render). Such a picture is used only when nothing else shows the line."""
@@ -975,10 +1008,7 @@ def empty_look(job, m):
     except Exception:
         g = None
 
-    def dark(f):   # what the card shows, letterbox bars cut first (the L2 strip); the same test as the frame check
-        f = f.astype(np.float32); r_ = np.where(f.max(1) > 16)[0]; c_ = np.where(f.max(0) > 16)[0]   # only true black bars
-        if len(r_) and len(c_): f = f[r_[0]:r_[-1] + 1, c_[0]:c_[-1] + 1]
-        return f.std() < 5 or f.mean() < 10 or ((f > 50).mean() < 0.02 and f.mean() < 22) or (f.shape[1] > 2.0 * f.shape[0] and f.mean() < 12)
+    dark = card_dark
     # nearly empty, or faint on black for most of a clip (Dec 16: the galaxy collision animation, the L2 orbit animation)
     _EMPTY[k] = bool(g is not None and len(g) and sum(dark(f) for f in g) * 2 >= len(g))
     if _EMPTY[k]: print(f"    nearly empty or faint on black, not used: {clip(m['title'], 60)}")
@@ -1048,7 +1078,12 @@ def shots(job, slot, meta, creds):
         cands.sort(key=lambda m: (same3(m), empty_look(job, m), bool(uses.get(m['key'], 0)) and m['key'] != prev, m['key'] in alt,
                                   m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),
                                   uses.get(m['key'], 0), -m.get('self', 0)))  # the item the line was written for first
-        m = cands[0] if cands and clip_ok(cands[0]) else next((c for c in cands if not c.get('video')), None)
+        while True:   # a clip is used only where its stretch on screen is not dark
+            m = cands[0] if cands and clip_ok(cands[0]) else next((c for c in cands if not c.get('video')), None)
+            if not m or not m.get('video') or m['key'] == prev: break
+            st_ = bright_start(job, m, need, vend.get(m['key'], 0))
+            if st_ is not None: m['_st'] = st_; break
+            print(f"    dark on screen, not used: {clip(m['title'], 60)}"); cands = [c for c in cands if c is not m]
         if not m:
             bad.append(i + 1)
             plan.append({'line': i + 1, 'kind': 'none', 'key': None, 'about': sub['about'] or 'nothing named', 'shows': 'nothing shows it', 'match': False})
@@ -1065,9 +1100,8 @@ def shots(job, slot, meta, creds):
             continue
         uses[m['key']] = uses.get(m['key'], 0) + 1
         if m.get('video'):
-            cl = sorted(m.get('clean', [[0, m['dur']]]))
-            cc = next(c_ for c_ in cl if c_[1] - max(c_[0], vend.get(m['key'], 0)) >= need)
-            st_ = round(max(cc[0], vend.get(m['key'], 0)) + (min(1.0, (cc[1] - cc[0] - need) / 2) if m['key'] not in vend else 0), 2)
+            st_ = m.pop('_st', None)
+            if st_ is None: st_ = bright_start(job, m, need, vend.get(m['key'], 0)) or 0.0
             vend[m['key']] = st_ + need
             sh.append([t0, 'vfit', m['key'], st_]); at = st_ + (t1 - t0) / 2
         else:
