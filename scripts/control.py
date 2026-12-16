@@ -140,13 +140,14 @@ def testshort(argv):
     name = argv[0] if argv else ''
     if not re.fullmatch(r'short-test-v\d+', name): print('testshort: SHORT_FAILED job name must look like short-test-v5'); return 1
     steps = argv[1] if len(argv) > 1 else ','.join(MAKE_STEPS)
-    if any(x not in MAKE_STEPS for x in steps.split(',')): print(f'testshort: SHORT_FAILED unknown step in {steps}'); return 1
     if not os.environ.get('SV_REEXEC'):  # newest code first; if this file changed, run the new copy
         me = os.path.abspath(__file__); h = hashlib.sha1(open(me, 'rb').read()).hexdigest()
         c, o = git(['pull', '-q', '--rebase', '--autostash'], ROOT)
         if c: print('testshort: SHORT_FAILED git pull: ' + o.strip()[-200:]); return 1
         if hashlib.sha1(open(me, 'rb').read()).hexdigest() != h:
             return subprocess.run([sys.executable, me, 'testshort', *argv], env={**os.environ, 'SV_REEXEC': '1'}).returncode
+    # steps are checked after the pull, so a step added in the newest code is known
+    if any(x not in MAKE_STEPS for x in steps.split(',')): print(f'testshort: SHORT_FAILED unknown step in {steps}'); return 1
     os.makedirs(os.path.dirname(TEST_LOCK), exist_ok=True)
     try: pid = int(open(TEST_LOCK).read().split()[0])
     except Exception: pid = 0
