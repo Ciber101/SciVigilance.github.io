@@ -379,7 +379,7 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
     """Give every line the item that shows what it says. Qwen's pick first when it shows the line's subject, else the
     best other one (fewest other spacecraft named, least used). Errors name each line that nothing shows."""
     main = S.main_keys(story['title'], entities); sp = S.story_place(story['title'] + ' ' + body)
-    errs, out, uses, nq, prevq = [], [], {}, 0, False
+    errs, out, uses, nq, prevq, lastuse = [], [], {}, 0, False, {}
     for i, say in enumerate(says):
         pick = str(shows[i] if i < len(shows) else '').strip().upper()
         if pick.startswith('Q') and pick[1:].isdigit() and 0 < int(pick[1:]) <= len(quotes):
@@ -406,7 +406,9 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
         same3 = lambda k: len(last2) == 2 and alike(last2[0], last2[1]) and alike(creds[k]['title'], last2[1])
         cand = sorted(ok, key=lambda k: (same3(k), S.foreign(creds[k]['title'], sub, entities, main), k != want,
                                          bool(both) and not S.has(both, creds[k]['title']), uses.get(creds[k]['key'], 0), -creds[k].get('self', 0)))
+        back = [k for k in cand if creds[k].get('video') and lastuse.get(creds[k]['key'], 99) <= i - 3]
         cand = [k for k in cand if not uses.get(creds[k]['key'], 0) or creds[k]['key'] == prev]  # no picture comes back later
+        if not cand and back: cand = back   # a clip seen 3 or more lines ago comes back at a later stretch, a different shot
         if RELEASED.search(say):   # 'managers released images of nebulas' is not shown with another telescope's nebula (Dec 16 frames)
             cand = [k for k in cand if main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
         if not cand and not prevq and nq < MAX_QUOTES:   # no picture left: the article's own sentence that the line retells
@@ -436,7 +438,7 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
                 out.append({'kind': 'q', 'text': q['text'], 'hl': best[0][1], 'source': q['source'], 'date': q['date'], 'about': 'article sentence'}); continue
         if same3(cand[0]) and prev and prev in [creds[k]['key'] for k in cand]:   # a third look-alike: the picture already on screen stays on
             cand = [k for k in cand if creds[k]['key'] == prev] + [k for k in cand if creds[k]['key'] != prev]
-        m = creds[cand[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
+        m = creds[cand[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1; lastuse[m['key']] = i
         if same3(cand[0]) and quotes and m['key'] != prev:
             errs.append(f"lines {i - 1}, {i} and {i + 1} would all show the same looking picture ({clip(no_ids(m['title']), 50)}); "
                         f"show one of them with a QUOTES sentence it retells, or write it about something else in MEDIA")
@@ -471,7 +473,16 @@ def write(job, story, creds):
                 'beats': [{k: str(r.get(k, '') or '') for k in ('kicker', 'headline', 'sub')} for r in rows]}
         flat['lines'] = autofix(flat['lines'], body)
         errs, lines = check(flat, body)
-        perr, placed = place_lines(flat['lines'], flat['beats'], [r.get('show') for r in rows], creds, quotes, story, body)
+        shows_ = [r.get('show') for r in rows]
+        perr, placed = place_lines(flat['lines'], flat['beats'], shows_, creds, quotes, story, body)
+        gone = [k for k, pl in enumerate(placed) if pl is None]
+        keep = [k for k in range(len(flat['lines'])) if k not in gone]
+        if gone and len(keep) >= 9 and sum(len(flat['lines'][k].split()) for k in keep) >= 130 and gone[0] != 0:
+            print(f"    dropped line {', '.join(str(k + 1) for k in gone)}: nothing in MEDIA shows it ({'; '.join(clip(flat['lines'][k], 50) for k in gone)})")
+            flat = {'title': flat['title'], 'lines': [flat['lines'][k] for k in keep], 'beats': [flat['beats'][k] for k in keep]}
+            shows_ = [shows_[k] if k < len(shows_) else None for k in keep]
+            errs, lines = check(flat, body)
+            perr, placed = place_lines(flat['lines'], flat['beats'], shows_, creds, quotes, story, body)
         errs += perr
         print(f'  write try {attempt + 1} ({who}): {"ok" if not errs else str(len(errs)) + " problems"}')
         for e in errs[:14]: print('    ' + e)
@@ -1165,7 +1176,9 @@ def shots(job, slot, meta, creds):
             if not any(cc[0] <= st0 + 0.01 and cc[1] >= run_ for cc in byk[prev].get('clean', [])): prev = None
         clip_ok = lambda m: not m.get('video') or any(cc[1] - max(cc[0], vend.get(m['key'], 0) if m['key'] != prev else 0) >= need
                                                     for cc in m.get('clean', [[0, m.get('dur', 0)]]))
-        cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (not uses.get(m['key'], 0) or m['key'] == prev)
+        recent = {p_.get('key') for p_ in plan[-2:]}
+        cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (not uses.get(m['key'], 0) or m['key'] == prev
+                 or (m.get('video') and m['key'] == it.get('key') and m['key'] not in recent))   # a clip the line was written for comes back at a later stretch
                  and not (m['key'] == (plan[-1]['key'] if plan else None) and m['key'] != prev)]
         alt = set()   # a line about the story's place (Roman's orbit) may show the spacecraft that is there
         if sub['kind'] == 'place' and main and sub.get('also'):
