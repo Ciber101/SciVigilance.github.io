@@ -243,6 +243,29 @@ def dropped_hedges(line, source):
     return sorted(set(out))
 
 
+UNIT = r'(years?|months?|days?|hours?|minutes?|km|kilometers|miles|percent|meters|feet|kg|tons|light-years)'
+
+
+def autofix(lines, source):
+    """Fixes the script makes itself instead of asking the writer again: the source's own words put back.
+    'our planet' (quoted from NASA) is Earth; a hedge the source gives goes back in front of its number
+    ('about a million miles'); a number the line ends on gets the unit the source gives it ('at least 20 years')."""
+    out = []
+    for l in lines:
+        l = re.sub(r'\bour planet\b', 'Earth', l); l = re.sub(r'\bOur planet\b', 'Earth', l)
+        for ph in dropped_hedges(l, source):
+            hm = re.match(HEDGE + r'\s+(.*)$', ph, re.I)
+            if hm:
+                k = re.search(re.escape(hm.group(1)), l, re.I)
+                if k: l = l[:k.start()] + hm.group(0).split()[0] + (' ' + hm.group(0).split()[1] if hm.group(0).lower().startswith(('more than', 'at least', 'up to', 'as many', 'as much')) else '') + ' ' + l[k.start():]
+        bn = re.search(r'\b(\d[\d,.]*?)([.!]?)$', l.strip())
+        if bn:
+            um = re.search(r'\b' + re.escape(bn.group(1)) + r'\s+' + UNIT + r'\b', source, re.I)
+            if um: l = l.strip()[:bn.start(2)] + ' ' + um.group(1) + bn.group(2)
+        out.append(l)
+    return out
+
+
 def check(out, source):
     errs = []
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
@@ -411,8 +434,10 @@ def place_lines(says, beats, shows, creds, quotes, story, body):
             if best and best[0][0] >= 5:
                 q = best[1]; nq += 1; prevq = True
                 out.append({'kind': 'q', 'text': q['text'], 'hl': best[0][1], 'source': q['source'], 'date': q['date'], 'about': 'article sentence'}); continue
+        if same3(cand[0]) and prev and prev in [creds[k]['key'] for k in cand]:   # a third look-alike: the picture already on screen stays on
+            cand = [k for k in cand if creds[k]['key'] == prev] + [k for k in cand if creds[k]['key'] != prev]
         m = creds[cand[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
-        if same3(cand[0]) and quotes:
+        if same3(cand[0]) and quotes and m['key'] != prev:
             errs.append(f"lines {i - 1}, {i} and {i + 1} would all show the same looking picture ({clip(no_ids(m['title']), 50)}); "
                         f"show one of them with a QUOTES sentence it retells, or write it about something else in MEDIA")
         out.append({'kind': 'm', 'key': m['key'], 'about': sub['about'], 'title': m['title']})
@@ -437,13 +462,14 @@ def write(job, story, creds):
             + f"QUOTES (article sentences):\n{qlist}\n\n"
             f"SOURCE TEXT:\n{body[:14000]}")
     errs, out, placed = [], None, []
-    for attempt in range(5):
+    for attempt in range(7):
         u = user + ('' if not errs else '\n\nYOUR LAST ANSWER FAILED THESE CHECKS, FIX THEM:\n- ' + '\n- '.join(errs[:14]))
         out, who = sv_llm.ask_json('short_script', SYSTEM, u)
         out = out or {}
         rows = [r for r in out.get('lines', []) if isinstance(r, dict) and str(r.get('say', '')).strip()]
         flat = {'title': out.get('title'), 'lines': [str(r['say']).strip() for r in rows],
                 'beats': [{k: str(r.get(k, '') or '') for k in ('kicker', 'headline', 'sub')} for r in rows]}
+        flat['lines'] = autofix(flat['lines'], body)
         errs, lines = check(flat, body)
         perr, placed = place_lines(flat['lines'], flat['beats'], [r.get('show') for r in rows], creds, quotes, story, body)
         errs += perr
