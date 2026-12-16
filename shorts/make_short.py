@@ -457,6 +457,8 @@ def place_script(lines, creds, story, body):
             if mk: ok = [k for k in ok if k in mk] or mk
         if not ok and sub['kind'] == 'place' and sub.get('also'):   # 'Roman reached L2' with no L2 picture: Roman
             ok = [k for k, m in enumerate(creds) if S.has(sub['also'], m['title'])]
+        if RELEASED.search(say):   # 'released images of nebulas': only those images, not another telescope's nebula; else the article
+            ok = [k for k in ok if main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
         ok.sort(key=lambda k: (uses.get(creds[k]['key'], 0), S.foreign(creds[k]['title'], sub, entities, main) if sub['kind'] != 'none' else 0, -creds[k].get('self', 0)))
         if ok:
             m = creds[ok[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
