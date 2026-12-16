@@ -60,8 +60,39 @@ def jsave(p, o): json.dump(o, open(p, 'w', encoding='utf-8'), ensure_ascii=False
 
 
 def get(url, timeout=30, binary=False):
-    r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read()
-    return r if binary else r.decode('utf-8', 'ignore')
+    """Fetch, with two more tries after a busy reply (Wikimedia and SVS answer 429 or 5xx when busy)."""
+    import time, urllib.error
+    for n in range(3):
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read()
+            return r if binary else r.decode('utf-8', 'ignore')
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or n == 2: raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if n == 2: raise
+        time.sleep(3 + 7 * n)
+
+
+# Every picture and clip a short used is kept here, so a later story on the same subject still finds it on a day
+# a search comes back short (Dec 16: the L2 diagrams found on Dec 15 were not returned the next day).
+LIB = os.path.join(SHORTS_DIR, 'media_library')
+
+
+def lib_load():
+    return jload(os.path.join(LIB, 'index.json'), []) or []
+
+
+def lib_keep(job, got):
+    os.makedirs(LIB, exist_ok=True)
+    idx = {m['url']: m for m in lib_load() if m.get('url')}
+    for m in got:
+        src = os.path.join(job, m['key'] if m['key'].startswith('vid/') else os.path.join('img', m['key'] + '.jpg'))
+        if not m.get('url') or not os.path.exists(src): continue
+        name = hashlib.sha1(m['url'].encode()).hexdigest()[:16] + os.path.splitext(src)[1]
+        if not os.path.exists(os.path.join(LIB, name)): shutil.copyfile(src, os.path.join(LIB, name))
+        keep = {k: m[k] for k in ('title', 'desc', 'kw', 'credit', 'license', 'src', 'url', 'video', 'text') if k in m}
+        idx[m['url']] = dict(keep, file=name, q='library')
+    jsave(os.path.join(LIB, 'index.json'), list(idx.values()))
 
 
 def words(s): return set(re.findall(r'[a-z0-9]{3,}', s.lower()))
@@ -527,8 +558,10 @@ COMMON = set('sun earth moon space star stars sky planet planets rocket satellit
 def fetch_image(m, path, keep_text=False):
     url = m.get('url') or (nasa_asset(m) if m.get('src') == 'nasa' else None)
     if not url: return None
-    try: size = save_img(get(url, 60, True), path)
-    except Exception: return None
+    lf = os.path.join(LIB, m['file']) if m.get('file') else ''
+    try: size = save_img(open(lf, 'rb').read() if lf and os.path.exists(lf) else get(url, 60, True), path)
+    except Exception as e:
+        print(f"    could not download ({type(e).__name__}): {clip(m.get('title', ''), 60)}"); return None
     if not size: return None
     from PIL import Image
     import textcheck
@@ -541,8 +574,9 @@ def fetch_image(m, path, keep_text=False):
 def fetch_video(m, path):
     url = m.get('url') or (nasa_asset(m) if m.get('src') == 'nasa' else None)
     if not url: return None
+    lf = os.path.join(LIB, m['file']) if m.get('file') else ''
     try:
-        data = get(url, 240, True)
+        data = open(lf, 'rb').read() if lf and os.path.exists(lf) else get(url, 240, True)
         if len(data) > 250e6: return None
         open(path, 'wb').write(data); w, h, dur = probe(path)
     except Exception: return None
@@ -691,9 +725,10 @@ def media(job, slot, story):
     for x in subs:
         for q in x['q']:
             found = []
-            if slot == 'space': found += svs_search(q) + nasa_search(q, 'image', 8) + nasa_search(q, 'video', 3)
+            if slot == 'space': found += svs_search(q, 8 if x['kind'] == 'place' else 4) + nasa_search(q, 'image', 8) + nasa_search(q, 'video', 3)
             found += commons_search(q, False, 6, svg=x['kind'] == 'place') + commons_search(q, True, 3)
             for m in found: m['q'] = q; hits.append(m)
+    hits += [dict(m) for m in lib_load()]   # kept from earlier shorts; about() keeps only those this story is about
     uniq = {}
     for m in hits: uniq.setdefault(m.get('href') or m.get('url'), m)
     hits = list(uniq.values())
@@ -737,6 +772,8 @@ def media(job, slot, story):
     for m in got: m.pop('href', None)
     for x in subs: print(f"  {x['about']}: {per.get(x['about'], [0, 0])[0]} pictures, {per.get(x['about'], [0, 0])[1]} clips")
     jsave(os.path.join(job, 'credits.json'), got)
+    try: lib_keep(job, got)
+    except Exception as e: print(f'  media library not updated: {e}')
     # rank.py judges each item against its own title
     jsave(os.path.join(job, 'lines.json'), [{'line': 'a picture of ' + clip(no_ids(m['title']), 70), 'ents': [], 'vis': []} for m in got])
     if not got: raise Fail('media: no pictures found for the story')
