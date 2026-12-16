@@ -317,11 +317,11 @@ def fill_box(g, iw, ih):
     Returns (w, h, x0, y0, x1, y1) in full pixels: the window moves from (x0, y0) to (x1, y1) over the shot."""
     A = MEDIA_W / MEDIA_H; gh, gw = g.shape; s = iw / gw
     bw, bh, bx, by = smart_box(g, iw, ih)
-    ring = np.concatenate([g[:max(1, gh // 30)].ravel(), g[-max(1, gh // 30):].ravel(), g[:, :max(1, gw // 30)].ravel(), g[:, -max(1, gw // 30):].ravel()])
-    if np.percentile(ring, 95) < 12:   # a thing on true black (a spacecraft model): the whole thing, on a black card
-        return bw // 2 * 2, bh // 2 * 2, bx, by, bx, by, True
     sub0 = g[int(by / s):max(int(by / s) + 1, int((by + bh) / s)), int(bx / s):max(int(bx / s) + 1, int((bx + bw) / s))]
-    wide_dark = bw / bh > A * 1.6 and np.median(sub0) < 14   # a wide diagram on black (Roman's path to L2): a wider view
+    wide_dark = bw / bh > A * 2.2 and np.median(sub0) < 14   # a wide diagram on black (Roman's path to L2): a wider view
+    ring = np.concatenate([g[:max(1, gh // 30)].ravel(), g[-max(1, gh // 30):].ravel(), g[:, :max(1, gw // 30)].ravel(), g[:, -max(1, gw // 30):].ravel()])
+    if not wide_dark and np.percentile(ring, 95) < 12:   # a thing on true black (a spacecraft model): the whole thing, on a black card
+        return bw // 2 * 2, bh // 2 * 2, bx, by, bx, by, True
     if wide_dark: w, h = min(bw, bh * A * 1.9), bh            # on a black card, so each moment shows more than a thin line
     elif bw / bh > A: w, h = bh * A, bh
     else: w, h = bw, bw / A
@@ -342,7 +342,7 @@ def fill_box(g, iw, ih):
     lo, hi = np.searchsorted(c, 0.06), np.searchsorted(c, 0.94)
     mid = (lo + hi) / 2 if hi - lo <= hh else lo + hh * 0.45   # tall detail: keep its upper part (faces, rockets' tops)
     y = by + min(max((mid - hh / 2) * s, 0), bh - h)
-    return w, h, int(bx), int(y), int(bx), int(y), False
+    return w, h, int(bx), int(y), int(bx), int(y), wide_dark
 
 
 _INNER = {}
