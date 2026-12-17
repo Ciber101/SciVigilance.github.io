@@ -219,7 +219,7 @@ VIEW = re.compile(r"\b(should|must|ought|need(?:s|ed)? to|important|importance|m
                   r"clearly|obviously|of course|simply|just the beginning|new era|future of|just (?=\d)|only (?=\d+ ?%)|"
                   # Dec 17 (v27): 'Social awareness may matter as much as robot dexterity and data' was the writer's view
                   r"(?:may|might|could|can|will|would) (?:matter|count)|matter(?:s|ed)? (?:as much|more|most|less)|more important|"
-                  r"key to|the real (?:challenge|problem|test))\b", re.I)
+                  r"the real (?:challenge|problem|test))\b", re.I)
 
 
 def norm_q(s): return re.sub(r'\s+', ' ', re.sub(r'[“”"‘’\']', '', s)).strip().lower()
