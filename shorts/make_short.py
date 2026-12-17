@@ -300,6 +300,7 @@ VIEW = re.compile(r"\b(should|must|ought|need(?:s|ed)? to|important|importance|m
 WISH = re.compile(r"\b(?:we|I)(?:'re|'m| are| am)? (?:so |very |really )?(?:excited|hop(?:e|ing)|look(?:ing)? forward|eager|wish|dream|envision|imagine)\b|"
                   r"\b(?:we|I) (?:firmly |strongly )?(?:believe|think|predict|anticipate|are confident|am confident|bet)\b|"   # v34: 'We believe that 2027 will be the year'
 
+                  r"\b(?:is|are) (?:adamant|convinced|certain|sure)\b|\binsist(?:s|ed)? that\b|"   # v35: 'The team is adamant that resolving these ... will require'
                   r"\b(?:we|I) (?:want|would like|aim|plan) to\b|\ba future (?:with|where|in which)\b|\bwe (?:can|could) (?:imagine|picture)\b", re.I)
 
 
@@ -314,7 +315,8 @@ NUMW.update({w: str(20 + 10 * i) for i, w in enumerate('thirty forty fifty sixty
 
 def nums(s):
     """The numbers in a text, digits or words, as strings ('five' -> '5', '1,000' -> '1000')."""
-    out = {x.replace(',', '').rstrip('.') for x in re.findall(r'\d[\d,.]*', s)}
+    # Dec 17 (v35): the 1 of TRAPPIST-1 (or K2-18, GPT-5) is part of a name, not a count: 'any TRAPPIST-1 planet' became 1 PLANET
+    out = {x.replace(',', '').rstrip('.') for x in re.findall(r'(?<![A-Za-z]-)(?<![A-Za-z])\d[\d,.]*', s)}
     out |= {NUMW[w] for w in re.findall(r'[a-z]+', s.lower()) if w in NUMW}
     return out
 
@@ -330,8 +332,9 @@ def fix_beats(lines, beats):
         if not ok(b.get('headline', '')):
             if b.get('kicker') and ok(b['kicker']) and nums(b['kicker']): b['headline'], b['kicker'] = b['kicker'], ''
             else:
-                m = re.search(r'\b(\d[\d,.]*\s+\w+(?:\s+(?:km|miles|years|kg))?)', l)
+                m = re.search(r'(?<![A-Za-z]-)(?<![A-Za-z])\b(\d[\d,.]*\s+\w+(?:\s+(?:km|miles|years|kg))?)', l)
                 if m: b['headline'] = m.group(1).rstrip('.,')
+                elif b.get('kicker') and ok(b['kicker']) and said(b['kicker'], l): b['headline'], b['kicker'] = b['kicker'], ''
                 else: bad.append(i + 1)
         if not ok(b.get('kicker', '')): b['kicker'] = ''
         # and only words the line says (Dec 16 frames: "Future mission", "Opposite the sun", "Webb images planets")
@@ -931,6 +934,8 @@ REFER = set('it its they their them this these that those he she his her the_sam
 # pictures that are text or symbols, never shown
 NOT_PICTURES = re.compile(r'\b(slate|logo|logos|insignia|patch|emblem|infographic|graphic|graphics|poster|screenshot|screen shot|'
                           r'document|letter|chart|diagram|fact sheet|media contact|title card|banner|flyer|brochure|seal|'
+                          # Dec 17 (v35): 'TRAPPIST-1 Statistics Table', rows of figures, was panned with its columns cut
+                          r'tables?|statistics|stats|spreadsheet|timeline|comparison|vs\.?|versus|'
                           # Dec 17 (v18): 'Magellan Data Superimposed on Pioneer Venus Data' showed as two grey strips on a blur
                           r'data superimposed|superimposed on|altimetry|radar (?:strips?|swaths?|mosaic)|swaths?|data products?|'
                           # Dec 17 (v19): 'OpenAI Codex extention for VScode', a screen of code, showed for a line about Sora
