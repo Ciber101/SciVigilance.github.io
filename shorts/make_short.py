@@ -1009,6 +1009,8 @@ def usable(job, creds):
     """Pictures and clips that look like their own title to CLIP more than like a truck, a logo or a slide of text
     (rank.py, scored against 'a picture of <title>'). Diagrams of a place were kept on purpose and only need their title."""
     rk = (jload(os.path.join(job, 'rank.json')) or {}).get('scores', {})
+    st = jload(os.path.join(job, 'story.json')) or {}
+    told = st.get('title', '') + ' ' + (jload(os.path.join(job, 'source.json')) or {}).get('body', '')
     out = []
     for k, m in enumerate(creds):
         r = rk.get(m['key'])
@@ -1016,6 +1018,8 @@ def usable(job, creds):
         c = r['lines'][k] if k < len(r['lines']) else 0
         m['self'] = round(c, 3); m['neg'] = round(r.get('neg', 0), 3); m['neg_what'] = r.get('neg_what')
         if empty_look(job, m): continue   # reads as a dark screen in the card
+        ob = S.other_body(m['title'], told)   # Dec 17 (v8): 'Deimos Over Mars' showed for a line about Didymos
+        if ob: print(f"    not used (shows {ob}, which the story doesn't name): {clip(m['title'], 60)}"); continue
         if m.get('text') or (c >= CLIP_MIN and c > r.get('neg', 0) + CLIP_MARGIN): out.append(m)
         else: print(f"    not used (looks like '{r.get('neg_what')}' {m['neg']} more than its title {m['self']}): {clip(m['title'], 60)}")
     return out
@@ -1318,7 +1322,7 @@ def captions(job, pg):
     return out
 
 
-def art_cands(job, story, say):
+def art_cands(job, story, say, floor=0.9):
     """The article sentences (or two in a row) that say what the line says, best first. Dec 17: plain word counts put
     'tidying homes' on a sentence about AI models and a line about Voxel's beta tests on another company's; words
     that many sentences share now count for less, and a sentence naming a company or person the line doesn't is
@@ -1340,18 +1344,20 @@ def art_cands(job, story, say):
                 if len(com) < 2: continue
                 sc = sum(1 / df.get(w, 1) ** 0.5 for w in com)
                 sc -= 0.8 * sum(1 for e in entities(txt) if not (words(e) & known))
-                if sc > 0.9: cands.append((round(sc, 2), -len(txt.split()), pg, txt, len(com)))
+                if sc > floor: cands.append((round(sc, 2), -len(txt.split()), pg, txt, len(com)))
     cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
     return cands
 
 
-def article_shot(job, story, say, used, want=None, caption=False):
+def article_shot(job, story, say, used, want=None, caption=False, loose=False):
     """The real article page for a line no picture shows: the article's own sentence (or two in a row) that says what
     the line says, shot from its page (article_shot.py), its words underlined as the line is read. None if it can't
     be made. want: the sentence picked for this line across the whole script, tried first. caption: the line opens
     the short, so the article's own photo of the subject with its caption underlined comes first (Dec 17)."""
     import article_shot as A
-    cands = [c for c in art_cands(job, story, say) if not any(u in c[3] or c[3] in u for u in used)]
+    cands = art_cands(job, story, say, 0.35 if loose else 0.9)   # loose (Dec 17): the last choice before a line has nothing
+    seen = lambda c: any(u in c[3] or c[3] in u for u in used)       # on screen: a weaker match, or a sentence shown before
+    cands = sorted(cands, key=seen) if loose else [c for c in cands if not seen(c)]
     if want: cands.sort(key=lambda c: c[3] != want)
     tries = []
     if caption:
@@ -1541,7 +1547,7 @@ def shots(job, slot, meta, creds):
 
     want = assign_sentences(job, story, {i: lines[i].get('text', '') for i in range(n) if (show[i] or {}).get('kind') == 'a'})
 
-    def article(i, t0, t1, say, about):   # the real article page, scrolling, its words underlined as they are said
+    def article(i, t0, t1, say, about, loose=False):   # the real article page, scrolling, its words underlined as they are said
         w_ = lines[i].get('words') or [[None, t0, t1]]
         prev = sh[-1] if sh and sh[-1][1] == 'article' and plan and plan[-1]['line'] == i else None   # the line before's article shot
         k = split_at(want[i], lines[i - 1].get('text', ''), say) if prev and want.get(i) and plan[-1].get('text') == want[i] else None
@@ -1553,7 +1559,7 @@ def shots(job, slot, meta, creds):
             plan.append({'line': i + 1, 'kind': 'article', 'key': None, 'about': about or 'the article', 'source': prev[6], 'text': want[i],
                          'shows': f"{prev[6]} article page, the rest of line {i}'s sentence: {want[i]}", 'match': True})
             return True
-        a = article_shot(job, story, say, art_used, want.get(i), caption=i == 0)
+        a = article_shot(job, story, say, art_used, want.get(i), caption=i == 0 and not loose, loose=loose)
         if not a: return False
         sh.append([t0, 'article', a['img'], a['boxes'], round(max(0.0, w_[0][1] - t0), 2), round(max(0.5, w_[-1][2] - t0), 2), a['source'], a['date'], a.get('fig')])
         labels.append([t0, t1, ''])
@@ -1620,6 +1626,15 @@ def shots(job, slot, meta, creds):
             labels[-1][1] = t1
             if byk.get(prev, {}).get('video'): vend[prev] = max(vend.get(prev, 0), sh[-1][3] + (t1 - sh[-1][0]) + 0.6)
             plan.append({'line': i + 1, 'kind': 'same', 'key': prev, 'about': sub['about'], 'shows': byk[prev]['title'], 'match': True, 'src': byk[prev].get('src')})
+            continue
+        # Dec 17 (v8): a clip that turned out dark and a line with no sentence of its own stopped the run. Last choices
+        # before nothing: the article page with its closest sentence, then the shot before stays on.
+        if not m and article(i, t0, t1, say, sub['about'], loose=True): continue
+        if not m and sh and plan and sh[-1][1] in ('fit', 'vfit', 'article'):
+            labels[-1][1] = t1; pk = plan[-1].get('key')
+            if pk in byk and byk[pk].get('video'): vend[pk] = max(vend.get(pk, 0), sh[-1][3] + (t1 - sh[-1][0]) + 0.6)
+            plan.append({**plan[-1], 'line': i + 1, 'kind': 'same' if sh[-1][1] != 'article' else 'article', 'about': sub['about'],
+                         'shows': plan[-1]['shows'] + ' (stays on)', 'match': True, 'text': None})
             continue
         if not m:
             bad.append(i + 1)

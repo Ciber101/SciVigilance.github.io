@@ -144,6 +144,19 @@ def foreign(title, sub, entities, main):
     return n
 
 
+BODIES = re.compile(r'\b(Mercury|Venus|Mars|Martian|Jupiter|Jovian|Saturn|Uranus|Neptune|Pluto|Charon|Phobos|Deimos|Titan|Europa|'
+                    r'Enceladus|Io|Ganymede|Callisto|Triton|Ceres|Vesta|Bennu|Ryugu|Eros|Itokawa|Apophis|Psyche|Arrokoth|'
+                    r'Didymos|Dimorphos|Halley|Andromeda)\b')
+
+
+def other_body(title, story_text):
+    """A planet, moon or asteroid a picture's title names that the story never does ('Deimos Over Mars' for a Didymos
+    story, Dec 17), or None. Such a picture shows something else, however well the rest of its title fits."""
+    for b in BODIES.findall(title or ''):
+        if not re.search(r'\b' + b[:5], story_text or ''): return b
+    return None
+
+
 PLAIN = set('sun earth moon lagrange point points system orbit orbits diagram animation illustration artist concept '
             'view image visualization map'.split())
 
