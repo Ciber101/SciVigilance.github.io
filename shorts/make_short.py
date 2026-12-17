@@ -186,7 +186,21 @@ def pick(job, slot):
         if any(u in thin for u in cu): continue
         sents = dict.fromkeys(re.sub(r'\s+', ' ', x).strip() for x in re.split(r'(?<=[.!?])\s+', source_text(job, c)['body']))
         n = len(' '.join(sents).split())
-        if n >= MIN_SOURCE_WORDS: s = c; break
+        if n >= MIN_SOURCE_WORDS:
+            # Dec 17 (v29): New Atlas's '$20,000 robot butler' was Voxel again, a week after TechCrunch's Voxel story made
+            # a short. A story whose main subject an earlier short was about is skipped, unless that subject is in the news
+            # all the time (Hubble, OpenAI: in 3 or more of the site's titles).
+            try:
+                sb = story_subjects(c, source_text(job, c)['body'])
+            except Exception:
+                sb = []
+            mn = sb[0]['about'] if sb and sb[0]['kind'] == 'named' else ''
+            rx_ = re.compile(r'(?<![\w-])' + re.escape(mn) + r'(?![\w-])', re.I) if mn else None
+            if rx_ and not set(S.tok(mn)) <= GENERIC_NAME and any(rx_.search(t) for t in [u.get('title', '') for u in used] + old if t):
+                every = [st.get('title', '') for f in SLOT_FILES[slot] for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', [])]
+                if sum(1 for t in every if rx_.search(t)) < 3:
+                    print(f'  skipped (an earlier short was about {mn}): {c["title"]}'); continue
+            s = c; break
         print(f'  skipped (only {n} words of source text): {c["title"]}')
         thin = (thin + [u for u in cu if u])[-300:]; os.makedirs(os.path.dirname(thin_p), exist_ok=True); jsave(thin_p, thin)
     if s is None: raise Fail('no new story with enough source text for this slot')
@@ -888,10 +902,10 @@ def entities(text):
     """Named things in a line: Artemis II, Blue Origin, Mars Sample Return, OTV, Falcon 9 (not dates or sentence starts)."""
     out = []
     for sent in re.split(r'(?<=[.!?;:])\s+', text or ''):
-        toks = re.findall(r"[\w'’.&+-]+|[()]", sent)
+        toks = re.findall(r"[\w'’.&+-]+|[(),]", sent)
         cur = []
         for i, t in enumerate(toks):
-            if t in '()':   # Dec 17 (v27): 'Intelligent Robots and Systems (IROS)' made 'Systems IROS' a name
+            if t in '(),':   # Dec 17 (v29): 'Well, Voxel can ...' made 'Well Voxel' a name   # Dec 17 (v27): 'Intelligent Robots and Systems (IROS)' made 'Systems IROS' a name
                 if cur: out.append(' '.join(cur))
                 cur = []; continue
             w = re.sub(r"['’]s$", '', t).strip(".'’-")
