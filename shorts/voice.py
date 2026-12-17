@@ -146,7 +146,7 @@ def vj(w):
 def sound_key(w):
     """A name's consonants as they sound: 'Shinkle' and 'Schinkel', 'Ros' and 'Rose' give the same key."""
     w = re.sub(r"[^a-z]", '', w.lower().removesuffix("'s"))
-    for a, b in (('sch', 'sh'), ('ph', 'f'), ('ck', 'k'), ('qu', 'kw'), ('q', 'k'), ('x', 'ks'), ('z', 's'), ('dg', 'j')):
+    for a, b in (('igh', 'i'), ('sch', 'sh'), ('ph', 'f'), ('ck', 'k'), ('qu', 'kw'), ('q', 'k'), ('x', 'ks'), ('z', 's'), ('dg', 'j')):
         w = w.replace(a, b)
     w = re.sub(r'c(?=[eiy])', 's', w).replace('c', 'k')
     w = re.sub(r'^[aeiouy]+', 'a', w)        # a first vowel sound: any vowel letter ('Ikotas' heard 'Ecotas')

@@ -33,7 +33,7 @@ import datetime, hashlib, html, json, math, os, random, re, shutil, subprocess, 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 os.environ.setdefault('SV_JOB', 'shorts-writer')
-import pagetext, sv_llm, tts_normalize, writer  # noqa: E402
+import lexicon, pagetext, sv_llm, tts_normalize, writer  # noqa: E402
 sys.path.insert(0, HERE)
 import subject as S  # noqa: E402
 
@@ -1179,7 +1179,10 @@ def story_subjects(story, body):
     named = sorted(count, key=lambda k: (gen(k), k not in tk, -count[k]))
     subs = [{'about': name[k], 'need': S.ent_key(name[k]) + ([short_of[k]] if k in short_of and not set(short_of[k]) <= GENERIC_NAME else []),
              'kind': 'named', 'q': [name[k]]}
-            for k in named if (k in tk or count[k] >= 2 or S.OBJ_END.search(name[k])) and not (gen(k) and not gen(named[0]))][:7]
+            for k in named if (k in tk or count[k] >= 2 or S.OBJ_END.search(name[k])) and not (gen(k) and not gen(named[0]))
+            and not (k not in tk and len(k) == 1 and lexicon.in_cmu(name[k].lower()) and name[k][:1].isupper() and name[k][1:].islower())][:7]
+    # Dec 17 (v19): 'Python' (the language) found snake photos and 'Ultra' found other clips: a one-word name that is
+    # also a plain word, and not in the title, is no subject to find pictures of
     tt = S.tok(re.sub(r'\btip of the iceberg\b|\bon the moon about\b|\bstorm of\b|\bwave of\b', ' ', full, flags=re.I))  # idioms
     th = [(S.SCI[i], ph, sum(tuple(tt[j:j + len(ph)]) == ph for j in range(len(tt) - len(ph) + 1))) for i, ph in enumerate(S.SCI_T)]
     th = [t for t in th if t[2]]
