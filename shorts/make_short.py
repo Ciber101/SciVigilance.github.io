@@ -41,6 +41,7 @@ HOME = os.path.expanduser('~')
 SHORTS_DIR = os.environ.get('SV_SHORTS_DIR', os.path.join(HOME, 'ShortsRender'))
 VOICE_DIR = os.environ.get('SV_VOICE_DIR', os.path.join(SHORTS_DIR, 'voicetest'))
 USED = os.path.join(ROOT, 'work', 'shorts_used.json')
+REJECTED = os.path.join(ROOT, 'work', 'shorts_rejected.json')   # stories the final gate threw out
 UA = {'User-Agent': 'SciVigilShorts/1.1 (https://ciber101.github.io/SciVigilance.github.io; science news shorts) python-urllib'}
 STEPS = ['pick', 'media', 'rank', 'write', 'place', 'voice', 'shots', 'mix', 'render', 'review']
 SLOT_FILES = {'space': ['science_stories.json', 'top_stories.json'], 'ai': ['ai_stories.json', 'top_stories.json'],
@@ -204,6 +205,7 @@ def pick(job, slot):
     for f in SLOT_FILES[slot]:   # the slot's own stories under the site's longer titles
         urls |= {y.get('url') for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []) for y in st.get('sources', [])
                  if words(st['title']) and any(len(words(st['title']) & o) / max(1, len(words(st['title']))) > 0.5 for o in seen)}
+    urls |= {u for r in (jload(os.path.join(job, 'rejected.json'), []) or []) + (jload(REJECTED, []) or []) for u in r.get('urls', [])}   # thrown out by the gate
     cands = []
     for f in SLOT_FILES[slot]:
         for s in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []):
@@ -2312,12 +2314,35 @@ def main(argv):
         print(f"SHORT_FAILED {','.join(bad)}" if bad else 'SHORT_OK all 3'); return 1 if bad else 0
     slot = argv[0] if argv and argv[0] in SLOT_FILES else None
     if not slot: print(__doc__); return 2
-    opt = {argv[i]: argv[i + 1] for i in range(1, len(argv) - 1) if argv[i].startswith('--') and argv[i] != '--plan-only'}
+    opt = {argv[i]: argv[i + 1] for i in range(1, len(argv) - 1) if argv[i].startswith('--') and argv[i] not in ('--plan-only', '--no-gate')}
     date = opt.get('--date', datetime.date.today().isoformat())
     job = opt.get('--job') or os.path.join(SHORTS_DIR, f'short-{date}-{slot}')
     steps = opt.get('--steps', ','.join(STEPS)).split(',')
     if '--plan-only' in argv: steps = [x for x in steps if x not in ('mix', 'render', 'review')]  # stop at the storyboard
     os.makedirs(job, exist_ok=True)
+    # Dec 17 (Tommy: "20 videos in a row with no issues"): the final gate. A story whose script fails its checks, or
+    # whose finished short fails the frame check, is thrown out and the next story is made instead, up to 3 stories.
+    if 'pick' in steps and '--no-gate' not in argv:
+        rej_p = os.path.join(job, 'rejected.json')
+        for n_ in range(3):
+            code, why_ = run_once(job, slot, steps)
+            if code == 0: print('SHORT_OK ' + job); return 0
+            if not why_: return code
+            st_ = jload(os.path.join(job, 'story.json'), {}) or {}
+            rej = jload(rej_p, []) or []
+            rej.append({'title': st_.get('title', ''), 'urls': [x.get('url') for x in st_.get('sources', []) or [] if isinstance(x, dict)], 'why': why_[:300]})
+            jsave(rej_p, rej)
+            g = (jload(REJECTED, []) or []) + [rej[-1]]; os.makedirs(os.path.dirname(REJECTED), exist_ok=True); jsave(REJECTED, g[-300:])
+            print(f'  GATE thrown out ({why_[:200]}): {st_.get("title", "")}', flush=True)
+        print(f'SHORT_FAILED gate: 3 stories thrown out, last: {why_[:200]}'); return 1
+    code, why_ = run_once(job, slot, steps)
+    if code == 0: print('SHORT_OK ' + job)
+    return code
+
+
+def run_once(job, slot, steps):
+    """One story through the steps. Returns (0, '') when it passes; (1, why) when the story is to blame and the next one
+    can be tried; (1, '') when something else broke (no story left, render or mix failed), which another story won't fix."""
     step = '?'
     try:
         story = jload(os.path.join(job, 'story.json')); meta = jload(os.path.join(job, 'meta.json')); creds = jload(os.path.join(job, 'credits.json'))
@@ -2340,12 +2365,15 @@ def main(argv):
                 for l in outl[:-1]:
                     if l.strip().startswith('CHECK '): print('  ' + l.strip())
                 print('  ' + outl[-1])
+                if not outl[-1].startswith('REVIEW_OK'):
+                    probs = '; '.join(l.strip()[6:] for l in outl if l.strip().startswith('CHECK '))
+                    raise Fail('frame check: ' + (probs or outl[-1])[:250])
     except (Fail, sv_llm.LLMError) as e:
-        print(f'SHORT_FAILED {step}: {e}'); return 1
+        print(f'SHORT_FAILED {step}: {e}', flush=True)
+        return 1, ('' if step in ('pick', 'mix', 'render') or isinstance(e, sv_llm.LLMError) and 'cut off' not in str(e) else f'{step}: {e}')
     except Exception as e:
-        print(f'SHORT_FAILED {step}: {type(e).__name__}: {e}'); return 1
-    print('SHORT_OK ' + job)
-    return 0
+        print(f'SHORT_FAILED {step}: {type(e).__name__}: {e}', flush=True); return 1, ''
+    return 0, ''
 
 
 if __name__ == '__main__':
