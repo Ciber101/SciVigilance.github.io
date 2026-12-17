@@ -181,7 +181,7 @@ def render(issue):
     """Email-safe HTML: one 600px table, inline styles, no scripts, no web fonts."""
     F = "font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;"
     out = [f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-           '<style>@media only screen and (max-width:480px){.sv-side{float:none!important;width:100%!important;margin:0 0 12px!important}'
+           '<style>@media only screen and (max-width:480px){.sv-side{float:none!important;width:100%!important;margin:10px 0 12px!important}'
            '.sv-side img{width:100%!important;height:auto!important}.sv-pad{padding-left:18px!important;padding-right:18px!important}}</style>'
            f'<title>{e(issue["subject"])}</title></head><body style="margin:0;padding:0;background:#eef0f4;">',
            f'<div style="display:none;max-height:0;overflow:hidden;">{e(issue["preview"])}</div>',
