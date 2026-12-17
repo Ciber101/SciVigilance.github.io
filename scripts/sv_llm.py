@@ -95,23 +95,46 @@ def claude_cmd(exe):
     return [exe]
 
 
-def claude_json(system, user, timeout=1500):
+USAGE_LOG = os.path.join(WORK, 'claude_usage.jsonl')   # one line per claude -p call: job, model, seconds, tokens, cost
+
+
+def log_usage(name, model, secs, out):
+    u = out.get('usage') or {}
+    row = {'time': time.strftime('%Y-%m-%d %H:%M:%S'), 'job': os.environ.get('SV_JOB', ''), 'call': name, 'model': model,
+           'seconds': round(secs, 1), 'turns': out.get('num_turns'), 'cost_usd': out.get('total_cost_usd'),
+           'input_tokens': u.get('input_tokens'), 'output_tokens': u.get('output_tokens'),
+           'cache_read_tokens': u.get('cache_read_input_tokens'), 'cache_write_tokens': u.get('cache_creation_input_tokens')}
+    try:
+        os.makedirs(WORK, exist_ok=True)
+        with open(USAGE_LOG, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(row) + '\n')
+    except OSError:
+        pass
+    print(f"  claude {name}: {row['seconds']}s, {row['input_tokens']} in + {row['cache_read_tokens']} cached + "
+          f"{row['output_tokens']} out tokens, ${row['cost_usd']}", file=sys.stderr, flush=True)
+
+
+def claude_text(system, user, name='call', timeout=1500, read_dir=None, model=None):
+    """One headless Claude Code call. read_dir: a folder Claude may Read files in (pictures to look at); otherwise
+    no tools. Returns the answer text; usage goes to work/claude_usage.jsonl."""
     exe = find_claude()
     if not exe:
         raise LLMError('claude CLI not found (not on PATH, not in work/claude.txt, not in the usual install folders; set SV_CLAUDE)')
-    model = os.environ.get('SV_CLAUDE_MODEL', 'sonnet')
+    model = model or os.environ.get('SV_CLAUDE_MODEL', 'sonnet')
     os.makedirs(WORK, exist_ok=True)
     # The long instructions go in through stdin, not as an argument: multi-line arguments break the
     # claude.cmd shim that npm installs on Windows.
     # An empty argument can get lost through a .cmd/.bat shim, so there we allow only Read instead of no tools.
-    tools = 'Read' if exe.lower().endswith(('.cmd', '.bat', '.ps1')) else ''
+    tools = 'Read' if read_dir or exe.lower().endswith(('.cmd', '.bat', '.ps1')) else ''
     cmd = claude_cmd(exe) + ['-p', '--tools', tools, '--output-format', 'json', '--model', model,
            '--no-session-persistence', '--strict-mcp-config',
-           '--system-prompt', 'You are a careful news writer. Follow the instructions in the message exactly and reply with JSON only.']
+           '--system-prompt', 'You are a careful science news writer and editor for SciVigil. Follow the instructions in the message exactly and reply with JSON only.']
+    if read_dir:
+        cmd += ['--allowedTools', 'Read']   # reading pictures in read_dir needs no prompt
     t0 = time.time()
     try:
         r = subprocess.run(cmd, input='INSTRUCTIONS:\n' + system + '\n\nINPUT:\n' + user, capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', timeout=timeout, cwd=WORK)
+                           errors='replace', timeout=timeout, cwd=read_dir or WORK)
     except subprocess.TimeoutExpired:
         raise LLMError(f'claude ({exe}) timed out after {timeout}s')
     except OSError as e:
@@ -120,10 +143,14 @@ def claude_json(system, user, timeout=1500):
         out = json.loads(r.stdout)
     except Exception:
         raise LLMError(f'claude ({exe}) exit {r.returncode}: {(r.stderr or r.stdout)[-400:]}')
+    log_usage(name, model, time.time() - t0, out)
     if out.get('is_error') or out.get('subtype') not in (None, 'success'):
         raise LLMError(f"claude error: {out.get('subtype')} {out.get('terminal_reason')} {str(out.get('result'))[:300]}")
-    print(f'  claude ok in {time.time() - t0:.0f}s ({exe})', file=sys.stderr)
-    return extract_json(out.get('result') or '')
+    return out.get('result') or ''
+
+
+def claude_json(system, user, timeout=1500, name='call', read_dir=None, model=None):
+    return extract_json(claude_text(system, user, name, timeout, read_dir, model))
 
 
 def _get(url, timeout=10, headers=None):
@@ -266,22 +293,24 @@ def files_json(name, system, user):
     return out
 
 
-def ask_json(name, system, user, allow_fallback=True):
-    """Returns (parsed_json, writer_name). Raises LLMError if every writer fails."""
-    if MODE == 'files':
+def ask_json(name, system, user, allow_fallback=True, writer=None):
+    """Returns (parsed_json, writer_name). Raises LLMError if every writer fails. writer overrides SV_WRITER
+    ('claude' for the shorts, Tommy Dec 17: Claude is the AI for the shorts, no Qwen)."""
+    mode = (writer or MODE).lower()
+    if mode == 'files':
         return files_json(name, system, user), 'files'
     errors = []
-    if MODE in ('auto', 'claude'):
+    if mode in ('auto', 'claude'):
         try:
-            return claude_json(system, user), 'claude'
+            return claude_json(system, user, name=name), 'claude'
         except LLMError as ex:
             errors.append(str(ex)); print('  ' + str(ex), file=sys.stderr)
-    if MODE == 'local' or (MODE == 'auto' and allow_fallback):
+    if mode == 'local' or (mode == 'auto' and allow_fallback):
         try:
             return local_json(system, user, name)
         except LLMError as ex:
             errors.append(str(ex)); print('  ' + str(ex), file=sys.stderr)
-    raise LLMError('; '.join(errors) or f'no writer for SV_WRITER={MODE}')
+    raise LLMError('; '.join(errors) or f'no writer for SV_WRITER={mode}')
 
 
 if __name__ == '__main__':

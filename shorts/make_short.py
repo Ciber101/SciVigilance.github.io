@@ -42,6 +42,7 @@ SHORTS_DIR = os.environ.get('SV_SHORTS_DIR', os.path.join(HOME, 'ShortsRender'))
 VOICE_DIR = os.environ.get('SV_VOICE_DIR', os.path.join(SHORTS_DIR, 'voicetest'))
 USED = os.path.join(ROOT, 'work', 'shorts_used.json')
 REJECTED = os.path.join(ROOT, 'work', 'shorts_rejected.json')   # stories the final gate threw out
+WRITER = os.environ.get('SV_SHORTS_WRITER', 'claude')   # Tommy, Dec 17: Claude writes the shorts and checks them, no Qwen
 UA = {'User-Agent': 'SciVigilShorts/1.1 (https://ciber101.github.io/SciVigilance.github.io; science news shorts) python-urllib'}
 STEPS = ['pick', 'media', 'rank', 'write', 'place', 'voice', 'shots', 'mix', 'render', 'review']
 SLOT_FILES = {'space': ['science_stories.json', 'top_stories.json'], 'ai': ['ai_stories.json', 'top_stories.json'],
@@ -797,8 +798,9 @@ MINOR_ERR = re.compile(r'words, need|lines, need|headline too long')
 
 
 def write(job, story, creds):
-    """Qwen writes the whole script from the article alone, like a normal news short (Tommy, Dec 16); the pictures
-    are placed afterward (place_script, then shots)."""
+    """Claude writes the whole script from the article alone, like a normal news short (Tommy, Dec 16; Claude instead
+    of Qwen since Dec 17: "you should be the ai doing the ai stuff"); the pictures are placed afterward (place_script,
+    then shots). The script checks still run on every answer, and their findings go back for a fix."""
     src = source_text(job, story); body = src['body']
     creds = usable(job, creds)
     srcs = story.get('sources', [])
@@ -806,10 +808,10 @@ def write(job, story, creds):
     user = (f"STORY: {story['title']}\nDATE: {story.get('date', '')}\nSOURCES: {', '.join(s['name'] for s in srcs)}\n\n"
             f"SOURCE TEXT:\n{body[:14000]}")
     errs, flat, last = [], {'lines': []}, None
-    for attempt in range(6):
+    for attempt in range(4):
         u = user + ('' if not errs else (('\n\nYOUR LAST ANSWER (edit it; keep the lines that passed):\n' + json.dumps(last, ensure_ascii=False))
                                          if last else '') + '\n\nYOUR LAST ANSWER FAILED THESE CHECKS, FIX THEM:\n- ' + '\n- '.join(errs[:14]))
-        try: out, who = sv_llm.ask_json('short_script', SYSTEM, u)
+        try: out, who = sv_llm.ask_json('short_script', SYSTEM, u, writer=WRITER)
         except Exception as e:   # Dec 16: the local model's engine crashed mid answer once; the next try works
             print(f'  write try {attempt + 1}: the model stopped ({str(e)[:120]}), trying again'); errs = errs or ['no answer']
             import time; time.sleep(20); continue
@@ -2308,6 +2310,65 @@ def finish(job, slot, meta, creds):
     os.makedirs(os.path.dirname(USED), exist_ok=True); jsave(USED, used[-300:])
 
 
+FINAL_REVIEW = """You are the last check on a finished SciVigil short before it can go out. Nobody else will watch it, so a problem
+you let through is seen by the public. Look at every picture file listed (use Read on each one) and the texts below.
+
+The files: lineNN.jpg shows line NN of the narration at three moments (start, middle, end), left to right. end.jpg
+is the last frame (the end card).
+
+Reject the short for any of these, which a viewer would notice:
+1. A fact in the narration that the SOURCE TEXT does not state (a number, name, date or claim), or a fact changed.
+2. An opinion, hype word, prediction or judgment in the narration (SciVigil rule: no opinions ever). The source's own
+   facts about plans ("launches in 2027") are fine; "this could change everything" is not.
+3. A picture or clip that shows something other than what its line is about (a Mars photo on a Moon line, a different
+   robot or product, an unrelated person). Article page shots are fine when the page is the story's article.
+4. An article page shot whose underlined words are not what the line says, or that shows clutter: ads, cookie or sign up
+   boxes, buttons, menus, share rows, comment sections, cut off or overlapping text, a blank or broken page.
+5. Text that overlaps or covers other text, a picture cut off badly, a black or empty frame, a picture with a watermark,
+   logo slate or title card burned in.
+6. An end card that does not show the SciVigil site, or the last picture showing through it.
+Small things that a viewer would not notice are not reasons to reject (a slightly loose crop, a picture that is related
+but general, like a rocket photo on a line about the rocket's mission).
+
+Return JSON only: {"pass": true or false, "problems": ["line N: what is wrong, in a few plain words", ...]}
+"problems" is empty when it passes."""
+
+
+def final_review(job, story):
+    """Claude looks at the finished short (each line's frames, the end card) and the source once, and passes or rejects
+    it (Tommy, Dec 17: 20 in a row with no issues). A rejected short is thrown out by the gate and the next story made."""
+    from PIL import Image
+    rv = os.path.join(job, 'review'); cd = os.path.join(rv, 'claude'); shutil.rmtree(cd, ignore_errors=True); os.makedirs(cd)
+    tl = jload(os.path.join(rv, 'timeline.json'), {}) or {}
+    frames = sorted((float(m_.group(1)), f) for f in os.listdir(os.path.join(rv, 'frames')) for m_ in [re.match(r't([\d.]+)\.jpg$', f)] if m_)
+    if not frames or not tl.get('lines'): raise Fail('final review: no frames or timeline')
+    near = lambda t: os.path.join(rv, 'frames', min(frames, key=lambda x: abs(x[0] - t))[1])
+    lines, files = tl['lines'], []
+    for ln in lines:
+        if ln['text'].strip() == OUTRO: continue
+        ts = [ln['start'] + 0.6, (ln['start'] + ln['end']) / 2, max(ln['start'] + 0.6, ln['end'] - 0.3)]
+        ims = [Image.open(near(t)).convert('RGB') for t in ts]
+        w, h = 360, int(360 * ims[0].height / ims[0].width)
+        sheet = Image.new('RGB', (3 * w + 8, h), (40, 40, 48))
+        for k, im in enumerate(ims): sheet.paste(im.resize((w, h)), (k * (w + 4), 0))
+        fn = f"line{ln['n']:02d}.jpg"; sheet.save(os.path.join(cd, fn), quality=88); files.append(fn)
+    Image.open(os.path.join(rv, 'frames', frames[-1][1])).convert('RGB').save(os.path.join(cd, 'end.jpg'), quality=88); files.append('end.jpg')
+    src = jload(os.path.join(job, 'source.json'), {}) or {}
+    plan = {p_['line']: p_ for p_ in jload(os.path.join(job, 'plan.json'), {}).get('lines', []) if isinstance(p_, dict) and 'line' in p_} if os.path.exists(os.path.join(job, 'plan.json')) else {}
+    def shows(n):
+        p_ = plan.get(n) or {}
+        return p_.get('shows') or p_.get('kind') or ''
+    script = '\n'.join(f"{ln['n']}. {ln['text']}" + (f"   [shows: {clip(str(shows(ln['n'])), 90)}]" if shows(ln['n']) else '') for ln in lines)
+    u = (f"STORY: {story.get('title', '')}\nSOURCES: {', '.join(x.get('name', '') + ' ' + x.get('url', '') for x in story.get('sources', []) if isinstance(x, dict))}\n\n"
+         f"NARRATION (line number, words said, what the plan put on screen):\n{script}\n\nPICTURE FILES (in the current folder): {', '.join(files)}\n\n"
+         f"SOURCE TEXT:\n{(src.get('body') or '')[:14000]}")
+    out = sv_llm.claude_json(FINAL_REVIEW, u, timeout=1200, name='short_review', read_dir=cd)
+    probs = [str(x) for x in (out or {}).get('problems') or []]
+    jsave(os.path.join(rv, 'claude_review.json'), {'pass': bool((out or {}).get('pass')), 'problems': probs})
+    print(f"  CLAUDE REVIEW {'pass' if out.get('pass') and not probs else 'REJECT'}" + ''.join('\n    ' + p_ for p_ in probs), flush=True)
+    if not out.get('pass'): raise Fail('final review: ' + '; '.join(probs)[:250])
+
+
 def main(argv):
     if argv and argv[0] == 'all':  # the daily three, one after another; one failure doesn't stop the others
         bad = []
@@ -2323,6 +2384,7 @@ def main(argv):
     steps = opt.get('--steps', ','.join(STEPS)).split(',')
     if '--plan-only' in argv: steps = [x for x in steps if x not in ('mix', 'render', 'review')]  # stop at the storyboard
     os.makedirs(job, exist_ok=True)
+    os.environ.setdefault('SV_JOB', os.path.basename(os.path.normpath(job)))   # names the job in work/claude_usage.jsonl
     # Dec 17 (Tommy: "20 videos in a row with no issues"): the final gate. A story whose script fails its checks, or
     # whose finished short fails the frame check, is thrown out and the next story is made instead, up to 3 stories.
     if 'pick' in steps and '--no-gate' not in argv:
@@ -2371,6 +2433,7 @@ def run_once(job, slot, steps):
                 if not outl[-1].startswith('REVIEW_OK'):
                     probs = '; '.join(l.strip()[6:] for l in outl if l.strip().startswith('CHECK '))
                     raise Fail('frame check: ' + (probs or outl[-1])[:250])
+                if WRITER == 'claude': final_review(job, story)
     except (Fail, sv_llm.LLMError) as e:
         print(f'SHORT_FAILED {step}: {e}', flush=True)
         return 1, ('' if step in ('pick', 'mix', 'render') or isinstance(e, sv_llm.LLMError) and 'cut off' not in str(e) else f'{step}: {e}')
