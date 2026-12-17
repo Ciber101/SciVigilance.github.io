@@ -52,6 +52,15 @@ def tokens(text, respell=False):
     return re.findall(r"[a-z0-9]+(?:'[a-z]+)?", s)
 
 
+def proper_names(text):
+    """Capitalized words that don't start a sentence and are no listed name: people and companies ('Ros Shinkle')."""
+    out = set()
+    for m in re.finditer(r"(?<![.!?]\s)(?<!^)\b([A-Z][a-z]+)\b", text.strip()):
+        w = m.group(1).lower()
+        if not name_of(w): out.add(w)
+    return out
+
+
 def heard_tokens(heard):
     """Heard words as spoken words with times, read as one sentence, so context counts the same way it does for
     the script: 'Dec.' '8.' -> december eighth, not dec eight. Times come from the word each token belongs to."""
@@ -120,26 +129,45 @@ def vj(w):
     return names()[k]['joined'] | ({x + "'s" for x in names()[k]['joined']} if w.endswith("'s") else set())
 
 
+def sound_key(w):
+    """A name's consonants as they sound: 'Shinkle' and 'Schinkel', 'Ros' and 'Rose' give the same key."""
+    w = re.sub(r"[^a-z]", '', w.lower().removesuffix("'s"))
+    for a, b in (('sch', 'sh'), ('ph', 'f'), ('ck', 'k'), ('qu', 'kw'), ('q', 'k'), ('x', 'ks'), ('z', 's'), ('dg', 'j')):
+        w = w.replace(a, b)
+    w = re.sub(r'c(?=[eiy])', 's', w).replace('c', 'k')
+    w = re.sub(r'(?<=.)[aeiouyw]+', '', w)   # vowels after the first letter
+    w = re.sub(r'(?<=[^s])h', '', w)          # silent h, but keep sh
+    return re.sub(r'(.)\1+', r'\1', w)
+
+
 def same_word(r, h):
     """Did the voice say word r, when Whisper wrote h? Exact, the same sounds (their / there), our respelling
-    written down as heard, or, only for a name not in the CMU dictionary, a near spelling."""
+    written down as heard, or, only for a name not in the CMU dictionary, a near spelling or the same sounds spelled
+    another way (Dec 16: 'Ros Shinkle' was heard as 'Rose Schinkel' in all 8 takes and the short stopped)."""
     if r == h or lexicon.same_sound(r, h) or h in vj(r): return True
-    return not lexicon.in_cmu(r) and (similar(r, h) or any(similar(v, h) for v in vj(r)))
+    if lexicon.in_cmu(r): return False
+    if similar(r, h) or any(similar(v, h) for v in vj(r)): return True
+    k = sound_key(r)
+    return not name_of(r) and len(k) >= 2 and k == sound_key(h) and difflib.SequenceMatcher(None, r, h).ratio() >= 0.6
 
 
-def same_span(r, h):
+def same_span(r, h, proper=()):
     """Several words against several: only the same letters split another way (web page / webpage), or one
     listed or unknown name that Whisper wrote as two words. Never a long stretch that is merely similar."""
     j, hj = ''.join(r), ''.join(h)
     if j == hj or hj in vj(j): return True
     if name_of(j) or (len(r) == 1 and not lexicon.in_cmu(r[0])):
         return similar(j, hj) or any(similar(v, hj) for v in vj(j))
+    if proper and len(r) == len(h) and all(w in proper for w in r):   # a person's name: 'Ros Shinkle' heard 'Rose Schinkel'
+        return all(same_word(a, b) or (sound_key(a) == sound_key(b) and len(sound_key(a)) >= 2 and
+                                        difflib.SequenceMatcher(None, a, b).ratio() >= 0.6) for a, b in zip(r, h))
     return False
 
 
-def compare(ref, hyp):
+def compare(ref, hyp, proper=()):
     """Every word counts. ref: written words; hyp: heard words, plain or (word, start, end). Returns
-    (match 0-1, words said wrong or missing or added, {word: heard right}, {ref index: (start, end)})."""
+    (match 0-1, words said wrong or missing or added, {word: heard right}, {ref index: (start, end)}).
+    proper: the text's capitalized names (not first words), which may sound alike and be spelled another way."""
     hyp = [x if isinstance(x, tuple) else (x, None, None) for x in hyp]
     rs = set(ref); joined = []; i = 0
     while i < len(hyp):  # Whisper joins or splits compounds ("web page" / "webpage")
@@ -154,7 +182,7 @@ def compare(ref, hyp):
         if tag == 'equal' or (tag == 'replace' and len(r) == len(h) and all(same_word(a, b) for a, b in zip(r, h))):
             for o in range(i2 - i1): ok[ref[i1 + o]] = True; spans[i1 + o] = joined[j1 + o][1:]
             continue
-        if tag == 'replace' and same_span(r, h):
+        if tag == 'replace' and same_span(r, h, proper):
             for o in range(i2 - i1): ok[ref[i1 + o]] = True; spans[i1 + o] = (joined[j1][1], joined[j2 - 1][2])
             continue
         for w in r: ok[w] = False
@@ -460,7 +488,7 @@ def run(job):
         """All checks on one take: every word by Whisper, listed names by their sounds, outro by its pitch."""
         a16 = to16(a); heard = hear(a16)
         hyp = heard_tokens(heard)
-        match, bad, ok, spans = compare(tokens(text), hyp)
+        match, bad, ok, spans = compare(tokens(text), hyp, proper_names(text))
         if phones:
             ph = phones(a16)
             pb = phone_check(tokens(text), spans, ph)

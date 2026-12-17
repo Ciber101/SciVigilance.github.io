@@ -141,7 +141,7 @@ SYSTEM = """You write the narration for a SciVigil short: a 50 to 57 second vert
 Write it like a clear news short: line 1 states the news itself, then how and why it happened, the key numbers, and the last line says what the source says happens next, with its date when the source gives one.
 Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it. Keep the source's own hedges with its facts: "about 1.5 million km", "could last at least 20 years", "may be" stay as the source has them.
 NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Say what happened, who did it, how, and what the source says comes next.
-Say each fact once: a distance, date or number appears in one line only (give miles and km together in that one line). Each line makes sense heard alone: never start with "The same", "Likewise", "Similarly" or "As with", and never lean on an earlier line's words. After line 1, call the main subject by its short name (Roman, Webb, Hubble).
+Say each fact once: a distance, date or number appears in one line only (give miles and km together in that one line). Each line makes sense heard alone: never start with "The same", "Likewise", "Similarly" or "As with", and never lean on an earlier line's words. After line 1, call the main subject by its short name (Roman, Webb, Hubble). Stay on the main subject: another company, robot or product the source mentions gets one line at most, and only where the source compares it to the main subject.
 No first person (I, we, our, us). No questions to the viewer. No dashes. Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing it is about (the spacecraft, robot, company, place or thing) instead of it or they.
 Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
@@ -154,7 +154,7 @@ kicker, headline and sub are shown on screen while the line is read; the headlin
 VIEW = re.compile(r"\b(should|must|ought|need(?:s|ed)? to|important|importance|makes? a difference|hope[sd]?|hopeful|believe[sd]?|"
                   r"feel[s]?|proud|excit\w*|thrill\w*|best|worst|great(?:est)?|critical(?:ly)?|essential|urgent(?:ly)?|"
                   r"wonderful|beautiful|amazing|incredible|delighted|pleased|happy|sad|worr(?:y|ied|ies)|fear[s]?|"
-                  r"clearly|obviously|of course|simply|just the beginning|new era|future of)\b", re.I)
+                  r"clearly|obviously|of course|simply|just the beginning|new era|future of|just (?=\d)|only (?=\d+ ?%))\b", re.I)
 
 
 def norm_q(s): return re.sub(r'\s+', ' ', re.sub(r'[“”"‘’\']', '', s)).strip().lower()
