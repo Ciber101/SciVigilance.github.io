@@ -1299,15 +1299,18 @@ def page_sentences(h):
             for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
 
 
+PAGES_V = 4   # raise when the page reading changes, so pages saved by an earlier test are read again
+
+
 def article_pages(job, story):
     """The story's source articles: their pages (kept in art/) and their sentences, for the article shots."""
     d = jload(os.path.join(job, 'art', 'pages.json'))
     if d is not None and all('para' in x for x in d):
-        for x in d:   # pages read before Dec 17 still hold the site's newsletter lines or AI summary box: read again
-            if x.get('v', 1) < 3:
+        for x in d:   # pages read by an older reader (newsletter lines, AI summary boxes, pull quotes): read again
+            if x.get('v', 1) < PAGES_V:
                 try: sp_ = page_sentences(open(os.path.join(job, 'art', x['file']), encoding='utf-8').read())
                 except OSError: sp_ = [(t, k) for t, k in zip(x['sentences'], x['para']) if not JUNK.search(t)]
-                x['sentences'] = [a for a, _ in sp_]; x['para'] = [k for _, k in sp_]; x['v'] = 3
+                x['sentences'] = [a for a, _ in sp_]; x['para'] = [k for _, k in sp_]; x['v'] = PAGES_V
         return d
     os.makedirs(os.path.join(job, 'art'), exist_ok=True); d = []
     for n, s_ in enumerate(story.get('sources', [])[:3]):
@@ -1316,7 +1319,7 @@ def article_pages(job, story):
         fp = os.path.join(job, 'art', f'page{n}.html'); open(fp, 'w', encoding='utf-8').write(h)
         sp_ = page_sentences(h)
         d.append({'url': s_['url'], 'name': s_.get('name', ''), 'date': s_.get('date') or story.get('date', ''), 'file': f'page{n}.html',
-                  'sentences': [x for x, _ in sp_], 'para': [k for _, k in sp_], 'v': 3})
+                  'sentences': [x for x, _ in sp_], 'para': [k for _, k in sp_], 'v': PAGES_V})
     jsave(os.path.join(job, 'art', 'pages.json'), d)
     return d
 
