@@ -382,8 +382,11 @@ def check(out, source):
         if OUTLET.search(l): errs.append(f'line {i + 1} is about the publication ("{OUTLET.search(l).group(0)}"), not the story; tell the story itself: {l}')
         if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
         for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
-    dist = [i + 1 for i, l in enumerate(lines) if DIST.search(l)]
-    if len(dist) > 1: errs.append(f'lines {", ".join(map(str, dist))} each give a distance; say a distance once (miles and km together in one line)')
+    dn = {}   # Dec 17 (v14): 12 billion light-years away and 570 light-years apart are two facts; the same distance twice is the repeat
+    for i, l in enumerate(lines):
+        for m in DIST.finditer(l): dn.setdefault(re.sub(r'[\s,]+', ' ', m.group(0).lower()).strip(), set()).add(i + 1)
+    dist = sorted({k for v in dn.values() if len(v) > 1 for k in v})
+    if dist: errs.append(f'lines {", ".join(map(str, dist))} give the same distance; say a distance once (miles and km together in one line)')
     beats = out.get('beats', [])
     if len(beats) != len(lines): errs.append(f'{len(beats)} beats for {len(lines)} lines, need one per line')
     for i, b in enumerate(beats):
@@ -732,6 +735,8 @@ NOT_PICTURES = re.compile(r'\b(slate|logo|logos|insignia|patch|emblem|infographi
 SENT_START = set('the a an it its this that these those they he she we in on at by for with from after before during under over '
                  'each every both all some most their there here when while once now today also and but or so if as to of '
                  'until since about between among within without through into onto per its than then next later earlier'.split())
+LEAD_WORD = set('astronomers researchers scientists engineers physicists biologists chemists geologists doctors experts officials '
+                'study studies team teams ancient new young early distant tiny huge massive giant'.split())   # Dec 17 (v14): 'Astronomers find' as the subject
 MONTHS = set('january february march april may june july august september october november december jan feb mar apr jun jul '
              'aug sep sept oct nov dec monday tuesday wednesday thursday friday saturday sunday'.split())
 VISUAL = set('rocket rockets booster boosters capsule spacecraft satellite satellites rover rovers lander landers telescope '
@@ -760,7 +765,8 @@ def entities(text):
             num_after = cur and re.fullmatch(r'\d+[A-Za-z]?|[IVX]{1,4}', w)  # Falcon 9, Artemis II
             joiner = cur and w.lower() in ('of', 'de') and i + 1 < len(toks) and re.match(r'[A-Z]', toks[i + 1])
             org = (w.lower() in MONTHS or w.lower() in SENT_START) and i + 1 < len(toks) and ORG_END.fullmatch(toks[i + 1].strip(".,'’"))
-            if (cap or num_after or joiner) and (org or w.lower() not in MONTHS and not (not cur and w.lower() in SENT_START)):
+            lead = i == 0 and w.lower() in LEAD_WORD and not (i + 1 < len(toks) and re.match(r'[A-Z0-9]', toks[i + 1]))   # a sentence's first word, alone
+            if (cap or num_after or joiner) and not lead and (org or w.lower() not in MONTHS and not (not cur and w.lower() in SENT_START)):
                 cur.append(w)
             else:
                 if cur: out.append(' '.join(cur))
