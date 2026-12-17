@@ -85,6 +85,22 @@ def from_git_history(days=8):
 NOT_NEWS = re.compile(r"\?\s|\?$|^how to\b|\bcall for\b|\btips\b|/customer-stories/|\bopinion\b|\bwebinar\b|\bpodcast\b|\bepisode\b|\bbest of\b|\bworst\b", re.I)
 
 
+# a site's own teaser can carry its view ('extraordinary survival strategy', 'the editor would like to see'):
+# such sentences are left out of the link lists, and so is a sentence said twice (Dec 17 draft, ABB)
+TEASER_VIEW = re.compile(r"\b(extraordinar\w*|mysterious|strange|surprising\w*|would like|might look|wheels are in motion|"
+                         r"potentially|could launch|cool|fun|weird|bizarre|stunning|wild|unusual)\b", re.I)
+
+
+def clean_summary(t):
+    out = []
+    for x in writer.sentences(re.sub(r'\s+', ' ', t or '')):
+        w = set(re.findall(r'\w+', x.lower()))
+        if any(len(w & set(re.findall(r'\w+', y.lower()))) >= 0.8 * len(w) for y in out): continue   # said twice
+        if not writer.fact_only(x) or TEASER_VIEW.search(x): continue
+        out.append(x)
+    return ' '.join(out).strip()
+
+
 def pick(pool, end):
     start = (end - datetime.timedelta(days=7)).isoformat(); end_s = end.isoformat()
     week = [s for s in pool['stories'].values() if start <= s.get('date', '') <= end_s and s.get('paragraphs')]
@@ -101,6 +117,7 @@ def pick(pool, end):
               and not any(_same(l['title'], t) for t in used) and u.rstrip('/') not in feat and not NOT_NEWS.search(l['title'] + ' ' + u)]
         ls.sort(key=lambda l: (bool(l.get('summary')), -l.get('rank', 99), l.get('date', '')), reverse=True)
         out, srcs = [], {}
+        for l in ls: l['summary'] = clean_summary(l.get('summary', ''))
         for l in ls:
             if srcs.get(l['source'], 0) >= 2: continue
             srcs[l['source']] = srcs.get(l['source'], 0) + 1; out.append(l)
