@@ -1303,37 +1303,97 @@ ART_SKIP = {'the', 'and', 'that', 'this', 'with', 'from', 'for', 'are', 'was', '
 def stems(s): return {re.sub(r'(ing|ed|es|s)$', '', w) for w in words(s) if w not in ART_SKIP}
 
 
-def article_shot(job, story, say, used):
-    """The real article page for a line no picture shows: the article's own sentence (or two in a row) that says what
-    the line says, shot from its page (article_shot.py), its words underlined as the line is read. None if it can't
-    be made. Dec 16: the line about heat from Earth, the sun and the moon got the gravity sentence; matched by the
-    line's own words now, with a pair of sentences when the fact runs across two."""
-    import article_shot as A
-    pages = article_pages(job, story); lw = stems(say); cands = []
+def captions(job, pg):
+    """The article's own photo captions ('Tuesday Labs' CEO Ros Shinkle with her robot, Voxel.'), credits left off."""
+    try: h = open(os.path.join(job, 'art', pg['file']), encoding='utf-8').read()
+    except OSError: return []
+    out = []
+    for c in re.findall(r'<figcaption\b[^>]*>(.*?)</figcaption>', h, re.S | re.I):
+        c = re.split(r'\s*(?:Image\s+)?Credits?\s*:|\s*Photo\s*:|\s*Source\s*:', clean_html(c), flags=re.I)[0].strip(' .')
+        if 4 <= len(c.split()) <= 30 and c not in out: out.append(c)
+    return out
+
+
+def art_cands(job, story, say):
+    """The article sentences (or two in a row) that say what the line says, best first. Dec 17: plain word counts put
+    'tidying homes' on a sentence about AI models and a line about Voxel's beta tests on another company's; words
+    that many sentences share now count for less, and a sentence naming a company or person the line doesn't is
+    marked down."""
+    pages = article_pages(job, story); lw = stems(say)
+    allsent = [x for pg in pages for x in pg['sentences']]
+    df = {}
+    for x in allsent:
+        for w in stems(x): df[w] = df.get(w, 0) + 1
+    known = words(say) | words(story.get('title', ''))
+    cands = []
     for pg in pages:
         ss, pa = pg['sentences'], pg.get('para') or []
         for j, snt in enumerate(ss):
             two = j + 1 < len(ss) and j + 1 < len(pa) and pa[j] == pa[j + 1] and len((snt + ' ' + ss[j + 1]).split()) <= 48   # two in one paragraph
+            two = two and len(lw & stems(snt)) >= 2 and len(lw & stems(ss[j + 1])) >= 2   # only when the line says both
             for txt in ([snt] + ([snt + ' ' + ss[j + 1]] if two else [])):
-                if any(u in txt or txt in u for u in used): continue
-                hit = len(lw & stems(txt))
-                if hit >= 2: cands.append(((hit, -len(txt.split())), pg, txt))
-    cands.sort(key=lambda c: c[0], reverse=True)
-    # Dec 17: a sentence next to one of the article's own photos is taken over a slightly better match without one, so
-    # a robot or AI story shows its subject (no free pictures exist of those) inside the article shot.
+                com = lw & stems(txt)
+                if len(com) < 2: continue
+                sc = sum(1 / df.get(w, 1) ** 0.5 for w in com)
+                sc -= 0.8 * sum(1 for e in entities(txt) if not (words(e) & known))
+                if sc > 0.9: cands.append((round(sc, 2), -len(txt.split()), pg, txt, len(com)))
+    cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
+    return cands
+
+
+def article_shot(job, story, say, used, want=None, caption=False):
+    """The real article page for a line no picture shows: the article's own sentence (or two in a row) that says what
+    the line says, shot from its page (article_shot.py), its words underlined as the line is read. None if it can't
+    be made. want: the sentence picked for this line across the whole script, tried first. caption: the line opens
+    the short, so the article's own photo of the subject with its caption underlined comes first (Dec 17)."""
+    import article_shot as A
+    cands = [c for c in art_cands(job, story, say) if not any(u in c[3] or c[3] in u for u in used)]
+    if want: cands.sort(key=lambda c: c[3] != want)
+    tries = []
+    if caption:
+        keys = words(story.get('title', '')) - STOP
+        for pg in article_pages(job, story):
+            for c in captions(job, pg):
+                if words(c) & keys and not any(c in u for u in used): tries.append((None, pg, c, True))
+    best = cands[0][0] if cands else 0
+    tries += [(c[0], c[2], c[3], False) for c in cands[:4] if c[0] >= 0.75 * best]
     got = None
-    for n, (sc, pg, txt) in enumerate(cands[:4]):
-        if got and (sc[0] < got[0][0] - 1 or n >= 3): break
+    for n, (sc, pg, txt, cap) in enumerate(tries[:5]):
+        if got and not cap and n >= 3: break
         rel = os.path.join('art', f'shot{len(used) + 1}' + (f'_{n}' if n else '') + '.jpg')
         r = A.capture(pg['url'], open(os.path.join(job, 'art', pg['file']), encoding='utf-8').read(), txt, os.path.join(job, rel))
-        if not r: continue
+        if not r or (cap and not r.get('fig')): continue
         if r.get('fig') or not got: got = (sc, pg, txt, rel, r)
         if r.get('fig'): break
     if not got: return None
     sc, pg, txt, rel, r = got
     used.append(txt)
-    print(f"    article shot for: {clip(say, 50)} -> {clip(txt, 70)} ({sc[0]} words in common{', with its photo' if r.get('fig') else ''})")
+    how = 'its photo caption' if sc is None else f'score {sc}' + (', with its photo' if r.get('fig') else '')
+    print(f"    article shot for: {clip(say, 50)} -> {clip(txt, 70)} ({how})")
     return {'img': rel.replace('\\', '/'), 'boxes': r['boxes'], 'fig': r.get('fig'), 'text': txt, 'source': pg['name'], 'date': pg['date']}
+
+
+def assign_sentences(job, story, says):
+    """One article sentence per line across the whole script, best matches first, so an early line doesn't take the
+    sentence a later line says exactly (Dec 17: line 2 took the beta-test sentence and line 10 got another company's)."""
+    trip = []
+    for i, say in says.items():
+        for c in art_cands(job, story, say)[:6]: trip.append((c[0], i, c[3]))
+    trip.sort(key=lambda x: x[0], reverse=True)
+    out, taken = {}, []
+    for sc, i, txt in trip:
+        if i in out or any(u in txt or txt in u for u in taken): continue
+        out[i] = txt; taken.append(txt)
+    for i in says:   # a line with no sentence of its own takes one from a line that has a fair second choice
+        if i in out: continue
+        for sc, i_, txt in trip:
+            if i_ != i: continue
+            k = next((k for k, v in out.items() if v == txt), None)
+            if k is None: continue
+            own = next(x[0] for x in trip if x[1] == k and x[2] == txt)
+            alt = next(((s2, t2) for s2, k2, t2 in trip if k2 == k and s2 >= 0.5 * own and not any(u in t2 or t2 in u for u in out.values())), None)
+            if alt: out[k] = alt[1]; out[i] = txt; break
+    return out
 
 
 HOLD_MAX = 7.0  # seconds one still photo may stay on screen across lines; then a closer view of it (a second shot)
@@ -1454,9 +1514,11 @@ def shots(job, slot, meta, creds):
     ok_items = usable(job, list(creds))
     sh, ovs, labels, plan, vend, bad, uses, art_used = [], [], [], [], {}, [], {}, []
 
+    want = assign_sentences(job, story, {i: lines[i].get('text', '') for i in range(n) if (show[i] or {}).get('kind') == 'a'})
+
     def article(i, t0, t1, say, about):   # the real article page, scrolling, its words underlined as they are said
         w_ = lines[i].get('words') or [[None, t0, t1]]
-        a = article_shot(job, story, say, art_used)
+        a = article_shot(job, story, say, art_used, want.get(i), caption=i == 0)
         if not a: return False
         sh.append([t0, 'article', a['img'], a['boxes'], round(max(0.0, w_[0][1] - t0), 2), round(max(0.5, w_[-1][2] - t0), 2), a['source'], a['date'], a.get('fig')])
         labels.append([t0, t1, ''])
