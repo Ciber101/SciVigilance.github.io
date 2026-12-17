@@ -1142,7 +1142,7 @@ def media(job, slot, story):
     except Exception as e: print(f'  media library not updated: {e}')
     # rank.py judges each item against its own title
     jsave(os.path.join(job, 'lines.json'), [{'line': 'a picture of ' + clip(no_ids(m['title']), 70), 'ents': [], 'vis': []} for m in got])
-    if not got: raise Fail('media: no pictures found for the story')
+    if not got: print('  no free pictures found; every line shows the article page (and its own photos)')   # robots and AI stories (Dec 17)
     return got
 
 
@@ -1150,6 +1150,7 @@ def rank(job):
     """shorts/rank.py in the voice venv: CLIP scores every candidate against every line by what it shows."""
     vpy = next((p for p in (os.path.join(VOICE_DIR, 'venv', 'Scripts', 'python.exe'), os.path.join(VOICE_DIR, 'venv', 'bin', 'python')) if os.path.exists(p)), None)
     if not vpy: raise Fail(f'voice venv not found in {VOICE_DIR}')
+    if not jload(os.path.join(job, 'credits.json')): print('  nothing to rank'); return
     r = subprocess.run([vpy, os.path.join(HERE, 'rank.py'), job], cwd=VOICE_DIR, capture_output=True, text=True,
                        encoding='utf-8', errors='replace', timeout=3600, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     out = (r.stdout + r.stderr).strip().splitlines()
