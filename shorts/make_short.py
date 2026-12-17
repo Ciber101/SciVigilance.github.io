@@ -118,7 +118,9 @@ def words(s): return set(re.findall(r'[a-z0-9]{3,}', s.lower()))
 # ------------------------------------------------------------------ pick
 ROUNDUP = re.compile(r'video[- ]friday|round[- ]?up|\bweekly\b|this[- ]week[- ]in|\bdigest\b|newsletter|\btop[- ]\d+\b|best[- ]of|'
                      r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b|\bepisode[- ]?\d+|\bcall[- ]for\b|\bwebcast\b|\bsale\b|\bdeals?\b|'
-                     r'on[- ]this[- ]day|sets? coverage|media advisory|^multimedia:|photo[- ]of[- ]the[- ]day|image[- ]of[- ]the[- ]day', re.I)   # episode N: a podcast's show notes
+                     r'on[- ]this[- ]day|sets? coverage|media advisory|^multimedia:|photo[- ]of[- ]the[- ]day|image[- ]of[- ]the[- ]day|'
+                     # Dec 17 (v37): a tutorial's write-up (FEAR) is talks and speakers, no one news subject
+                     r'\btutorials?\b|\bworkshops?\b|\bsymposium\b|\bseminars?\b|summer[- ]school', re.I)   # episode N: a podcast's show notes
 OUTLET = re.compile(r'\b(senior editor|editor[- ]in[- ]chief|columnist|column|readers|subscrib\w+|newsletter|podcast|webinar|the source|this article|the article|(?:blog|events?|next|this) post)\b(?!-)', re.I)   # Dec 17 (v22): 'The source says more Moon coverage comes next week, with an astronomy events post'
 
 
@@ -318,6 +320,17 @@ WISH = re.compile(r"\b(?:we|I)(?:'re|'m| are| am)? (?:so |very |really )?(?:exci
                   r"\b(?:we|I) (?:want|would like|aim|plan) to\b|\ba future (?:with|where|in which)\b|\bwe (?:can|could) (?:imagine|picture)\b", re.I)
 
 
+def view_hit(line, source=''):
+    """The first view word in a line. Dec 17 (v37): the FEAR workshop's name (Formal Ethical Agents and Robots) is an
+    acronym, not the feeling; a capitalized name the source writes the same way (Best Buy) is a name too."""
+    for m in VIEW.finditer(line):
+        w = m.group(0)
+        if re.fullmatch(r'[A-Z]{2,}', w): continue
+        if m.start() > 0 and w[:1].isupper() and source and re.search(r'[a-z,]\s+' + re.escape(w) + r'\b', source): continue
+        return w
+    return ''
+
+
 def norm_q(s): return re.sub(r'\s+', ' ', re.sub(r'[“”"‘’\']', '', s)).strip().lower()
 
 
@@ -514,7 +527,8 @@ def check(out, source, outlets=()):
         if not writer.numbers_ok(l, source): errs.append(f'line {i + 1} has a number not in the source: {l}')
         if re.search(r'[—–]|\s-\s', l): errs.append(f'line {i + 1} has a dash')
         if l.endswith('?'): errs.append(f'line {i + 1} is a question')
-        if VIEW.search(l): errs.append(f'line {i + 1} states a view ("{VIEW.search(l).group(0)}"), facts only: {l}')
+        vh = view_hit(l, source)
+        if vh: errs.append(f'line {i + 1} states a view ("{vh}"), facts only: {l}')
         bn = re.search(r'\b(\d[\d,.]*?)[.!]?$', l.strip())   # 'persist at least 20.' where the source says 20 years (not 'Dec. 8.')
         if bn and re.search(r'\b' + re.escape(bn.group(1)) + r'\s+(years?|months?|days?|hours?|minutes?|km|kilometers|miles|percent|meters|feet|kg|tons|light-years)\b', source, re.I):
             errs.append(f'line {i + 1} ends on a bare number; say what it counts as the source does: {l}')
