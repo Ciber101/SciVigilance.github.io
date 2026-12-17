@@ -1417,14 +1417,45 @@ def article_shot(job, story, say, used, want=None, caption=False, loose=False):
 def assign_sentences(job, story, says):
     """One article sentence per line across the whole script, best matches first, so an early line doesn't take the
     sentence a later line says exactly (Dec 17: line 2 took the beta-test sentence and line 10 got another company's)."""
-    trip = []
+    trip, para = [], {}
     for i, say in says.items():
-        for c in art_cands(job, story, say)[:6]: trip.append((c[0], i, c[3]))
+        for c in art_cands(job, story, say)[:6]:
+            trip.append((c[0], i, c[3]))
+            ss, pa = c[2]['sentences'], c[2].get('para') or []
+            k = next((j for j, x in enumerate(ss) if c[3].startswith(x)), None)
+            para[c[3]] = (c[2].get('url'), pa[k] if k is not None and k < len(pa) else c[3])
     trip.sort(key=lambda x: x[0], reverse=True)
     out, taken = {}, []
     for sc, i, txt in trip:
         if i in out or any(u in txt or txt in u for u in taken): continue
         out[i] = txt; taken.append(txt)
+    # Dec 17: greedy gave the page's subtitle to line 4 (2.43) over line 1 (2.36), and line 1 then took a weak sentence
+    # from the paragraph line 9 shows (the same crop twice). Swaps and moves now raise the total, and two lines on one
+    # paragraph count against it.
+    sc_of = {(i, t): sc for sc, i, t in trip}
+    clash = lambda a, b: a == b or a in b or b in a
+    def total(o):
+        v = sum(sc_of.get((i, t), 0) for i, t in o.items())
+        ks = sorted(o)
+        return v - sum(1.0 for x in range(len(ks)) for y in range(x + 1, len(ks))
+                       if para.get(o[ks[x]]) == para.get(o[ks[y]]) and not clash(o[ks[x]], o[ks[y]]))
+    for _ in range(3):
+        better = False
+        for i in list(out):
+            for (j, t), _sc in sc_of.items():
+                if j != i or t == out[i]: continue
+                holder = next((k for k, v in out.items() if k != i and clash(v, t)), None)
+                tries = []
+                if holder is None: tries.append({**out, i: t})
+                else:   # the line holding it takes this line's sentence, or its own best one still free
+                    for (h2, t2), _s in sc_of.items():
+                        if h2 != holder or clash(t2, t): continue
+                        o2 = {**out, i: t, holder: t2}
+                        if not any(clash(o2[a], o2[b]) for a in o2 for b in o2 if a < b): tries.append(o2)
+                for o2 in tries:
+                    if total(o2) > total(out) + 0.05: out = o2; better = True
+        if not better: break
+    taken = list(out.values())
     for i in says:   # a line with no sentence of its own takes one from a line that has a fair second choice
         if i in out: continue
         for sc, i_, txt in trip:
