@@ -1747,10 +1747,10 @@ page_paragraphs = pagetext.paragraphs
 def page_sentences(h):
     ps = page_paragraphs(h)
     return [(x.strip(), k) for k, p_ in enumerate(ps) if len(p_) > 60 and not JUNK.search(p_)
-            for x in writer.sentences(p_) if 6 <= len(x.split()) <= 70]   # Dec 17 (v38): NVIDIA's 55-word Agility sentence held 3 lines
+            for y in writer.sentences(p_) for x in re.split(r'(?<=[.!?])\s+(?=\()', y) if 6 <= len(x.split()) <= 70]   # v39: 'Claude. (Generative Threat Groups ...)' is two   # Dec 17 (v38): NVIDIA's 55-word Agility sentence held 3 lines
 
 
-PAGES_V = 6   # raise when the page reading changes, so pages saved by an earlier test are read again
+PAGES_V = 7   # raise when the page reading changes, so pages saved by an earlier test are read again
 
 
 def article_pages(job, story):
@@ -1905,8 +1905,13 @@ def assign_sentences(job, story, says):
     def total(o):
         v = sum(sc_of.get((i, t), 0) for i, t in o.items())
         ks = sorted(o)
+        # Dec 17 (v39): lines 2, 3 and 4 said three sentences of one paragraph in a row, and line 4 was pushed to a weak
+        # sentence elsewhere; the underline moving down one paragraph is fine, only coming back to it after another crop counts
+        def back(x, y):
+            p_ = para.get(o[ks[x]])
+            return any(para.get(o[ks[z]]) != p_ for z in range(x + 1, y)) or ks[y] - ks[x] != y - x
         return v - sum(1.0 for x in range(len(ks)) for y in range(x + 1, len(ks))
-                       if para.get(o[ks[x]]) == para.get(o[ks[y]]) and not clash(o[ks[x]], o[ks[y]]))
+                       if para.get(o[ks[x]]) == para.get(o[ks[y]]) and not clash(o[ks[x]], o[ks[y]]) and back(x, y))
     for _ in range(3):
         better = False
         for i in list(out):
