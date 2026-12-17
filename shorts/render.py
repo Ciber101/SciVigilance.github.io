@@ -559,13 +559,10 @@ def article_frame(job, s, t):
         y1 = fig[3] + 10 - wh                                          # and where both don't fit, the view follows the pen
         if y1 <= ya - pill - 10: y0 = max(y0, y1)                      # down so the photo comes in as the sentence is read
         else:
-            pen_y, left = ya, q * sum(l[1] - l[0] for l in lines)
-            for l in lines:
-                pen_y = l[2]
-                if left <= l[1] - l[0]: break
-                left -= l[1] - l[0]
-            e = q * q * (3 - 2 * q)
-            y0 = min(y0 + (y1 - y0) * e, pen_y - pill - 25)
+            # Dec 17: one even scroll from the sentence to the photo, paced with the pen so the line being underlined
+            # stays in view (following the pen line by line made the view jump when the pen moved down a line)
+            y_end = min(y1, (lines[-1][2] if lines else yb) - pill - 25)
+            y0 = y0 + (max(y0, y_end) - y0) * q
     y0 = min(max(y0, 0.0), max(0.0, ih - wh))
     bx_ = (0.0, y0, float(iw), min(float(ih), y0 + wh))
     fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=_cl(im, bx_)).convert('RGBA')
