@@ -154,7 +154,13 @@ def other_body(title, story_text):
     story, Dec 17), or None. Such a picture shows something else, however well the rest of its title fits."""
     for b in BODIES.findall(title or ''):
         if not re.search(r'\b' + b[:5], story_text or ''): return b
+    for b in SURFACE.findall(title or ''):   # Dec 17 (v14): 'Black Holes in Caloris' (pits on Mercury) for a black hole story
+        if not re.search(r'\b' + re.escape(b[:5]), story_text or '', re.I): return b
     return None
+
+
+SURFACE = re.compile(r'\b(Caloris|MESSENGER|BepiColombo|Jezero|Gale crater|Olympus Mons|Valles Marineris|craters?|lunar|regolith|'
+                     r'rovers?|lander|dunes?|canyons?|volcano\w*)\b', re.I)
 
 
 PLAIN = set('sun earth moon lagrange point points system orbit orbits diagram animation illustration artist concept '
