@@ -142,6 +142,9 @@ def testshort(argv):
     if not mt: print('testshort: SHORT_FAILED job name must look like short-test-v5 or short-test-v6-robots'); return 1
     slot = mt.group(1) or 'space'
     steps = argv[1] if len(argv) > 1 else ','.join(MAKE_STEPS)
+    pick_slot = [x for x in steps.split(',') if x in ('space', 'ai', 'robots')]   # 'robots,pick,media,...' from the n8n form
+    if pick_slot:
+        slot = pick_slot[0]; steps = ','.join(x for x in steps.split(',') if x not in ('space', 'ai', 'robots')) or ','.join(MAKE_STEPS)
     if not os.environ.get('SV_REEXEC'):  # newest code first; if this file changed, run the new copy
         me = os.path.abspath(__file__); h = hashlib.sha1(open(me, 'rb').read()).hexdigest()
         c, o = git(['pull', '-q', '--rebase', '--autostash'], ROOT)
