@@ -118,7 +118,7 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
   for(var i=0;i<c.length;i++){ var e=c[i]; if(e.querySelector('sv-w')||e.tagName=='SV-W') continue;
    var t=(e.innerText||e.textContent||'').trim(); if(t.length>1500) continue;
    if(JUNK.test(t)) e.style.setProperty('display','none','important');
-   else if(/relevant-terms|post-tags|entry-tags|tag-?list|article-tags|item-tag|metabox|recent-articles|entryfooter|sidebar|\bcta\b|-cta\b|promo|author-footer|author-bio/i.test(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||''))&&t.length<400) e.style.setProperty('display','none','important');
+   else if(/relevant-terms|post-tags|entry-tags|tag-?list|article-tags|item-tag|metabox|recent-articles|entryfooter|sidebar|\bcta\b|-cta\b|promo|author-footer|author-bio|crumb|td-category|entry-categor|post-categor|cat-links/i.test(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||''))&&t.length<400) e.style.setProperty('display','none','important');
    else if(t.length<400&&/^(topics|tags|filed under|related topics)\s*(:|\n)|^when you (buy|purchase|shop) (through|via|using) (links|our links)|we may earn (a small |an affiliate )?commission/i.test(t)) e.style.setProperty('display','none','important'); }   // Dec 17 (v17): the page's tag row and affiliate note at the end
   var hh=document.querySelectorAll('h2,h3,h4,h5,strong,b');   // Dec 17 (v18): 'For More Information' and its links, after the story
   for(var i=0;i<hh.length;i++){ var e=hh[i]; if(e.querySelector('sv-w')) continue;
