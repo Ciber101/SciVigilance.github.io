@@ -211,8 +211,8 @@ def pick(job, slot):
         for d in os.listdir(par):
             if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job):
                 # a test whose story the gate threw out didn't use it up; the rejected list below decides
-                thrown = {u for r in (jload(os.path.join(par, d, 'rejected.json'), []) or []) for u in r.get('urls', [])}
-                urls |= {y.get('url') for y in (jload(os.path.join(par, d, 'story.json'), {}) or {}).get('sources', []) or []} - thrown
+                thrown_u = {u for r in (jload(os.path.join(par, d, "rejected.json"), []) or []) for u in r.get("urls", [])}
+                urls |= {y.get('url') for y in (jload(os.path.join(par, d, 'story.json'), {}) or {}).get('sources', []) or []} - thrown_u
     for f in SLOT_FILES[slot]:   # the slot's own stories under the site's longer titles
         urls |= {y.get('url') for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []) for y in st.get('sources', [])
                  if words(st['title']) and any(len(words(st['title']) & o) / max(1, len(words(st['title']))) > 0.5 for o in seen)}
