@@ -59,6 +59,15 @@ def year(n):
     return card(n)
 
 
+def _plain(w):
+    """An everyday English word (in the CMU dictionary), when the lexicon is at hand."""
+    try:
+        import lexicon
+        return lexicon.in_cmu(w)
+    except Exception:
+        return w in ('egg', 'eggs', 'cat', 'dog', 'star', 'sun')
+
+
 def digits(s): return ' '.join(ONES[int(c)] for c in s if c.isdigit())
 
 
@@ -302,6 +311,10 @@ def normalize(text, flags=None, respell=True):
     t = re.sub(r'\b(19[5-9]\d|20[0-5]\d)\b', lambda m: year(m[1]), t)
     # 12. tokens: camelCase acronyms, letter+digit names, acronyms
     t = re.sub(r'\b([A-Z]{2,})/(\d+|[A-Z]{2,})\b', r'\1 \2', t)   # Dec 17: HTTP/2 is 'H T T P two', TCP/IP 'T C P I P', never 'or'
+    # Dec 17 (v28): 'frEGGs' (free-floating evaporating gaseous globules) is said 'freggs', never 'fr E G Gs': a word
+    # with a plain word in capitals inside it ('EGG') is read as one word
+    t = re.sub(r"\b([A-Z]?[a-z]+)([A-Z]{3,})(s?)\b", lambda m: (m[1] + m[2] + m[3]).lower()
+               if len(m[1]) >= 2 and m[2][0] in 'AEIOU' and _plain(m[2].lower()) else m[0], t)
     t = re.sub(r'([a-z])([A-Z]{2,})', r'\1 \2', t)
     t = re.sub(r"[A-Za-z]*\d[A-Za-z\d]*(?:'s)?", lambda m: alnum(m[0], D, flags), t)
     t = re.sub(r"\b([A-Z][A-Z&]{1,})(s|'s)?\b", lambda m: acronym(m[1], m[2] or '', D, flags), t)

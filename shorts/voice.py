@@ -526,6 +526,9 @@ def classic_spoken(line):
         if (re.search(r'\d', core) and re.search(r'[A-Za-z+]', core) and not re.fullmatch(r'\d+(?:st|nd|rd|th|s)', core)) \
                 or (re.fullmatch(r'[A-Z]{2,5}', base) and base in spell):
             out.append(pre + _code_spoken(base) + ("'s" if base != core else '') + post); continue
+        mx = re.fullmatch(r'([A-Z]?[a-z]+)([A-Z]{3,})(s?)', base)   # Dec 17 (v28): 'frEGGs' is said 'freggs'
+        if mx and len(mx.group(1)) >= 2 and mx.group(2)[0] in 'AEIOU' and base not in say and lexicon.in_cmu(mx.group(2).lower()):
+            out.append(pre + core.lower() + post); continue
         if re.fullmatch(r'[A-Z]?[a-z]+[A-Z]{2,}', base):   # Dec 17: 'WiscSIMS' was read letter by letter: each part as the check hears it
             parts = re.fullmatch(r'([A-Z]?[a-z]+)([A-Z]{2,})', base).groups()
             up = parts[1]
