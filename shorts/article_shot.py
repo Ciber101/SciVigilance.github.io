@@ -150,6 +150,15 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
    while(m&&((m.nodeType==3&&/^[\s,;|]*$/.test(m.nodeValue))||(m.nodeType==1&&m.tagName=='A'&&!m.querySelector('sv-w,img')))){ if(m.nodeType==1) ok=true; run.push(m); m=m.nextSibling; }
    if(!ok) continue;
    for(var k=0;k<run.length;k++){ if(run[k].nodeType==3) run[k].nodeValue=''; else run[k].style.setProperty('display','none','important'); } }
+  // Dec 17 (v29): IEEE Spectrum's 'READER RESPONSES' heading showed under the story; comment threads are not the article
+  // (the heading was a ::before on .comment-headline)
+  var cm=document.querySelectorAll('[class],[id]'), CMR=/^(([\w-]+__)?comments?([-_][\w-]+)?|commentlist|disqus\w*|coral[-_]\w+|spot-?im\w*|viafoura\w*|respond)$/i;
+  for(var i=0;i<cm.length;i++){ var e=cm[i]; if(e.querySelector('sv-w')) continue; var ns=((e.getAttribute('class')||'')+' '+(e.id||'')).split(/\s+/);
+   for(var k=0;k<ns.length;k++) if(ns[k]&&CMR.test(ns[k])){ e.style.setProperty('display','none','important'); break; } }
+  var ch=document.querySelectorAll('h2,h3,h4,h5,div,span,p');
+  for(var i=0;i<ch.length;i++){ var e=ch[i]; if(e.querySelector('sv-w')||e.children.length>2) continue;
+   if(!/^(reader responses|comments?|\d+ comments?|leave a (reply|comment)|join the (conversation|discussion)|discussion)\s*:?$/i.test((e.innerText||'').trim())) continue;
+   for(var n=e;n;n=n.nextElementSibling){ if(n.querySelector&&n.querySelector('sv-w')) break; n.style.setProperty('display','none','important'); } }
   var sb=document.querySelectorAll('[class*=ai-summary],[id*=ai-summary],[class*=ai_summary]');   // a site's AI-written summary box
   for(var i=0;i<sb.length;i++) if(!sb[i].querySelector('sv-w')) sb[i].style.setProperty('display','none','important');
   var o=document.querySelectorAll('figure button,figure [role=button],figure [class*=expand],figure [class*=lightbox],figure [class*=fullscreen],figure [class*=enlarge],figure [class*=zoom]');   // the photo's own expand icon

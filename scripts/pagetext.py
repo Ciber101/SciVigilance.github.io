@@ -6,7 +6,7 @@ import re
 SUMMARY_BOX = re.compile(r'ai[-_]?summar|summary[-_]?(?:dropdown|copy)|key[-_]?takeaway|tldr|pull[-_]?quote|pullquote', re.I)   # pull quotes repeat the text
 # Dec 17 (v29): IEEE Spectrum's reader comments ('Computerised Robots can interact with human operators...') were read
 # as the article's own text. Comment threads are not the article.
-COMMENTS = re.compile(r'^(?:comments?|commentlist|comment[-_]?(?:list|body|content|section|area|thread|text|wrap\w*|respond)|'
+COMMENTS = re.compile(r'^(?:(?:[\w-]+__)?comments?(?:[-_][\w-]+)?|commentlist|'
                       r'comments[-_]?(?:area|list|section|wrap\w*|container|block)|disqus\w*|coral[-_]\w+|spot-?im\w*|viafoura\w*|respond)$', re.I)
 SR_ONLY = re.compile(r'sr[-_]?only|visually[-_]?hidden|screen[-_]?reader|\ba11y\b|assistive|offscreen|hide[-_]?text', re.I)   # Dec 17: text only screen readers say, like "(opens in a new window)"
 
