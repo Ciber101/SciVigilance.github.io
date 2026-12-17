@@ -683,6 +683,8 @@ def make_chunks(words, maxw=3, maxc=16):
         end = (len(cur) >= maxw or len(txt) >= maxc or stop
                or (nxt and nxt[1] - e > 0.35) or not nxt
                or (nxt and len(txt) + 1 + len(clean_word(nxt[0])) > maxc + 3))
+        if end and nxt and ABBR.match(clean_word(w)) and len(cur) <= maxw:   # 'Dec.' stays with its '7' (v8 broke after it)
+            end = False
         if end:
             out.append(cur); cur = []
     res = []

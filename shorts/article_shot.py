@@ -80,6 +80,12 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
    if((e.innerText||'').trim()) continue;
    var im=e.querySelectorAll('img'), ok=false; for(var k=0;k<im.length;k++) if(im[k].complete&&im[k].naturalWidth>40) ok=true;
    if(!ok) e.style.setProperty('display','none','important'); }
+  // Dec 17 (v8): the site's newsletter box, 'You may like' links and other photo-of-the-day teasers showed in the crop
+  var JUNK=/sign ?up (to|for) (our |the )?newsletters?|newsletter sign ?up|you may like|related (articles|stories|content)|recommended (for you|videos|stories)|more from |most (popular|read)|photo of the day for|subscribe (now|today|to)|join (our|the) (newsletter|club)|follow us on|read more:|trending now|sponsored/i;
+  var c=document.querySelectorAll('div,aside,section,form,ul,figure,a,p');
+  for(var i=0;i<c.length;i++){ var e=c[i]; if(e.querySelector('sv-w')||e.tagName=='SV-W') continue;
+   var t=(e.innerText||e.textContent||'').trim(); if(t.length>1500) continue;
+   if(JUNK.test(t)) e.style.setProperty('display','none','important'); }
 }
 function measure(){
  try{

@@ -119,7 +119,11 @@ def words(s): return set(re.findall(r'[a-z0-9]{3,}', s.lower()))
 def pick(job, slot):
     used = jload(USED, [])
     old = [x.get('title', '') for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]
-    seen = [words(t) for t in [u['title'] for u in used] + old]
+    if os.path.basename(os.path.normpath(job)).startswith('short-test-'):   # Dec 17: each test run takes a story no earlier test had
+        par = os.path.dirname(os.path.normpath(job))
+        old += [(jload(os.path.join(par, d, 'story.json'), {}) or {}).get('title', '') for d in os.listdir(par)
+                if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job)]
+    seen = [words(t) for t in [u['title'] for u in used] + old if t]
     cands = []
     for f in SLOT_FILES[slot]:
         for s in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []):
@@ -1282,10 +1286,18 @@ def storyboard(job):
     print('  storyboard: ' + os.path.join(job, 'storyboard.jpg'))
 
 
+JUNK = re.compile(r'newsletter|terms (?:&|and) conditions|privacy policy|sign ?up|subscribe|confirmation email|aged 1[3-8] or over|'
+                  r'find out more|get .{0,20}access|join the club', re.I)   # the site's own boxes, not the article (v8)
+
+
 def article_pages(job, story):
     """The story's source articles: their pages (kept in art/) and their sentences, for the article shots."""
     d = jload(os.path.join(job, 'art', 'pages.json'))
-    if d is not None and all('para' in x for x in d): return d
+    if d is not None and all('para' in x for x in d):
+        for x in d:   # pages read before Dec 17 still hold the site's newsletter lines
+            keep = [k for k, t in enumerate(x['sentences']) if not JUNK.search(t)]
+            x['sentences'] = [x['sentences'][k] for k in keep]; x['para'] = [x['para'][k] for k in keep]
+        return d
     os.makedirs(os.path.join(job, 'art'), exist_ok=True); d = []
     for n, s_ in enumerate(story.get('sources', [])[:3]):
         try: h = get(s_['url'], timeout=25)
@@ -1293,7 +1305,8 @@ def article_pages(job, story):
         fp = os.path.join(job, 'art', f'page{n}.html'); open(fp, 'w', encoding='utf-8').write(h)
         hh = re.sub(r'<(script|style|nav|footer|header|aside|figure|form)[^>]*>.*?</\1>', ' ', h, flags=re.S | re.I)
         ps = [re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', p_))).strip() for p_ in re.findall(r'<p[^>]*>(.*?)</p>', hh, re.S | re.I)]
-        sp_ = [(x.strip(), k) for k, p_ in enumerate(ps) if len(p_) > 60 for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
+        sp_ = [(x.strip(), k) for k, p_ in enumerate(ps) if len(p_) > 60 and not JUNK.search(p_)
+               for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
         d.append({'url': s_['url'], 'name': s_.get('name', ''), 'date': s_.get('date') or story.get('date', ''), 'file': f'page{n}.html',
                   'sentences': [x for x, _ in sp_], 'para': [k for _, k in sp_]})
     jsave(os.path.join(job, 'art', 'pages.json'), d)
@@ -1573,6 +1586,11 @@ def shots(job, slot, meta, creds):
         ovs.append([t0, t1, b.get('kicker', ''), b.get('headline', ''), b.get('sub', '')])
         say = lines[i].get('text', ''); it = show[i] or {}
         if it.get('kind') == 'a' and article(i, t0, t1, say, it.get('about')): continue
+        if i == 0 and it.get('kind') != 'q':   # Dec 17 (v8): line 1 showed an orbit chart while the article had Hera's photo of
+            nk = lambda t: sum(1 for k in main if S.has([k], t))   # both asteroids; its own photo opens when it names more
+            capn = max((nk(c) for pg in article_pages(job, story) for c, _ in captions(job, pg)), default=0)
+            m0 = byk.get(it.get('key'))
+            if capn >= 2 and capn > (nk(m0['title']) if m0 else 0) and article(i, t0, t1, say, it.get('about')): continue
         if it.get('kind') == 'q':
             sh.append([t0, 'quote', None, it['text'], it['hl'], it.get('source', ''), it.get('date', '')])
             plan.append({'line': i + 1, 'kind': 'quote', 'key': None, 'about': 'quoting the article', 'source': it.get('source'),
@@ -1587,11 +1605,13 @@ def shots(job, slot, meta, creds):
         clip_ok = lambda m: not m.get('video') or any(cc[1] - max(cc[0], vend.get(m['key'], 0) if m['key'] != prev else 0) >= need
                                                     for cc in m.get('clean', [[0, m.get('dur', 0)]]))
         recent = {p_.get('key') for p_ in plan[-2:]}
+        shown_t = [byk[k_]['title'] for k_ in uses if k_ in byk]   # v8: two copies of 'The Orbit of Asteroid Didymos' on lines 1 and 5
+        twin = lambda m: m['key'] != prev and not uses.get(m['key'], 0) and any(alike(m['title'], t_) for t_ in shown_t)
         cands = [m for m in ok_items if S.shows(sub, m['title'], say) and (not uses.get(m['key'], 0) or m['key'] == prev
                  or (m.get('video') and m['key'] == it.get('key') and m['key'] not in recent))   # a clip the line was written for comes back at a later stretch
-                 and not (m['key'] == (plan[-1]['key'] if plan else None) and m['key'] != prev)]
+                 and not (m['key'] == (plan[-1]['key'] if plan else None) and m['key'] != prev) and not twin(m)]
         mine = byk.get(it.get('key'))   # the item the line was written for is always a choice (Dec 16: line 1 written for Roman got the L2 chart)
-        if mine and mine in ok_items and mine not in cands and (not uses.get(mine['key'], 0) or mine['key'] == prev) \
+        if mine and mine in ok_items and mine not in cands and (not uses.get(mine['key'], 0) or mine['key'] == prev) and not twin(mine) \
                 and not (mine['key'] == (plan[-1]['key'] if plan else None) and mine['key'] != prev):
             cands.append(mine)
         alt = set()   # a line about the story's place (Roman's orbit) may show the spacecraft that is there
