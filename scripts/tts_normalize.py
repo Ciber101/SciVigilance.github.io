@@ -347,10 +347,23 @@ def frac(m):
     return f'{card(a)} out of {card(b)}'
 
 
+CODA = set('RS RT RK RN RM RD RL RB RP RG RF RV LS LT LD LK LM LP LF NS NT ND NG NK NC MP MB MS ST SK SP CT PT FT KS GS DS TS'.split())
+ONSET = set('BR BL CR CL DR FR FL GR GL PR PL TR ST SP SK SC SM SN SL SW TH SH CH PH WH TW DW KR KL'.split())
+
+
+def hard_cluster(w):
+    """Consonants a reader can't say in a row: four, or three that don't split into an ending and a start
+    (Dec 17: TARSBOT is 'tars-bot', said as a word; NVDA is spelled)."""
+    for m in re.finditer(r'[^AEIOUY&]{3,}', w):
+        c = m.group(0)
+        if len(c) > 3 or not (c[:2] in CODA or c[1:] in ONSET): return True
+    return False
+
+
 def acronym(w, suf, D, flags):
     if w in D['say']: return D['say'][w] + suf
     if w in D['word']: return w.capitalize() + suf
-    if w in D['spell'] or len(w) <= 3 or not (VOWELS & set(w)) or re.search(r'[^AEIOUY&]{3}', w):
+    if w in D['spell'] or len(w) <= 3 or not (VOWELS & set(w)) or hard_cluster(w):
         out = ' '.join(c for c in w if c != '&')
         if suf == 's': out = out[:-1] + out[-1] + "'s" if False else out + 's'
         elif suf: out += suf
