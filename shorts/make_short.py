@@ -130,6 +130,32 @@ SPACE_SINCE = (datetime.date.today() - datetime.timedelta(days=4)).isoformat()
 MIN_SOURCE_WORDS = 220   # different words of source text a script needs (one sentence counted once)
 
 
+# Dec 17 (v30): DeepMind's own 'How Gemini 4 is helping scientists' post was the same news as v9's 'Google shares
+# case studies of Gemini models' (CASP17, AlphaFold, Antigravity, Rubisco) under different words. The names and codes
+# a text repeats are its fingerprint: two texts sharing 5 or more, at least half of the smaller set, are one story.
+KEY_SKIP = set('the a an in on at for and but or of to with from by as it its this that these those we our they their he she his her '
+               'you when while after before since during across over under into about than then there here what which who how why if '
+               'each every some all most more many new one two three first last now today however also still even just not no so such '
+               'both other another january february march april may june july august september october november december monday '
+               'tuesday wednesday thursday friday saturday sunday image photo credit read share sign subscribe newsletter mr ms dr '
+               'prof university institute science news researchers scientists research team study earth space nasa dec'.split())
+
+
+def story_keys(body):
+    c = {}
+    for m in re.finditer(r"(?<![.!?]\s)\b([A-Z][A-Za-z\d]*|[A-Za-z]*\d+[A-Za-z][A-Za-z\d]*)\b", body or ''):
+        if m.start() == 0: continue
+        w = m.group(1).lower()
+        if len(w) < 3 or w in KEY_SKIP: continue
+        c[w] = c.get(w, 0) + 1
+    return {w for w, n in c.items() if n >= 2}
+
+
+def same_story(a, b):
+    o = a & b
+    return len(o) >= 5 and len(o) >= 0.5 * max(1, min(len(a), len(b)))
+
+
 def pick(job, slot):
     used = jload(USED, [])
     old = [x.get('title', '') for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]
@@ -138,6 +164,19 @@ def pick(job, slot):
         old += [(jload(os.path.join(par, d, 'story.json'), {}) or {}).get('title', '') for d in os.listdir(par)
                 if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job)]
     seen = [words(t) for t in [u['title'] for u in used] + old if t]
+    done = {t for t in [u.get('title', '') for u in used] + old if t}
+    _ok = []
+
+    def old_keys():   # the source texts of earlier tests, and of jobs whose story became a short
+        if not _ok:
+            for d in os.listdir(par):
+                dp = os.path.join(par, d)
+                if dp == os.path.normpath(job) or not os.path.isfile(os.path.join(dp, 'source.json')): continue
+                sj = jload(os.path.join(dp, 'source.json'), {}) or {}
+                t = sj.get('story') or ''
+                if d.startswith('short-test-') or t in done: _ok.append((t, story_keys(sj.get('body', ''))))
+            _ok.append(('', set()))
+        return _ok
     # pages already made into a short (or a test), by url, so a reworded title of the same article is not picked again
     urls = set()
     for x in used + [x for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]:
@@ -200,6 +239,10 @@ def pick(job, slot):
                 every = [st.get('title', '') for f in SLOT_FILES[slot] for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', [])]
                 if sum(1 for t in every if rx_.search(t)) < 3:
                     print(f'  skipped (an earlier short was about {mn}): {c["title"]}'); continue
+            ck = story_keys(source_text(job, c)['body'])
+            dup = next((t for t, k in old_keys() if same_story(ck, k)), None)
+            if dup:
+                print(f'  skipped (the same news as an earlier short, "{dup}"): {c["title"]}'); continue
             s = c; break
         print(f'  skipped (only {n} words of source text): {c["title"]}')
         thin = (thin + [u for u in cu if u])[-300:]; os.makedirs(os.path.dirname(thin_p), exist_ok=True); jsave(thin_p, thin)
@@ -907,6 +950,10 @@ def title_ents(body):
         return out
     return f
 
+# Dec 17 (v30): 'Sixty-three pull requests merged' made 'Sixty-three' a name
+NUM_WORD = re.compile(r'(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|'
+                      r'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|hundreds?|thousands?|millions?|billions?|dozens?)')
+
 def entities(text):
     """Named things in a line: Artemis II, Blue Origin, Mars Sample Return, OTV, Falcon 9 (not dates or sentence starts)."""
     out = []
@@ -922,7 +969,7 @@ def entities(text):
             num_after = cur and re.fullmatch(r'\d+[A-Za-z]?|[IVX]{1,4}', w)  # Falcon 9, Artemis II
             joiner = cur and w.lower() in ('of', 'de') and i + 1 < len(toks) and re.match(r'[A-Z]', toks[i + 1])
             org = (w.lower() in MONTHS or w.lower() in SENT_START) and i + 1 < len(toks) and ORG_END.fullmatch(toks[i + 1].strip(".,'’"))
-            lead = i == 0 and w.lower() in LEAD_WORD and not (i + 1 < len(toks) and re.match(r'[A-Z0-9]', toks[i + 1]))   # a sentence's first word, alone
+            lead = i == 0 and (w.lower() in LEAD_WORD or NUM_WORD.fullmatch(w.lower())) and not (i + 1 < len(toks) and re.match(r'[A-Z0-9]', toks[i + 1]))   # a sentence's first word, alone
             # Dec 17 (v27): a caption with no full stop ran into the next sentence: 'Naomi Fitter The keynotes were ...'
             if (cap or num_after or joiner) and not lead and (org or w.lower() not in MONTHS and not (w.lower() in SENT_START and (not cur or w in ('The', 'This', 'These', 'That', 'Those', 'It', 'Its', 'Her', 'His', 'Their', 'Our', 'We', 'They', 'He', 'She')))):
                 cur.append(w)
