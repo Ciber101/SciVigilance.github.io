@@ -467,24 +467,27 @@ def place_script(lines, creds, story, body):
     itself (a real page shot with the spoken words underlined, made in shots). Nothing here stops the short."""
     main = S.main_keys(story['title'], entities); sp = S.story_place(story['title'] + ' ' + body)
     out, uses = [], {}
+    def u(m):   # the same picture found twice (with and without a library file) counts as one: render 36 showed it twice
+        return uses.get(m['key'], 0) + uses.get(re.sub(r'\W+', ' ', m['title'].lower()).strip(), 0)
     for i, say in enumerate(lines):
         sub = S.subject(say, entities, main, sp)
         ok = [k for k, m in enumerate(creds) if sub['kind'] != 'none' and S.shows(sub, m['title'], say)]
         if i == 0 and main:   # line 1 shows the story's own subject when it is there
             mk = [k for k, m in enumerate(creds) if S.has(main, m['title'])]
-            if mk: ok = [k for k in ok if k in mk] or mk
+            if mk: ok = [k for k in ok if k in mk] or mk   # and Roman itself first, not a galaxy it imaged (sort below)
         if not ok and sub['kind'] == 'place' and sub.get('also'):   # 'Roman reached L2' with no L2 picture: Roman
             ok = [k for k, m in enumerate(creds) if S.has(sub['also'], m['title'])]
         if RELEASED.search(say):   # 'released images of nebulas': those images (Tommy, Dec 16: "it didnt show any of romans pics")
-            seen = [k for k, m in enumerate(creds) if m.get('seen') and not uses.get(m['key'], 0)]
+            seen = [k for k, m in enumerate(creds) if m.get('seen') and not u(m)]
             ok = sorted(seen, key=lambda k: not (sub['kind'] != 'none' and S.shows(sub, creds[k]['title'], say))) or \
                 [k for k in ok if main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
         elif LOOKS.search(say) and sub['kind'] in ('main', 'place', 'none'):   # a line about what it sees or observes: its own images first
-            seen = [k for k, m in enumerate(creds) if m.get('seen') and not uses.get(m['key'], 0)]
+            seen = [k for k, m in enumerate(creds) if m.get('seen') and not u(m)]
             if seen: ok = seen
-        ok.sort(key=lambda k: (uses.get(creds[k]['key'], 0), S.foreign(creds[k]['title'], sub, entities, main) if sub['kind'] != 'none' else 0, -creds[k].get('self', 0)))
+        ok.sort(key=lambda k: (u(creds[k]), i == 0 and bool(creds[k].get('seen')), S.foreign(creds[k]['title'], sub, entities, main) if sub['kind'] != 'none' else 0, -creds[k].get('self', 0)))
         if ok:
             m = creds[ok[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
+            tk = re.sub(r'\W+', ' ', m['title'].lower()).strip(); uses[tk] = uses.get(tk, 0) + 1
             out.append({'kind': 'm', 'key': m['key'], 'about': sub['about'], 'title': m['title']})
         else:
             out.append({'kind': 'a', 'about': sub['about'] or 'the article'})
