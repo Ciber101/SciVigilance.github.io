@@ -113,12 +113,13 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
    var im=e.querySelectorAll('img'), ok=false; for(var k=0;k<im.length;k++) if(im[k].complete&&im[k].naturalWidth>40) ok=true;
    if(!ok) e.style.setProperty('display','none','important'); }
   // Dec 17 (v8): the site's newsletter box, 'You may like' links and other photo-of-the-day teasers showed in the crop
-  var JUNK=/sign ?up (to|for) [^\n]{0,40}newsletters?|test your [^\n]{0,30}(smarts|knowledge)|take (our|the|this) [^\n]{0,20}quiz|^(read|load|show|see) more$|newsletter sign ?up|you may like|related (articles|stories|content)|recommended (for you|videos|stories)|more from |most (popular|read)|photo of the day for|subscribe (now|today|to)|join (our|the) (newsletter|club)|follow us on|read more:|trending now|sponsored|sponsor me|sponsor (&|and) subscribe|more recent articles|^(previous|next)( post| article)?:\s|^this is .{0,200} posted on|^posted .{0,60} (at|on) \d|on patreon|watch it free|our latest video|support us on/i;   // Dec 17 (v22): a 'latest video, free on Patreon' box   // Dec 17 (v19): a blog's sidebar, sponsor box and post links
+  var JUNK=/^(recent|latest|related|more) (blogs|posts|articles|stories|news)$|sign ?up (to|for) [^\n]{0,40}newsletters?|test your [^\n]{0,30}(smarts|knowledge)|take (our|the|this) [^\n]{0,20}quiz|^(read|load|show|see) more$|newsletter sign ?up|you may like|related (articles|stories|content)|recommended (for you|videos|stories)|more from |most (popular|read)|photo of the day for|subscribe (now|today|to)|join (our|the) (newsletter|club)|follow us on|read more:|trending now|sponsored|sponsor me|sponsor (&|and) subscribe|more recent articles|^(previous|next)( post| article)?:\s|^this is .{0,200} posted on|^posted .{0,60} (at|on) \d|on patreon|watch it free|our latest video|support us on/i;   // Dec 17 (v22): a 'latest video, free on Patreon' box   // Dec 17 (v19): a blog's sidebar, sponsor box and post links
   var c=document.querySelectorAll('div,aside,section,form,ul,figure,a,p');
   for(var i=0;i<c.length;i++){ var e=c[i]; if(e.querySelector('sv-w')||e.tagName=='SV-W') continue;
    var t=(e.innerText||e.textContent||'').trim(); if(t.length>1500) continue;
    if(JUNK.test(t)) e.style.setProperty('display','none','important');
    else if(/relevant-terms|post-tags|entry-tags|tag-?list|article-tags|item-tag|metabox|recent-articles|entryfooter|sidebar|\bcta\b|-cta\b|promo|author-footer|author-bio|crumb|td-category|entry-categor|post-categor|cat-links/i.test(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||''))&&t.length<400) e.style.setProperty('display','none','important');
+   else if(/related-?posts?|recent-?posts?|relatedpost/i.test(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||''))) e.style.setProperty('display','none','important');   // Dec 17 (v33): 'Recent Blogs' cards
    else if(/(^|\s)(tags|post-author-list|post-author|around-the-web|author-box|about-author)(\s|$)|tags__|author-footer|author-bio/i.test(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||''))) e.style.setProperty('display','none','important');   // Dec 17 (v24): a tag row, 'About the author' and 'Around the Web' after the story
    else if(t.length<400&&/^(topics|tags|filed under|related topics)\s*(:|\n)|^when you (buy|purchase|shop) (through|via|using) (links|our links)|we may earn (a small |an affiliate )?commission/i.test(t)) e.style.setProperty('display','none','important'); }   // Dec 17 (v17): the page's tag row and affiliate note at the end
   // Dec 17 (v32): Live Science's sign-up box (email field and SIGN ME UP) under the story's sentences
@@ -127,7 +128,7 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
    top.style.setProperty('display','none','important'); }
   var hh=document.querySelectorAll('h2,h3,h4,h5,strong,b');   // Dec 17 (v18): 'For More Information' and its links, after the story
   for(var i=0;i<hh.length;i++){ var e=hh[i]; if(e.querySelector('sv-w')) continue;
-   if(!/^(for more information|more information|further reading|learn more|references|sources|related links|more on this|more recent articles|recent articles|recent posts|related posts)\s*:?$/i.test((e.innerText||'').trim())) continue;
+   if(!/^(for more information|more information|further reading|learn more|references|sources|related links|more on this|more recent articles|recent articles|recent posts|related posts|recent blogs|latest blogs|related blogs|more blogs|latest posts|latest news)\s*:?$/i.test((e.innerText||'').trim())) continue;
    var blk=(e.tagName=='STRONG'||e.tagName=='B')&&e.parentElement&&e.parentElement.tagName=='P'?e.parentElement:e;
    for(var n=blk;n;n=n.nextElementSibling){ if(n.querySelector&&n.querySelector('sv-w')) break; n.style.setProperty('display','none','important'); } }
   var hc=document.querySelectorAll('div,aside,section,p');   // a 'Verified human-written by ...' or 'Made by humans' card
@@ -137,15 +138,16 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
   for(var i=0;i<ft.length;i++){ var e=ft[i]; if(e.querySelector('sv-w')) continue; var t=(e.innerText||'').trim(), tg=e.tagName;
    var ys=0, as=e.querySelectorAll('a'); for(var k=0;k<as.length;k++) if(/^(19|20)\d\d$/.test((as[k].innerText||'').trim())) ys++;
    if(/^(FOOTER|NAV)$/.test(tg)||/^(contentinfo|navigation)$/.test(e.getAttribute('role')||'')||(t.length<1500&&!e.querySelector('img,picture,figure')&&(ys>=5||(/\u00a9|copyright/i.test(t)&&as.length>=3)))) e.style.setProperty('display','none','important'); }
-  var sh=document.querySelectorAll('[class*=share],[class*=social],[id*=share],[aria-label*=hare]');   // Dec 17 (v21): share buttons over the photo
-  for(var i=0;i<sh.length;i++){ var e=sh[i]; if(e.querySelector('sv-w,img,picture')&&e.querySelectorAll('img').length>3) continue; if(e.querySelector('sv-w')) continue;
+  var sh=document.querySelectorAll('[class*=share i],[class*=social i],[id*=share i],[aria-label*=hare]');   // Dec 17 (v21): share buttons over the photo
+  for(var i=0;i<sh.length;i++){ var e=sh[i]; var bigim=0, ims_=e.querySelectorAll('img'); for(var q=0;q<ims_.length;q++) if((ims_[q].naturalWidth||ims_[q].width||0)>100) bigim++;   // v33: 4 share icons are not a gallery
+   if(bigim>3) continue; if(e.querySelector('sv-w')) continue;
    if((e.innerText||'').trim().length<200&&!(e.tagName=='IMG'&&e.naturalWidth>200)) e.style.setProperty('display','none','important'); }
   // Dec 17 (v27): Robohub's 'share this:' label and its row of share links (no 'share' in any class name)
   var sl=document.querySelectorAll('a[href*="twitter.com/intent"],a[href*="x.com/intent"],a[href*="linkedin.com/share"],a[href*="facebook.com/sharer"],a[href*="reddit.com/submit"],a[href*="printfriendly"],a[href*="mailto:?"],a[href*="bsky.app/intent"]');
   for(var i=0;i<sl.length;i++){ var e=sl[i]; if(e.querySelector('sv-w')) continue; var pe=e.parentElement;
    if(pe&&pe.tagName!='BODY'&&!pe.querySelector('sv-w')&&(pe.innerText||'').trim().length<200) pe.style.setProperty('display','none','important'); else e.style.setProperty('display','none','important'); }
   var sx=document.querySelectorAll('div,span,p,strong,b');
-  for(var i=0;i<sx.length;i++){ var e=sx[i]; if(e.querySelector('sv-w')) continue; if(/^share( this( (article|story|post))?)?\s*:?$/i.test((e.innerText||'').trim())) e.style.setProperty('display','none','important'); }
+  for(var i=0;i<sx.length;i++){ var e=sx[i]; if(e.querySelector('sv-w')) continue; if(/^share( this( (article|story|post|page))?| on social( media)?| (it|via|on))?\s*:?$/i.test((e.innerText||'').trim())) e.style.setProperty('display','none','important'); }
   // Dec 17 (v27): 'tags: events, human-robot interaction' written straight into the story's box: the label, its links
   // and the commas between them
   var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), tn, tl=[];
@@ -163,6 +165,11 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
   for(var i=0;i<ch.length;i++){ var e=ch[i]; if(e.querySelector('sv-w')||e.children.length>2) continue;
    if(!/^(reader responses|comments?|\d+ comments?|leave a (reply|comment)|join the (conversation|discussion)|discussion)\s*:?$/i.test((e.innerText||'').trim())) continue;
    for(var n=e;n;n=n.nextElementSibling){ if(n.querySelector&&n.querySelector('sv-w')) break; n.style.setProperty('display','none','important'); } }
+  // Dec 17 (v33): Boston Dynamics' Wistia player never loads here, so its picture stayed a blurred swatch on screen
+  var bl=document.querySelectorAll('*');
+  for(var i=0;i<bl.length;i++){ var e=bl[i]; if(e.querySelector('sv-w')||e.tagName=='SV-W') continue;
+   var nm=e.tagName.toLowerCase(), f=getComputedStyle(e).filter||'';
+   if((nm.indexOf('-')>0&&/player|video|embed|wistia|vimeo|youtube/.test(nm)&&!e.querySelector('img,video'))||/blur\(/.test(f)) e.style.setProperty('display','none','important'); }
   var sb=document.querySelectorAll('[class*=ai-summary],[id*=ai-summary],[class*=ai_summary]');   // a site's AI-written summary box
   for(var i=0;i<sb.length;i++) if(!sb[i].querySelector('sv-w')) sb[i].style.setProperty('display','none','important');
   var o=document.querySelectorAll('figure button,figure [role=button],figure [class*=expand],figure [class*=lightbox],figure [class*=fullscreen],figure [class*=enlarge],figure [class*=zoom]');   // the photo's own expand icon

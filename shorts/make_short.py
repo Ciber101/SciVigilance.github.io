@@ -292,7 +292,9 @@ VIEW = re.compile(r"\b(should|must|ought|need(?:s|ed)? to|important|importance|m
                   r"clearly|obviously|of course|simply|just the beginning|new era|future of|just (?=\d)|only (?=\d+ ?%)|"
                   # Dec 17 (v27): 'Social awareness may matter as much as robot dexterity and data' was the writer's view
                   r"(?:may|might|could|can|will|would) (?:matter|count)|matter(?:s|ed)? (?:as much|more|most|less)|more important|"
-                  r"the real (?:challenge|problem|test)|(?:may|might|could|will|would) (?:one day|someday|eventually)|one day be)\b", re.I)   # v28: a prediction
+                  r"the real (?:challenge|problem|test)|(?:may|might|could|will|would) (?:one day|someday|eventually)|one day be|"
+                  # Dec 17 (v33): 'Software releases will keep improving Stretch's throughput': a promise, not a fact
+                  r"will (?:keep|continue to) (?:improv\w*|get(?:ting)? better|grow\w*|become more|advanc\w*|expand\w*)|will only get better)\b", re.I)   # v28: a prediction
 
 # A sentence where the writers say what they hope for, not what happened
 WISH = re.compile(r"\b(?:we|I)(?:'re|'m| are| am)? (?:so |very |really )?(?:excited|hop(?:e|ing)|look(?:ing)? forward|eager|wish|dream|envision|imagine)\b|"
