@@ -160,6 +160,9 @@ def same_word(r, h):
     written down as heard, or, only for a name not in the CMU dictionary, a near spelling or the same sounds spelled
     another way (Dec 16: 'Ros Shinkle' was heard as 'Rose Schinkel' in all 8 takes and the short stopped)."""
     if r == h or lexicon.same_sound(r, h) or h in vj(r): return True
+    n_ = name_of(r)
+    if n_ and names()[n_].get('check') and not any(k.upper() in {c.upper() for c in tts_normalize.load_dict()['checked']} for k in names()[n_]['keys']):
+        return True   # Dec 17 (v17): Xie written schee, schia, shea: its sounds are checked on the audio (phone_check), not the spelling
     if r == 'v' and h == 'version': return True   # Dec 17 (v16): 'V four point one' written 'version 4.1'
     if lexicon.in_cmu(r): return False
     if similar(r, h) or any(similar(v, h) for v in vj(r)): return True
