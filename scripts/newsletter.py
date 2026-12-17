@@ -20,6 +20,7 @@ POOL = os.path.join(WORK, 'newsletter_pool.json')
 SITE = 'https://ciber101.github.io/SciVigilance.github.io/'
 YT = 'https://www.youtube.com/@ciberaifacts'
 ORANGE, NAVY = '#ff6a00', '#0a1024'
+PAGES = {'space': 'news.html', 'ai': 'ai.html', 'robots': 'robots.html'}
 SECTIONS = [('space', 'Space and science', ('science_stories.json',), ('Space', 'Physics', 'Earth', 'Biology', 'Health', 'Tech'), 3),
             ('ai', 'AI', ('ai_stories.json',), ('AI',), 2), ('robots', 'Robotics', ('robot_stories.json',), ('Robots',), 2)]
 
@@ -55,9 +56,12 @@ def collect():
     for sec, key in (('space', 'articles'), ('ai', 'ai'), ('robots', 'robots')):
         for a in lat.get(key, []):
             s = (summ.get(a.get('url')) or {}).get('s', '')
+            if a.get('url') in pool['links'] and not pool['links'][a['url']].get('image') and str(a.get('image', '')).startswith('https://'):
+                pool['links'][a['url']]['image'] = a['image']
             if a.get('url') and (a['url'] not in pool['links'] or s):
                 pool['links'][a['url']] = {'title': a['title'], 'source': a.get('source', ''), 'date': a.get('date', ''),
-                                           'sec': sec, 'tags': a.get('tags', []), 'summary': s, 'rank': a.get('rank', 99)}
+                                           'sec': sec, 'tags': a.get('tags', []), 'summary': s, 'rank': a.get('rank', 99),
+                                           'image': a.get('image') if str(a.get('image', '')).startswith('https://') else ''}
     cut = (today_pt() - datetime.timedelta(days=10)).isoformat()
     pool['stories'] = {k: v for k, v in pool['stories'].items() if v.get('date', '') >= cut}
     pool['links'] = {k: v for k, v in pool['links'].items() if v.get('date', '') >= cut}
@@ -97,7 +101,9 @@ def clean_summary(t):
         w = set(re.findall(r'\w+', x.lower()))
         if any(len(w & set(re.findall(r'\w+', y.lower()))) >= 0.8 * len(w) for y in out): continue   # said twice
         if not writer.fact_only(x) or TEASER_VIEW.search(x): continue
+        if out and len(' '.join(out + [x]).split()) > 45: break   # a short note, the full story is one click away
         out.append(x)
+        if len(out) == 2: break
     return ' '.join(out).strip()
 
 
@@ -114,7 +120,7 @@ def pick(pool, end):
     feat = {str(x.get('url', '')).rstrip('/') for c in chosen.values() for st in c for x in (st.get('sources') or []) if isinstance(x, dict)}
     for sec, *_ in SECTIONS:
         ls = [dict(l, url=u) for u, l in pool['links'].items() if l['sec'] == sec and start <= l.get('date', '') <= end_s
-              and not any(_same(l['title'], t) for t in used) and u.rstrip('/') not in feat and not NOT_NEWS.search(l['title'] + ' ' + u)]
+              and not any(_same(l['title'], t) for t in used) and u.rstrip('/') not in feat and not NOT_NEWS.search(l['title'] + ' ' + u) and not TEASER_VIEW.search(l['title'])]
         ls.sort(key=lambda l: (bool(l.get('summary')), -l.get('rank', 99), l.get('date', '')), reverse=True)
         out, srcs = [], {}
         for l in ls: l['summary'] = clean_summary(l.get('summary', ''))
@@ -150,6 +156,8 @@ def render(issue):
     """Email-safe HTML: one 600px table, inline styles, no scripts, no web fonts."""
     F = "font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;"
     out = [f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+           '<style>@media only screen and (max-width:480px){.sv-side{float:none!important;width:100%!important;margin:0 0 12px!important}'
+           '.sv-side img{width:100%!important;height:auto!important}.sv-pad{padding-left:18px!important;padding-right:18px!important}}</style>'
            f'<title>{e(issue["subject"])}</title></head><body style="margin:0;padding:0;background:#eef0f4;">',
            f'<div style="display:none;max-height:0;overflow:hidden;">{e(issue["preview"])}</div>',
            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0f4;"><tr><td align="center" style="padding:24px 12px;">',
@@ -160,26 +168,37 @@ def render(issue):
            f'<tr><td style="padding:24px 32px 4px;{F}font-size:16px;line-height:1.55;color:#1d2230;">{e(issue["intro"])}</td></tr>']
     for sec in issue['sections']:
         if not sec['stories'] and not sec['links']: continue
-        out.append(f'<tr><td style="padding:22px 32px 0;{F}"><div style="font-size:12px;font-weight:800;letter-spacing:2px;color:{ORANGE};'
-                   f'text-transform:uppercase;border-bottom:2px solid {ORANGE};padding-bottom:6px;">{e(sec["name"])}</div></td></tr>')
+        page = sec.get('page') or SITE
+        out.append(f'<tr><td class="sv-pad" style="padding:22px 32px 0;{F}"><a href="{e(page)}" style="text-decoration:none;display:block;">'
+                   f'<div style="font-size:12px;font-weight:800;letter-spacing:2px;color:{ORANGE};text-transform:uppercase;border-bottom:2px solid {ORANGE};'
+                   f'padding-bottom:6px;">{e(sec["name"])}<span style="float:right;letter-spacing:0;text-transform:none;font-weight:700;">'
+                   f'See it on SciVigil &rsaquo;</span></div></a></td></tr>')
         for s in sec['stories']:
             img = ''
             if s.get('image'):
-                img = (f'<img src="{e(s["image"])}" width="536" alt="{e(s.get("alt", ""))}" style="width:100%;max-width:536px;height:auto;'
-                       f'border-radius:10px;display:block;margin:0 0 6px;">'
-                       + (f'<div style="font-size:11px;color:#8a90a0;margin-bottom:10px;">Image: {e(s["credit"])}</div>' if s.get('credit') else ''))
+                # Small picture on the right with the text wrapping round it. align="right" on a table is what Outlook honours;
+                # the float is for everything else, and the media query puts it full width on narrow phones.
+                img = (f'<table role="presentation" class="sv-side" align="right" width="180" cellpadding="0" cellspacing="0" '
+                       f'style="float:right;width:180px;margin:4px 0 10px 18px;"><tr><td>'
+                       f'<a href="{e(page)}"><img src="{e(s["image"])}" width="180" alt="{e(s.get("alt", ""))}" '
+                       f'style="width:180px;height:auto;border-radius:8px;display:block;border:0;"></a>'
+                       + (f'<div style="font-size:11px;line-height:1.4;color:#8a90a0;margin-top:4px;">Image: {e(s["credit"])}</div>' if s.get('credit') else '')
+                       + '</td></tr></table>')
             paras = ''.join(f'<p style="margin:0 0 10px;">{e(p)}</p>' for p in s['paragraphs'])
             srcs = ' · '.join(f'<a href="{e(x["url"])}" style="color:{ORANGE};text-decoration:none;">{e(x["name"])}</a>' for x in s['sources'])
-            out.append(f'<tr><td style="padding:16px 32px 6px;{F}">{img}'
-                       f'<div style="font-size:20px;font-weight:800;line-height:1.3;color:#10131c;margin-bottom:8px;">{e(s["title"])}</div>'
-                       f'<div style="font-size:15px;line-height:1.6;color:#2a3040;">{paras}</div>'
-                       f'<div style="font-size:13px;color:#5b6272;">Sources: {srcs}</div></td></tr>')
+            out.append(f'<tr><td class="sv-pad" style="padding:16px 32px 6px;{F}">'
+                       f'<div style="font-size:20px;font-weight:800;line-height:1.3;color:#10131c;margin-bottom:10px;">{e(s["title"])}</div>'
+                       f'{img}<div style="font-size:15px;line-height:1.6;color:#2a3040;">{paras}</div>'
+                       f'<div style="font-size:13px;color:#5b6272;clear:both;">Sources: {srcs}</div></td></tr>')
         if sec['links']:
             items = ''.join(f'<li style="margin:0 0 8px;"><a href="{e(l["url"])}" style="color:#10131c;font-weight:700;text-decoration:none;">{e(l["title"])}</a>'
                             f' <span style="color:#8a90a0;">({e(l["source"])})</span>'
                             + (f'<br><span style="color:#4a5160;">{e(l["summary"])}</span>' if l.get('summary') else '') + '</li>' for l in sec['links'])
-            out.append(f'<tr><td style="padding:10px 32px 4px;{F}font-size:14px;line-height:1.5;"><div style="font-weight:800;color:#10131c;margin-bottom:8px;">'
+            out.append(f'<tr><td class="sv-pad" style="padding:10px 32px 4px;{F}font-size:14px;line-height:1.5;"><div style="font-weight:800;color:#10131c;margin-bottom:8px;">'
                        f'Also this week</div><ul style="padding-left:18px;margin:0;">{items}</ul></td></tr>')
+        out.append(f'<tr><td class="sv-pad" style="padding:8px 32px 6px;{F}font-size:14px;"><a href="{e(page)}" style="display:inline-block;'
+                   f'background:{NAVY};color:#ffffff;font-weight:700;text-decoration:none;padding:9px 16px;border-radius:8px;">'
+                   f'More {e(sec["name"].lower() if sec["id"] != "ai" else "AI")} on SciVigil &rsaquo;</a></td></tr>')
     if issue['shorts']:
         items = ''.join(f'<li style="margin:0 0 6px;"><a href="https://www.youtube.com/shorts/{e(s["id"])}" style="color:#10131c;text-decoration:none;">'
                         f'{e(clean_short_title(s["title"]))}</a></li>' for s in issue['shorts'])
@@ -202,6 +221,7 @@ def text_version(issue):
         for s in sec['stories']:
             t += [s['title'], ''] + [p + '\n' for p in s['paragraphs']] + ['Sources: ' + ', '.join(f"{x['name']} {x['url']}" for x in s['sources']), '']
         for l in sec['links']: t.append(f"- {l['title']} ({l['source']}) {l['url']}")
+        if sec.get('page'): t += ['', f"More on SciVigil: {sec['page']}"]
         t.append('')
     if issue['shorts']:
         t += ["THIS WEEK'S SHORTS"] + [f"- {clean_short_title(s['title'])} https://www.youtube.com/shorts/{s['id']}" for s in issue['shorts']] + ['']
@@ -221,13 +241,17 @@ def build(date):
     for sec, name, *_ in SECTIONS:
         stories = []
         for s in chosen[sec]:
-            im = s.get('image') or {}
+            im = dict(s.get('image') or {})
+            if not str(im.get('url', '')).startswith('https://'):
+                for x in s.get('sources', []):
+                    u = (pool['links'].get(x.get('url')) or {}).get('image')
+                    if u: im = {'url': u, 'credit': x.get('name', ''), 'alt': s['title']}; break
             paras = [' '.join(x for x in writer.sentences(re.sub(r'\s+[—–]\s+', ', ', p)) if writer.fact_only(x) and not writer.FIRST_PERSON.search(x)) for p in s['paragraphs']]
             paras = [p for p in paras if len(p.split()) >= 12][:3]
             if not paras: continue
             stories.append({'title': s['title'], 'paragraphs': paras, 'sources': s.get('sources', [])[:3],
                             'image': im.get('url') if str(im.get('url', '')).startswith('https://') else '', 'credit': im.get('credit', ''), 'alt': im.get('alt', '')})
-        secs.append({'id': sec, 'name': name, 'stories': stories,
+        secs.append({'id': sec, 'name': name, 'stories': stories, 'page': SITE + PAGES[sec],
                      'links': links[sec]})
     n = sum(len(x['stories']) for x in secs)
     if n < 3: raise SystemExit(f'NEWSLETTER_FAILED only {n} stories left after the facts-only check')
