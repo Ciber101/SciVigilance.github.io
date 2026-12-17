@@ -110,11 +110,29 @@ def _block(ls):
     return False
 
 
+def _two_tone(g, b):
+    """How cleanly a line's pixels split into two tones (0 to 1): letters on a plain ground split at 0.9 or more;
+    rock, soil, trees and spacecraft parts that only look like a line split at 0.6 to 0.8 (Dec 17 tests)."""
+    y0, y1, x0, x1 = b; p = g[max(0, y0 - 2):y1 + 2, x0:x1].ravel()
+    if p.size < 20: return 0.0
+    t = float(p.var()) + 1e-9; best = 0.0
+    for th in np.linspace(p.min() + 1, p.max() - 1, 40):
+        a = p[p <= th]; c = p[p > th]
+        if len(a) < 3 or len(c) < 3: continue
+        best = max(best, len(a) * len(c) / p.size ** 2 * float(a.mean() - c.mean()) ** 2)
+    return best / t
+
+
 def has_text(im, strict=False, still=False):
     """True when the picture shows real text: two or more text lines, or one line across almost a third of the width
     (a title or a web address). strict (video frames): big text too, and one line across a fifth of the width."""
     # still (a picture, not a video frame): the lines must stack into a block, or one must be long
-    found = lambda ls: (_block(ls) if still else len(ls) >= 2) or any(x1 - x0 >= (0.2 if strict else 0.3) * WORK_W for _, _, x0, x1 in ls)
+    if still:   # only lines that are two clean tones, like letters, count in a picture
+        g = _gray(im)
+        keep = lambda ls: [b for b in ls if _two_tone(g, b) >= 0.85]
+    else: keep = lambda ls: ls
+    found = lambda ls: (_block(keep(ls)) if still else len(ls) >= 2) or any(x1 - x0 >= (0.2 if strict else 0.3) * WORK_W
+                                                                            for _, _, x0, x1 in keep(ls))
     if found(text_lines(im, big=strict)): return True
     if not strict: return False
     # very big title letters have so few edges at working size that they are only seen softened (as a thumbnail)
