@@ -343,6 +343,10 @@ def fill_box(g, iw, ih, clip=False):
     sub0 = g[int(By / s):max(int(By / s) + 1, int((By + Bh) / s)), int(Bx / s):max(int(Bx / s) + 1, int((Bx + Bw) / s))]
     hist = np.bincount(np.clip(sub0, 0, 255).astype(int).ravel(), minlength=256); mo = int(hist.argmax())
     flat = hist[max(0, mo - 8):mo + 9].sum() / max(1, sub0.size) > 0.45   # a thing or diagram on a plain background
+    if flat and sub0.shape[0] > 20 and sub0.shape[1] > 20:   # ... but a star field (Roman's LEDA galaxy, Dec 16) has stars right to
+        bh_, bw_ = max(2, sub0.shape[0] // 16), max(2, sub0.shape[1] // 16)   # every edge: it fills the card like any scene
+        bands = [sub0[:bh_], sub0[-bh_:], sub0[:, :bw_], sub0[:, -bw_:]]
+        if all((b_ > mo + 40).mean() > 0.002 for b_ in bands): flat = False
     if clip and not flat and sub0.shape[0] > 8 and sub0.shape[1] > 8:   # a model turning on black (Roman 360): its brightest frame fills
         edges = [sub0[:2], sub0[-2:], sub0[:, :2], sub0[:, -2:]]   # the frame, but every edge stays black: shown whole, not cut (Dec 16
         flat = max(float(np.percentile(e, 75)) for e in edges) < 26   # frames); a lit edge (Beauty Pass) means a scene, which fills the card
