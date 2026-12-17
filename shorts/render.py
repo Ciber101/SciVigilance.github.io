@@ -528,10 +528,8 @@ def article_frame(job, s, t):
     """s = [t, 'article', picture, word boxes, a0, a1, source, date, photo box]: the real article page (article_shot.py), with a thin
     orange underline drawn under the article's sentence while the line is said (Tommy, Dec 16)."""
     path = s[2] if os.path.isabs(s[2]) else job.p(s[2])
-    if path not in _ART:
-        im = Image.open(path).convert('RGB'); bx = [b for b in s[3] if b]
-        _ART[path] = (im, bx)
-    im, bx = _ART[path]; iw, ih = im.size
+    if path not in _ART: _ART[path] = Image.open(path).convert('RGB')
+    im = _ART[path]; iw, ih = im.size; bx = [b for b in s[3] if b]   # two lines can share a page, each its own words (Dec 17)
     a0, a1 = float(s[4]), float(s[5]); q = min(1.0, max(0.0, (t - a0) / max(0.3, a1 - a0)))
     q = q * q * (3 - 2 * q) * 0.25 + q * 0.75                         # the pen moves at an even pace, easing a little in and out
     # Tommy, Dec 16: a thin underline only, no highlight, no zoom. The page holds still while the sentence fits the view;
