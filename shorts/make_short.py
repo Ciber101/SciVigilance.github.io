@@ -871,6 +871,12 @@ def title_ents(body):
             # that the source names is the name, 'Yule Moon'
             if re.search(r'\b(19|20)\d\d$', e) and len(e.split()) > 2:
                 ws = e.split(); e = next((' '.join(ws[:k]) for k in range(len(ws) - 1, 0, -1) if mid(' '.join(ws[:k]))), e)
+            # Dec 17 (v26): 'Inkling 2 Small With 35% Fewer Output Tokens' (the headline's digits made it a code): a
+            # headline name the source never writes is cut to the longest start of it that the source does write
+            if len(e.split()) > 2 and not re.search(r'(?<![\w-])' + re.escape(e) + r'(?![\w-])', body):
+                ws = e.split()
+                e = next((' '.join(ws[:k]) for k in range(len(ws) - 1, 0, -1)
+                          if re.search(r'(?<![\w-])' + re.escape(' '.join(ws[:k])) + r'(?![\w-])', body)), e)
             if re.search(r'\d|^[A-Z0-9-]{2,}$', e) or mid(e): out.append(e)
         return out
     return f

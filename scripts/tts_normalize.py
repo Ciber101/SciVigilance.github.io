@@ -68,7 +68,9 @@ def num(s):
     neg = s.startswith('-'); s = s.lstrip('-')
     if '.' in s:
         a, b = s.split('.', 1)
-        w = (card(a) if a else 'zero') + ' point ' + digits(b)
+        # Dec 17 (v26): '44.5 against 45.0' — Whisper wrote 'point zero' as nothing in 8 takes of 2 lines. A score
+        # like 45.0 is said 'forty-five' (same value); a short one (Web 2.0, 1.0) keeps its 'point zero'.
+        w = card(a) if len(a) >= 2 and b and set(b) == {'0'} else (card(a) if a else 'zero') + ' point ' + digits(b)
     elif len(s) > 1 and s.startswith('0'):
         w = digits(s)
     else:
