@@ -260,6 +260,13 @@ def pick(job, slot):
             except Exception:
                 sb = []
             mn = sb[0]['about'] if sb and sb[0]['kind'] == 'named' else ''
+            # Dec 17 (v44): 'Gemini Decision 2' made test v31, then came back from another site led by 'Google'.
+            # A product name of two or more words that an earlier short's title already carries is the same news.
+            pn = next((x['about'] for x in sb if x['kind'] == 'named' and len(S.tok(x['about'])) >= 2 and x['about'] != mn
+                       and not set(S.tok(x['about'])) <= GENERIC_NAME and any(re.search(r'(?<![\w-])' + re.escape(x['about']) + r'(?![\w-])', t, re.I)
+                                                                             for t in [u.get('title', '') for u in used] + old if t)), '')
+            if pn:
+                print(f'  skipped (an earlier short was about {pn}): {c["title"]}'); continue
             rx_ = re.compile(r'(?<![\w-])' + re.escape(mn) + r'(?![\w-])', re.I) if mn else None
             if rx_ and not set(S.tok(mn)) <= GENERIC_NAME and any(rx_.search(t) for t in [u.get('title', '') for u in used] + old if t):
                 every = [st.get('title', '') for f in SLOT_FILES[slot] for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', [])]
@@ -934,6 +941,9 @@ def nasa_asset(m):
     return a[0] if a else None
 
 
+ARTWORK = re.compile(r'google art project|\bpaintings?\b|\bcarpets?\b|\brugs?\b|museum collection|\btapestr', re.I)
+
+
 def commons_search(q, video=False, n=6, svg=False):
     api = ('https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20'
            '&prop=imageinfo&iiprop=url|extmetadata|size|mime' + ('' if video else '&iiurlwidth=1920') +
@@ -948,6 +958,9 @@ def commons_search(q, video=False, n=6, svg=False):
         lic = clean_html(em.get('LicenseShortName', {}).get('value', ''))
         if not OK_LIC.match(lic) or ii.get('width', 0) < 1000 and not (svg and 'svg' in ii.get('mime', '')): continue
         if video and ii.get('size', 0) > 250e6: continue
+        # Dec 17 (v44): a search for 'Google' gave the Ardabil Carpet, a Google Art Project scan of a Persian rug
+        if ARTWORK.search(' '.join((p.get('title', ''), clean_html(em.get('ImageDescription', {}).get('value', '')),
+                                    clean_html(em.get('Categories', {}).get('value', ''))))) and not ARTWORK.search(q): continue
         if not video and 'jpeg' not in ii.get('mime', '') and 'png' not in ii.get('mime', '') and not (svg and 'svg' in ii.get('mime', '')): continue
         out.append({'url': ii.get('url') if video else (ii.get('thumburl') or ii['url']), 'orig': ii.get('url'),
                     'title': p['title'].replace('File:', '').rsplit('.', 1)[0].replace('_', ' '),
