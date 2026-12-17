@@ -1300,7 +1300,7 @@ ART_SKIP = {'the', 'and', 'that', 'this', 'with', 'from', 'for', 'are', 'was', '
             'says', 'say', 'wrote', 'nasa', 'roman', 'telescope', 'space', 'about', 'into', 'than', 'also', 'which', 'what', 'more'}
 
 
-def stems(s): return {re.sub(r'(ing|ed|es|s)$', '', w) for w in words(s) if w not in ART_SKIP}
+def stems(s): return {re.sub(r'(ing|ed|es|e|s)$', '', w) for w in words(s) if w not in ART_SKIP}   # dance, dancing: danc
 
 
 def captions(job, pg):
@@ -1398,7 +1398,27 @@ def assign_sentences(job, story, says):
             own = next(x[0] for x in trip if x[1] == k and x[2] == txt)
             alt = next(((s2, t2) for s2, k2, t2 in trip if k2 == k and s2 >= 0.5 * own and not any(u in t2 or t2 in u for u in out.values())), None)
             if alt: out[k] = alt[1]; out[i] = txt; break
+    # Dec 17: 'Ros Shinkle has prioritized the robot's ability to emote' and 'Voxel can dance, offer fist bumps' are one
+    # sentence of the article; the second line got a sentence about a dog. Two lines in a row from one sentence now
+    # share it, each underlining its own part.
+    best = {i: max(((sc, t) for sc, k, t in trip if k == i), default=None) for i in says}
+    for i in sorted(says):
+        if i - 1 in out and best.get(i) and best[i][1] == out[i - 1]:
+            mine = next((sc for sc, k, t in trip if k == i and t == out.get(i)), 0)
+            if mine < 0.5 * best[i][0]: out[i] = out[i - 1]
+    for i in sorted(says, reverse=True):   # and a line with none takes the sentence of the line after it
+        if i not in out and i + 1 in out and best.get(i) and best[i][1] == out[i + 1]: out[i] = out[i + 1]
     return out
+
+
+def split_at(txt, say_a, say_b):
+    """Where the second of two lines that share one sentence starts in it: after the last word only the first line
+    says, at the first word only the second says."""
+    ws = txt.split(); a, b = stems(say_a), stems(say_b)
+    st = [stems(w) for w in ws]
+    last_a = max((j for j, x in enumerate(st) if x & (a - b)), default=-1)
+    k = next((j for j in range(last_a + 1, len(ws)) if st[j] & (b - a)), None)
+    return k if k and 0 < k < len(ws) else None
 
 
 HOLD_MAX = 7.0  # seconds one still photo may stay on screen across lines; then a closer view of it (a second shot)
@@ -1523,11 +1543,21 @@ def shots(job, slot, meta, creds):
 
     def article(i, t0, t1, say, about):   # the real article page, scrolling, its words underlined as they are said
         w_ = lines[i].get('words') or [[None, t0, t1]]
+        prev = sh[-1] if sh and sh[-1][1] == 'article' and plan and plan[-1]['line'] == i else None   # the line before's article shot
+        k = split_at(want[i], lines[i - 1].get('text', ''), say) if prev and want.get(i) and plan[-1].get('text') == want[i] else None
+        if k:   # the same sentence: the line before underlines its part, this line the rest
+            nb = list(prev[3]); prev[3] = [b if j < k else None for j, b in enumerate(nb)]
+            sh.append([t0, 'article', prev[2], [b if j >= k else None for j, b in enumerate(nb)], round(max(0.0, w_[0][1] - t0), 2),
+                       round(max(0.5, w_[-1][2] - t0), 2), prev[6], prev[7], prev[8]])
+            labels.append([t0, t1, ''])
+            plan.append({'line': i + 1, 'kind': 'article', 'key': None, 'about': about or 'the article', 'source': prev[6], 'text': want[i],
+                         'shows': f"{prev[6]} article page, the rest of line {i}'s sentence: {want[i]}", 'match': True})
+            return True
         a = article_shot(job, story, say, art_used, want.get(i), caption=i == 0)
         if not a: return False
         sh.append([t0, 'article', a['img'], a['boxes'], round(max(0.0, w_[0][1] - t0), 2), round(max(0.5, w_[-1][2] - t0), 2), a['source'], a['date'], a.get('fig')])
         labels.append([t0, t1, ''])
-        plan.append({'line': i + 1, 'kind': 'article', 'key': None, 'about': about or 'the article', 'source': a['source'],
+        plan.append({'line': i + 1, 'kind': 'article', 'key': None, 'about': about or 'the article', 'source': a['source'], 'text': a['text'],
                      'shows': f"{a['source']} article page{' with its photo' if a.get('fig') else ''}: {a['text']}", 'match': True})
         return True
 

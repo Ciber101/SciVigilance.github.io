@@ -571,7 +571,8 @@ def article_frame(job, s, t):
     y0 = min(max(y0, 0.0), max(0.0, ih - wh))
     bx_ = (0.0, y0, float(iw), min(float(ih), y0 + wh))
     fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=_cl(im, bx_)).convert('RGBA')
-    pc = tuple(int(v) for v in np.median(np.asarray(fg.convert('RGB'))[:6].reshape(-1, 3), 0))   # the page's own color (before the underline)
+    _e = np.asarray(fg.convert('RGB')); _e = np.concatenate([_e[:, :8], _e[:, -8:]], 1)
+    pc = tuple(int(v) for v in np.median(_e.reshape(-1, 3), 0))   # the page's own color, from its edges (Dec 17: a green header showed as a band)
     S = 2                                                              # drawn at twice the size, then reduced: smooth edges
     hl = Image.new('RGBA', (MEDIA_W * S, MEDIA_H * S), (0, 0, 0, 0)); d = ImageDraw.Draw(hl)
     th = 4.5 * S
