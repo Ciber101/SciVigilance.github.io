@@ -658,7 +658,7 @@ def run(job):
                     spans[i] = (loc[0], loc[1]) if loc else (None, None)
             for x in pb: ok[x.split()[0]] = False  # 'nasa sounded like /...'
             bad = bad + pb
-        bad = [b for b in bad if not short_in_ok(b, tokens(text), hyp, a16) and not one_word_ok(b, a16)]
+        bad = [b for b in bad if not short_in_ok(b, tokens(text), hyp, a16) and not one_word_ok(b, a16, tokens(text))]
         falls = pitch_falls(a) if is_outro else True
         return heard, match, bad, ok, falls, spans
 
@@ -678,9 +678,13 @@ def run(job):
         print(f'line check: "in" heard as "{h[0]}": sounds /{got}/ ' + ('say in' if ok_ else 'do not say in'), flush=True)
         return ok_
 
-    def one_word_ok(b, a16):
+    def one_word_ok(b, a16, ref=()):
         """One dictionary word written as another (hills -> hiltz, subduction -> seduction): the sounds decide."""
         r, h = (x.split() for x in b.split(' -> ', 1))
+        if len(r) == 1 and len(h) == 1 and r[0].endswith("'s") and h[0] == r[0][:-2] and any(   # Dec 17: "target's state"
+                a == r[0] and n_ and re.match(r'[szc]', n_) for a, n_ in zip(ref, list(ref[1:]) + [''])):   # the s runs into the next s
+            print(f'line check: "{r[0]}" heard as "{h[0]}" before an s sound: say {r[0]}', flush=True)
+            return True
         if len(r) != 1 or len(h) != 1 or h == ['-'] or r[0] == 'in' or name_of(r[0]): return False
         t0, t1 = WHERE.get(b, (None, None))
         if t0 is None: return False

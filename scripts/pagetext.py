@@ -4,6 +4,7 @@ summary box (the Google blog's "Read AI-generated summary"), which is not the ar
 import re
 
 SUMMARY_BOX = re.compile(r'ai[-_]?summar|summary[-_]?(?:dropdown|copy)|key[-_]?takeaway|tldr|pull[-_]?quote|pullquote', re.I)   # pull quotes repeat the text
+SR_ONLY = re.compile(r'sr[-_]?only|visually[-_]?hidden|screen[-_]?reader|\ba11y\b|assistive|offscreen|hide[-_]?text', re.I)   # Dec 17: text only screen readers say, like "(opens in a new window)"
 
 
 def paragraphs(h):
@@ -19,17 +20,20 @@ def paragraphs(h):
         def handle_starttag(self, tag, attrs):
             if tag in VOID: return
             a = dict(attrs); bad = tag in SKIP or bool(SUMMARY_BOX.search((a.get('class') or '') + ' ' + (a.get('id') or '')))
+            if not bad and (SR_ONLY.search((a.get('class') or '') + ' ' + (a.get('id') or '')) or 'hidden' in a):
+                bad = 'quiet'   # inside a paragraph: left out of the text, the paragraph is kept
             self.st.append((tag, bad))
-            if tag == 'p' and self.cur is None and not any(b for _, b in self.st): self.cur = []
+            if tag == 'p' and self.cur is None and not any(b is True for _, b in self.st): self.cur = []
         def handle_endtag(self, tag):
             if tag in VOID: return
             while self.st:
                 t, _ = self.st.pop()
                 if t == 'p' and self.cur is not None and not any(x == 'p' for x, _ in self.st):
-                    self.out.append(re.sub(r'\s+', ' ', ''.join(self.cur)).strip()); self.cur = None
+                    t_ = re.sub(r'\s+', ' ', ''.join(self.cur)).strip(); self.cur = None
+                    if t_: self.out.append(t_)
                 if t == tag: break
         def handle_data(self, d):
-            if self.cur is not None: self.cur.append(d)
+            if self.cur is not None and not any(b for _, b in self.st): self.cur.append(d)
     q = P()
     try: q.feed(h); q.close()
     except Exception: pass

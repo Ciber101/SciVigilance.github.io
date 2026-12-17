@@ -41,10 +41,17 @@ function wrap(){   // Dec 16: each word of the sentence gets its own marker, pai
    while(n=w.nextNode()){
     var p=n.parentElement; if(!p)continue; var t=p.tagName; if(t=='SCRIPT'||t=='STYLE'||t=='NOSCRIPT'||t=='TEXTAREA'||t=='TEMPLATE')continue;
     if(!all&&!p.offsetParent) continue;
+    if(quiet(p)) continue;   // Dec 17: screen-reader-only text, like "(opens in a new window)"
     var s=n.nodeValue;
     for(var k=0;k<s.length;k++){var c=s[k]; if(/\s/.test(c)){ if(!sp){full+=' '; map.push([n,k]); sp=true;} } else { full+=norm(c); map.push([n,k]); sp=false; } }
    }
   }
+  function quiet(p){ if(p.__q!==undefined) return p.__q; var q=false;
+   for(var e=p,d=0;e&&e!==document.body&&d<4;e=e.parentElement,d++){
+    var c=(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className)||'';
+    if(/sr[-_]?only|visually[-_]?hidden|screen[-_]?reader|\ba11y\b|assistive|offscreen|hide[-_]?text/i.test(c+' '+(e.id||''))){ q=true; break; }
+    var r=e.getBoundingClientRect(); if(r.width<=2&&r.height<=2&&getComputedStyle(e).position=='absolute'){ q=true; break; } }
+   p.__q=q; return q; }
   var tg=''; for(var k=0;k<TARGET.length;k++){var c=TARGET[k]; tg+=/\s/.test(c)?' ':norm(c);} tg=tg.replace(/ +/g,' ').trim();
   var at, len;
   function pull(k){ for(var e=map[k][0].parentElement;e&&e!==document.body;e=e.parentElement){   // a pull quote repeats the text

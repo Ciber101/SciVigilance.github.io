@@ -343,6 +343,8 @@ def check(out, source):
         bn = re.search(r'\b(\d[\d,.]*?)[.!]?$', l.strip())   # 'persist at least 20.' where the source says 20 years (not 'Dec. 8.')
         if bn and re.search(r'\b' + re.escape(bn.group(1)) + r'\s+(years?|months?|days?|hours?|minutes?|km|kilometers|miles|percent|meters|feet|kg|tons|light-years)\b', source, re.I):
             errs.append(f'line {i + 1} ends on a bare number; say what it counts as the source does: {l}')
+        if re.match(r'(Or|And|But|Nor|Because|Which)\b', l):   # Dec 17: 'Or may be impossible, because ...' is half a sentence
+            errs.append(f'line {i + 1} starts with "{l.split()[0]}", so it is only part of a sentence; make each line one whole sentence with its own subject: {l}')
         if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
         for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
     dist = [i + 1 for i, l in enumerate(lines) if DIST.search(l)]
@@ -1320,7 +1322,7 @@ def page_sentences(h):
             for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
 
 
-PAGES_V = 4   # raise when the page reading changes, so pages saved by an earlier test are read again
+PAGES_V = 5   # raise when the page reading changes, so pages saved by an earlier test are read again
 
 
 def article_pages(job, story):
