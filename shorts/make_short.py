@@ -142,7 +142,11 @@ KEY_SKIP = set('the a an in on at for and but or of to with from by as it its th
                'each every some all most more many new one two three first last now today however also still even just not no so such '
                'both other another january february march april may june july august september october november december monday '
                'tuesday wednesday thursday friday saturday sunday image photo credit read share sign subscribe newsletter mr ms dr '
-               'prof university institute science news researchers scientists research team study earth space nasa dec'.split())
+               'prof university institute science news researchers scientists research team study earth space nasa dec '
+               # Dec 17 (v43): Gemini Live 1 was skipped as "the same news" as Gemini Decision 2; they shared only the
+               # company and its usual places (Google, AI Studio, API, the Artificial Analysis index), like NASA for space
+               'google openai microsoft meta anthropic nvidia amazon apple deepmind api studio cloud github hugging face '
+               'artificial analysis index benchmark model models'.split())
 
 
 SKY_EVENTS = {'full moon', 'supermoon', 'eclipse', 'solar eclipse', 'lunar eclipse', 'meteor shower', 'meteor', 'comet', 'conjunction',
