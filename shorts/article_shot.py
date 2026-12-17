@@ -105,6 +105,9 @@ function wrap(){   // Dec 16: each word of the sentence gets its own marker, pai
   firstW=ws[0]; lastW=ws[ws.length-1]; return true;
 }
 function tidy(){   // players, ads and empty boxes (pictures the site's own script would have filled) read as dark blocks
+  // Dec 17 (v38): NVIDIA's text links were underlined, so every line had several underlines beside the orange one
+  var ls=document.createElement('style'); ls.textContent='p a,p a *,li a,li a *,blockquote a,blockquote a *{text-decoration:none !important;border-bottom:0 !important;box-shadow:none !important;background-image:none !important}';
+  (document.head||document.documentElement).appendChild(ls);
   var q=document.querySelectorAll('iframe,video,object,embed,[class*=jwplayer],[class*=player],[class*=advert],[id*=advert],[class*=ad-slot],[class*=dfp],[class*=taboola],[class*=outbrain]');
   for(var i=0;i<q.length;i++) if(!q[i].querySelector('sv-w')) q[i].style.setProperty('display','none','important');
   var b=document.querySelectorAll('div,figure,aside,section,picture');
@@ -113,7 +116,7 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
    var im=e.querySelectorAll('img'), ok=false; for(var k=0;k<im.length;k++) if(im[k].complete&&im[k].naturalWidth>40) ok=true;
    if(!ok) e.style.setProperty('display','none','important'); }
   // Dec 17 (v8): the site's newsletter box, 'You may like' links and other photo-of-the-day teasers showed in the crop
-  var JUNK=/^(recent|latest|related|more) (blogs|posts|articles|stories|news)$|sign ?up (to|for) [^\n]{0,40}newsletters?|test your [^\n]{0,30}(smarts|knowledge)|take (our|the|this) [^\n]{0,20}quiz|^(read|load|show|see) more$|newsletter sign ?up|you may like|related (articles|stories|content)|recommended (for you|videos|stories)|more from |most (popular|read)|photo of the day for|subscribe (now|today|to)|join (our|the) (newsletter|club)|follow us on|read more:|trending now|sponsored|sponsor me|sponsor (&|and) subscribe|more recent articles|^(previous|next)( post| article)?:\s|^this is .{0,200} posted on|^posted .{0,60} (at|on) \d|on patreon|watch it free|our latest video|support us on/i;   // Dec 17 (v22): a 'latest video, free on Patreon' box   // Dec 17 (v19): a blog's sidebar, sponsor box and post links
+  var JUNK=/^(recent|latest|related|more) (blogs|posts|articles|stories|news)$|^(read|see|view|browse) all\b[^\n]{0,80}$|sign ?up (to|for) [^\n]{0,40}newsletters?|test your [^\n]{0,30}(smarts|knowledge)|take (our|the|this) [^\n]{0,20}quiz|^(read|load|show|see) more$|newsletter sign ?up|you may like|related (articles|stories|content)|recommended (for you|videos|stories)|more from |most (popular|read)|photo of the day for|subscribe (now|today|to)|join (our|the) (newsletter|club)|follow us on|read more:|trending now|sponsored|sponsor me|sponsor (&|and) subscribe|more recent articles|^(previous|next)( post| article)?:\s|^this is .{0,200} posted on|^posted .{0,60} (at|on) \d|on patreon|watch it free|our latest video|support us on/i;   // Dec 17 (v22): a 'latest video, free on Patreon' box   // Dec 17 (v19): a blog's sidebar, sponsor box and post links
   var c=document.querySelectorAll('div,aside,section,form,ul,figure,a,p');
   for(var i=0;i<c.length;i++){ var e=c[i]; if(e.querySelector('sv-w')||e.tagName=='SV-W') continue;
    var t=(e.innerText||e.textContent||'').trim(); if(t.length>1500) continue;

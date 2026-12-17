@@ -1747,10 +1747,10 @@ page_paragraphs = pagetext.paragraphs
 def page_sentences(h):
     ps = page_paragraphs(h)
     return [(x.strip(), k) for k, p_ in enumerate(ps) if len(p_) > 60 and not JUNK.search(p_)
-            for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
+            for x in writer.sentences(p_) if 6 <= len(x.split()) <= 70]   # Dec 17 (v38): NVIDIA's 55-word Agility sentence held 3 lines
 
 
-PAGES_V = 5   # raise when the page reading changes, so pages saved by an earlier test are read again
+PAGES_V = 6   # raise when the page reading changes, so pages saved by an earlier test are read again
 
 
 def article_pages(job, story):
@@ -1832,7 +1832,8 @@ def art_cands(job, story, say, floor=0.9):
                 if len(com) < 2: continue
                 sc = sum(1 / df.get(w, 1) ** 0.5 for w in com)
                 sc += len(ln_nums & nums(txt))   # Dec 17: the line's own figures (10,000) pick its sentence
-                sc -= 0.8 * sum(1 for e in entities(txt) if not (words(e) & known))
+                sc -= 0.1 * max(0, len(txt.split()) - 40)   # a long sentence shares more words by length alone
+                sc -= 0.8 * sum(1 for e in entities(txt) if not ((words(e) - PHOTO_GENERIC) & known))   # v38: 'Carbon Robotics' is not known by 'robotics'
                 if sc > floor: cands.append((round(sc, 2), -len(txt.split()), pg, txt, len(com)))
     cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
     return cands
