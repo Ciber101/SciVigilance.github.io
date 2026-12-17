@@ -293,10 +293,10 @@ def pick(job, slot):
 # ------------------------------------------------------------------ write
 SYSTEM = """You write the narration for a SciVigil short: a 50 to 57 second vertical news video about one science, space, AI or robotics story.
 Write it like a clear news short: line 1 states the news itself, then how and why it happened, the key numbers, and the last line says what happens next for the main subject, with its date when the source gives one. Never mention the source, the article, the website or its next post.
-Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it. Keep the source's own hedges with its facts: "about 1.5 million km", "could last at least 20 years", "may be" stay as the source has them.
+Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it. Keep the source's own hedges with its facts: "about 1.5 million km", "could last at least 20 years", "may be", "most of", "nearly all" stay as the source has them.
 NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Never use should, must, need to, hope, believe, important or essential, even when the source or a quoted person does: say what was done or found instead. Say what happened, who did it, how, and what the source says comes next.
 Say each fact once: a distance, date or number appears in one line only (give miles and km together in that one line). Each line makes sense heard alone: never start with "The same", "Likewise", "Similarly" or "As with", and never lean on an earlier line's words. After line 1, call the main subject by its short name (Roman, Webb, Hubble). Stay on the main subject: another company, robot or product the source mentions gets one line at most, and only where the source compares it to the main subject.
-No first person (I, we, our, us). No questions to the viewer. No dashes. Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing it is about (the spacecraft, robot, company, place or thing) instead of it or they.
+No first person (I, we, our, us). No questions to the viewer. No dashes. No star catalog codes like V3101 Cyg or AU Mic: name the object in plain words (the system, the star). Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing it is about (the spacecraft, robot, company, place or thing) instead of it or they.
 Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
  "lines": [{"say": "the narration sentence", "kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}]}
@@ -512,6 +512,14 @@ def spoken_syllables(lines):
     return round(sy + 2 * caps + 0.4 * sum(w in SAY_NUM for w in ws))
 
 
+# a star catalog code with a constellation's short form ('V3101 Cyg', 'AU Mic', 'HD 189733 Vul'): the voice says
+# 'sig' for Cyg every take (v41 story 2 failed its voice on it), so the writer names the object in plain words instead
+IAU = ('And Ant Aps Aqr Aql Ara Ari Aur Boo Cae Cam Cnc CVn CMa CMi Cap Car Cas Cen Cep Cet Cha Cir Col Com CrA CrB Crv Crt Cru '
+       'Cyg Del Dor Dra Equ Eri For Gem Gru Her Hor Hya Hyi Ind Lac Leo LMi Lep Lib Lup Lyn Lyr Men Mic Mon Mus Nor Oct Oph Ori Pav '
+       'Peg Per Phe Pic Psc PsA Pup Pyx Ret Sge Sgr Sco Scl Sct Ser Sex Tau Tel Tri TrA Tuc UMa UMi Vel Vir Vol Vul').split()
+CATALOG = re.compile(r"\b(?!(?:A|I|AI)\s)(?:[A-Z]{1,2}\d*|[A-Z]{1,4}\s?\d[\d+-]*)\s(?:" + '|'.join(x for x in IAU if x not in ('And', 'Leo')) + r")\b(?:['\u2019]s)?")
+
+
 def check(out, source, outlets=()):
     errs = []
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
@@ -530,6 +538,8 @@ def check(out, source, outlets=()):
         if not writer.numbers_ok(l, source): errs.append(f'line {i + 1} has a number not in the source: {l}')
         if re.search(r'[—–]|\s-\s', l): errs.append(f'line {i + 1} has a dash')
         if l.endswith('?'): errs.append(f'line {i + 1} is a question')
+        cc = CATALOG.search(l)
+        if cc: errs.append(f'line {i + 1} uses the catalog code "{cc.group(0)}", which the voice cannot say; leave the code out and name the object in plain words (the system, the star, the white dwarf): {l}')
         vh = view_hit(l, source)
         if vh: errs.append(f'line {i + 1} states a view ("{vh}"), facts only: {l}')
         bn = re.search(r'\b(\d[\d,.]*?)[.!]?$', l.strip())   # 'persist at least 20.' where the source says 20 years (not 'Dec. 8.')
@@ -1867,8 +1877,12 @@ def article_shot(job, story, say, used, want=None, caption=False, loose=False):
     tries = []
     if caption:
         keys = words(story.get('title', '')) - STOP
+        # v41: line 1 underlined a how-it-works photo's caption ('In the transit method, astronomers watch for dips'):
+        # a caption opens the short only when it names a named thing the title or the line names (Hera, Dimorphos)
+        ek = {w for e in entities(story.get('title', '') + '. ' + say) for w in words(e)} - STOP - PHOTO_GENERIC
         for pg in article_pages(job, story):
             for c, fn in captions(job, pg):
+                if not words(c) & ek: continue
                 if c.startswith('\u2063'):   # a photo known only by its alt text or file name: it must name the story's own subject
                     if not (words(c) - PHOTO_GENERIC) & keys or len(words(c) & keys) < 2 or len(c.split()) > 14: continue
                 if words(c) & keys and not any(c in u for u in used): tries.append((None, pg, c, fn))
@@ -2057,6 +2071,18 @@ def bright_start(job, m, need, done):
     return None
 
 
+def shown_look(im):
+    """A gray still as the frame check sees it: whole in the media card with a blurred copy around it, 136 by 144."""
+    import numpy as np
+    from PIL import ImageFilter
+    cw, ch = 136, 144
+    s_ = max(cw / im.width, ch / im.height)
+    bg = im.resize((max(cw, round(im.width * s_)), max(ch, round(im.height * s_))))
+    bg = bg.crop(((bg.width - cw) // 2, (bg.height - ch) // 2, (bg.width - cw) // 2 + cw, (bg.height - ch) // 2 + ch)).filter(ImageFilter.GaussianBlur(6))
+    fg = im.copy(); fg.thumbnail((cw, ch)); bg.paste(fg, ((cw - fg.width) // 2, (ch - fg.height) // 2))
+    return np.asarray(bg)
+
+
 def empty_look(job, m):
     """True for a picture that is nearly all empty black once its bars are cut (the faint L2 orbit animation that
     opened the Dec 16 render). Such a picture is used only when nothing else shows the line."""
@@ -2076,13 +2102,16 @@ def empty_look(job, m):
             p = next((os.path.join(job, 'img', m['key'] + e) for e in ('.jpg', '.png', '.jpeg', '.webp', '')
                       if os.path.exists(os.path.join(job, 'img', m['key'] + e))), None)
             if p:
-                im = Image.open(p).convert('L'); im.thumbnail((256, 256)); g = np.asarray(im)[None]
+                im = Image.open(p).convert('L'); im.thumbnail((256, 256)); g = [np.asarray(im)]
+                g.append(shown_look(im))
     except Exception:
         g = None
 
-    dark = card_dark
+    dark = lambda f: card_dark(f, trim=f.shape != (144, 136))   # the picture as the card shows it keeps its blurred sides
     # nearly empty, or faint on black for most of a clip (Dec 16: the galaxy collision animation, the L2 orbit animation)
-    _EMPTY[k] = bool(g is not None and len(g) and sum(dark(f) for f in g) * 2 >= len(g))
+    # a still also fails when it reads dark as the card shows it, at the frame check's scale (v41: the OSIRIS-APEX
+    # orbit diagram, faint lines on black, passed alone and failed the frame check once shown whole in the card)
+    _EMPTY[k] = bool(g is not None and len(g) and (sum(dark(f) for f in g) * 2 >= len(g) or (not m.get('video') and dark(g[-1]))))
     if _EMPTY[k]: print(f"    nearly empty or faint on black, not used: {clip(m['title'], 60)}")
     return _EMPTY[k]
 
