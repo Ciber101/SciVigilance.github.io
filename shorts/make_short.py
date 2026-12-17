@@ -1532,7 +1532,7 @@ def assign_sentences(job, story, says):
     # share it, each underlining its own part.
     best = {i: max(((sc, t) for sc, k, t in trip if k == i), default=None) for i in says}
     for i in sorted(says):
-        if i - 1 in out and best.get(i) and best[i][1] == out[i - 1]:
+        if i - 1 in out and best.get(i) and (best[i][1] == out[i - 1] or best[i][1] in out[i - 1]):   # or inside its two sentences (v13)
             mine = next((sc for sc, k, t in trip if k == i and t == out.get(i)), 0)
             if mine < 0.5 * best[i][0]: out[i] = out[i - 1]
     for i in sorted(says, reverse=True):   # and a line with none takes the sentence of the line after it
