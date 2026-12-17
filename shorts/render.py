@@ -182,7 +182,7 @@ def blur_fill(im, key, bright=0.55):
     if key is not None and key in BG: return BG[key]
     iw, ih = im.size; bw, bh = (ih * 9 / 16, ih) if iw / ih > 9 / 16 else (iw, iw * 16 / 9)
     x0, y0 = (iw - bw) / 2, (ih - bh) / 2
-    b = im.resize((270, 480), Image.BILINEAR, box=(x0, y0, x0 + bw, y0 + bh)).filter(ImageFilter.GaussianBlur(10))
+    b = im.resize((270, 480), Image.BILINEAR, box=_cl(im, (x0, y0, x0 + bw, y0 + bh))).filter(ImageFilter.GaussianBlur(10))
     b = np.asarray(b.resize((W, H), Image.BILINEAR)).astype(np.float32) * bright
     if key is not None: BG[key] = b
     return b
@@ -211,11 +211,18 @@ def card(bg, fg, y):
     return bg
 
 
+
+def _cl(im, b):
+    """A resize box kept inside the picture (Dec 16: a pan rounded 1 px past the edge and stopped a render)."""
+    iw, ih = im.size; x0, y0, x1, y1 = (float(v) for v in b)
+    x0 = min(max(x0, 0.0), iw - 1.0); y0 = min(max(y0, 0.0), ih - 1.0)
+    return (x0, y0, min(max(x1, x0 + 1.0), float(iw)), min(max(y1, y0 + 1.0), float(ih)))
+
 def cover(im, c, z):
     iw, ih = im.size; bw, bh = (ih * 9 / 16, ih) if iw / ih > 9 / 16 else (iw, iw * 16 / 9)
     w, h = bw / z, bh / z; cx, cy = c[0] * iw, c[1] * ih
     x0 = min(max(cx - w / 2, 0), iw - w); y0 = min(max(cy - h / 2, 0), ih - h)
-    return np.asarray(im.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + w, y0 + h))).astype(np.float32)
+    return np.asarray(im.resize((W, H), Image.BICUBIC, box=_cl(im, (x0, y0, x0 + w, y0 + h)))).astype(np.float32)
 
 
 def probe(f):
@@ -388,10 +395,10 @@ def card_image(im, k, z=1.0, p=0.0):
     w, h, x0, y0, x1, y1, pad = _INNER[k]
     x, y = x0 + (x1 - x0) * p, y0 + (y1 - y0) * p
     w2, h2 = w / z, h / z; x2, y2 = x + (w - w2) / 2, y + (h - h2) / 2
-    if not pad: return np.asarray(im.resize((MEDIA_W, MEDIA_H), Image.BICUBIC, box=(x2, y2, x2 + w2, y2 + h2))).astype(np.float32)
+    if not pad: return np.asarray(im.resize((MEDIA_W, MEDIA_H), Image.BICUBIC, box=_cl(im, (x2, y2, x2 + w2, y2 + h2)))).astype(np.float32)
     sc = min(MEDIA_W / w2, MEDIA_H / h2); fw, fh = max(2, round(w2 * sc)), max(2, round(h2 * sc))
     out = np.empty((MEDIA_H, MEDIA_W, 3), np.float32); out[:] = pad_color(im, (x, y, x + w, y + h)); ox, oy = (MEDIA_W - fw) // 2, (MEDIA_H - fh) // 2
-    out[oy:oy + fh, ox:ox + fw] = np.asarray(im.resize((fw, fh), Image.BICUBIC, box=(x2, y2, x2 + w2, y2 + h2)))
+    out[oy:oy + fh, ox:ox + fw] = np.asarray(im.resize((fw, fh), Image.BICUBIC, box=_cl(im, (x2, y2, x2 + w2, y2 + h2))))
     return out
 
 
@@ -539,7 +546,7 @@ def article_frame(job, s, t):
         y0 = ys - top
     y0 = min(max(y0, 0.0), max(0.0, ih - wh))
     bx_ = (0.0, y0, float(iw), min(float(ih), y0 + wh))
-    fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=bx_).convert('RGBA')
+    fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=_cl(im, bx_)).convert('RGBA')
     S = 2                                                              # drawn at twice the size, then reduced: smooth edges
     hl = Image.new('RGBA', (MEDIA_W * S, MEDIA_H * S), (0, 0, 0, 0)); d = ImageDraw.Draw(hl)
     th = 4.5 * S

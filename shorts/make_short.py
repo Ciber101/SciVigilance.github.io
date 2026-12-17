@@ -464,8 +464,9 @@ def place_script(lines, creds, story, body):
             seen = [k for k, m in enumerate(creds) if m.get('seen') and not uses.get(m['key'], 0)]
             ok = sorted(seen, key=lambda k: not (sub['kind'] != 'none' and S.shows(sub, creds[k]['title'], say))) or \
                 [k for k in ok if main and S.has(main, creds[k]['title']) and re.search(r'\b(image|first light|view)', creds[k]['title'], re.I)]
-        elif not ok and LOOKS.search(say):   # a line about what the telescope observes, with nothing else to show: its own images
-            ok = [k for k, m in enumerate(creds) if m.get('seen') and not uses.get(m['key'], 0)]
+        elif LOOKS.search(say) and sub['kind'] in ('main', 'place', 'none'):   # a line about what it sees or observes: its own images first
+            seen = [k for k, m in enumerate(creds) if m.get('seen') and not uses.get(m['key'], 0)]
+            if seen: ok = seen
         ok.sort(key=lambda k: (uses.get(creds[k]['key'], 0), S.foreign(creds[k]['title'], sub, entities, main) if sub['kind'] != 'none' else 0, -creds[k].get('self', 0)))
         if ok:
             m = creds[ok[0]]; uses[m['key']] = uses.get(m['key'], 0) + 1
@@ -580,8 +581,10 @@ def commons_search(q, video=False, n=6, svg=False):
     api = ('https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20'
            '&prop=imageinfo&iiprop=url|extmetadata|size|mime' + ('' if video else '&iiurlwidth=2400') +
            '&gsrsearch=' + urllib.parse.quote(q + (' filetype:video' if video else ' filetype:bitmap')))
+    import time; time.sleep(0.7)   # Wikimedia answers 429 to many searches in a row
     try: pages = json.loads(get(api)).get('query', {}).get('pages', {})
-    except Exception: return []
+    except Exception as e:
+        print(f'    Commons search failed ({type(e).__name__}): {q}'); return []
     out = []
     for p in sorted(pages.values(), key=lambda p: p.get('index', 99)):
         ii = (p.get('imageinfo') or [{}])[0]; em = ii.get('extmetadata', {})
