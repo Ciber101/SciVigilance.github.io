@@ -10,11 +10,12 @@
       "key": "local",
       "temperature": 0.3,
       "max_tokens": 16384,
-      "reasoning": "off",
-      "reasoning_for": {"explainers": "low", "short_script": "low", "longform": "low"},
+      "reasoning": "high",
+      "reasoning_for": {},
       "launcher": "C:\\Users\\robbi\\Desktop\\Start qwen4_fast.cmd",
       "stop_for_gpu": true,
-      "process_match": "serve.py"
+      "process_match": "serve.py",
+      "_reasoning": "Tommy, Dec 17: thinking high for every Qwen call (site, shorts, newsletter, long form) so it is as accurate as possible."
     },
     "ollama_qwen4": {
       "_about": "The old setup before 2026-12-16 (Ollama, first installed qwen model, which was qwen4-512k:latest). Set \"use\" to this to roll back.",
