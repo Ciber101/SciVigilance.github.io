@@ -135,16 +135,20 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
     n = len(fr) // (fw * fh); fr = fr[:n * fw * fh].reshape(n, fh, fw)
     y0, y1, x0, x1 = round(fh * 545 / 1920), round(fh * 1625 / 1920), round(fw * 30 / 1080), round(fw * 1050 / 1080)
     dark, bars = [], []
+    st = sorted((float(x[0]), x[1]) for x in shots.get('shots', []) if isinstance(x, (list, tuple)) and len(x) > 1)
     for k in range(n):
         t = k / R.FPS
         if t >= story_end - 0.1: break
+        # Dec 17 (v16): on a dark-themed article page, the black under the last line is the page itself; a band there
+        # counts only when it is taller than about two lines of text (v12's empty band above a paragraph was)
+        minj = 14 if next((kd for t0, kd in reversed(st) if t0 <= t + 1e-6), '') == 'article' else 3
         a = fr[k, y0:y1, x0:x1].astype(np.float32)
         if a.std() < 5 or ((a > 50).mean() < 0.02 and a.mean() < 22): dark.append(t)
         rp = np.percentile(a, 99, axis=1); q = len(rp) // 3
         for b_ in (a, a[::-1]):  # a flat black band at the card's top or bottom that ends in a straight edge across the card
             pk = rp if b_ is a else rp[::-1]; j = 0
             while j < q and pk[j] < 12: j += 1
-            if 3 <= j < q - 3 and (b_[j + 1:j + 3].mean(0) - b_[max(0, j - 3):j - 1].mean(0) > 8).mean() > 0.6: bars.append(t); break
+            if minj <= j < q - 3 and (b_[j + 1:j + 3].mean(0) - b_[max(0, j - 3):j - 1].mean(0) > 8).mean() > 0.6: bars.append(t); break
     for a_, b_ in spans(dark): P.append(f'{a_:.1f} to {b_:.1f} s: the picture is nearly black or empty')
     for a_, b_ in spans(bars): P.append(f'{a_:.1f} to {b_:.1f} s: black bars inside the picture card')
     # 2. captions: every spoken word is on screen while it is said, and no chunk ends on an abbreviation
