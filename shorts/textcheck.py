@@ -95,10 +95,26 @@ def _merge(ls):
     return out
 
 
-def has_text(im, strict=False):
+def _block(ls):
+    """Two text lines one under the other, lined up (a caption, a title over a subtitle, a column of labels). Rock,
+    soil and solar panels give short lines scattered over the picture, not stacked ones (Dec 17: Pioneer Venus,
+    Aldrin on the Moon and comet 67P were all dropped as text)."""
+    ls = sorted(ls)
+    for i, a in enumerate(ls):
+        for b in ls[i + 1:]:
+            h = max(a[1] - a[0], b[1] - b[0]); dy = b[0] - a[1]
+            if dy > 2.5 * h: break
+            if dy < -2: continue
+            ov = min(a[3], b[3]) - max(a[2], b[2])
+            if abs(a[2] - b[2]) <= 16 or ov >= 0.5 * min(a[3] - a[2], b[3] - b[2]): return True
+    return False
+
+
+def has_text(im, strict=False, still=False):
     """True when the picture shows real text: two or more text lines, or one line across almost a third of the width
     (a title or a web address). strict (video frames): big text too, and one line across a fifth of the width."""
-    found = lambda ls: len(ls) >= 2 or any(x1 - x0 >= (0.2 if strict else 0.3) * WORK_W for _, _, x0, x1 in ls)
+    # still (a picture, not a video frame): the lines must stack into a block, or one must be long
+    found = lambda ls: (_block(ls) if still else len(ls) >= 2) or any(x1 - x0 >= (0.2 if strict else 0.3) * WORK_W for _, _, x0, x1 in ls)
     if found(text_lines(im, big=strict)): return True
     if not strict: return False
     # very big title letters have so few edges at working size that they are only seen softened (as a thumbnail)

@@ -187,7 +187,7 @@ def pick(job, slot):
 SYSTEM = """You write the narration for a SciVigil short: a 50 to 57 second vertical news video about one science, space, AI or robotics story.
 Write it like a clear news short: line 1 states the news itself, then how and why it happened, the key numbers, and the last line says what the source says happens next, with its date when the source gives one.
 Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it. Keep the source's own hedges with its facts: "about 1.5 million km", "could last at least 20 years", "may be" stay as the source has them.
-NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Say what happened, who did it, how, and what the source says comes next.
+NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Never use should, must, need to, hope, believe, important or essential, even when the source or a quoted person does: say what was done or found instead. Say what happened, who did it, how, and what the source says comes next.
 Say each fact once: a distance, date or number appears in one line only (give miles and km together in that one line). Each line makes sense heard alone: never start with "The same", "Likewise", "Similarly" or "As with", and never lean on an earlier line's words. After line 1, call the main subject by its short name (Roman, Webb, Hubble). Stay on the main subject: another company, robot or product the source mentions gets one line at most, and only where the source compares it to the main subject.
 No first person (I, we, our, us). No questions to the viewer. No dashes. Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing it is about (the spacecraft, robot, company, place or thing) instead of it or they.
 Return JSON only:
@@ -334,7 +334,8 @@ def off_subject(lines, title, body):
     spent two lines on Figure AI and Sunday). One such line is allowed. Places and the outro don't count."""
     # Dec 17: a science story whose subject has no name ("Earth's oldest crystals") names the researchers' universities,
     # places and instruments; there is no named subject to stray from, so only stories about a named one are checked
-    if not S.main_keys(title, entities): return []
+    mk = S.main_keys(title, title_ents(body))
+    if not mk or set(w for ph in mk for w in ph) <= GENERIC_NAME: return []   # 'Venus' alone: no named subject to stray from
     gen = {'ai', 'labs', 'lab', 'robotics', 'inc', 'corp', 'systems', 'technologies', 'dynamics', 'the'}
     def key(e): return frozenset(words(e.lower()) - STOP - gen)
     def place(e): return re.search(r"\b(in|at|outside|near|across|from)\s+(?:the\s+)?(?:(?:[A-Z][\w.]*\s)*[A-Z][\w.]*'s\s+)?" + re.escape(e), ' '.join(lines)) is not None
@@ -345,12 +346,15 @@ def off_subject(lines, title, body):
         n = body.count(e) - sum(body.count(f) for f in be if f != e and e in f)
         cnt[key(e)] = cnt.get(key(e), 0) + max(n, 0)
     top = max(cnt.values() or [0])
-    ok = {key(e) for e in entities(title)} | {k for k, c in cnt.items() if c >= max(3, 0.4 * top)}   # its main people too
+    ok = {key(e) for e in title_ents(body)(title)} | {k for k, c in cnt.items() if c >= max(3, 0.4 * top)}   # its main people too
     okw = set().union(*ok) if ok else set()
+    bs = re.split(r'(?<=[.!?])\s+', body)
+    said = set().union(set(), *[key(e) - {'said', 'says'} for e in be if not S.OUTLET.search(e) and any(S.is_sayer(e, x) for x in bs if e in x)])
     bad = []
     for i, l in enumerate(lines):
         if i == len(lines) - 1 and re.search(r'\blike the video\b', l, re.I): continue
-        es = [e for e in entities(l) if key(e) and not place(e) and name_in_body(e) and not RESEARCH_ORG.search(e)]
+        es = [e for e in entities(l) if key(e) and not place(e) and name_in_body(e) and not RESEARCH_ORG.search(e)
+              and not key(e) & said]   # Dec 17 (v18): the scientists the story quotes are no other subject
         if es and not any(key(e) & okw for e in es): bad.append((i, es))
     if len(bad) <= 1: return []
     return [f"lines {', '.join(str(i + 1) for i, _ in bad)} are about {', '.join(e for _, es in bad for e in es)}, not the story's "
@@ -496,7 +500,7 @@ LOOKS = re.compile(r'\b(observ\w*|infrared|universe|cosmos|sky|survey\w*|imag\w*
 def fit_headlines(lines, beats, placed, creds, story, body):
     """A headline that names a thing its picture doesn't show is replaced by the line's subject that the picture does
     show (Dec 16 frames: DISTANT GALAXIES over Webb's mirror, DARK ENERGY over a dark matter map)."""
-    main = S.main_keys(story['title'], entities); sp = S.story_place(story['title'] + ' ' + body)
+    main = S.main_keys(story['title'], title_ents(body)); sp = S.story_place(story['title'] + ' ' + body)
     title = {m['key']: m['title'] for m in creds}
     for i, (l, b, pl) in enumerate(zip(lines, beats, placed)):
         if not pl or pl.get('kind') != 'm': continue
@@ -517,7 +521,7 @@ def fit_headlines(lines, beats, placed, creds, story, body):
 def place_lines(says, beats, shows, creds, quotes, story, body):
     """Give every line the item that shows what it says. Qwen's pick first when it shows the line's subject, else the
     best other one (fewest other spacecraft named, least used). Errors name each line that nothing shows."""
-    main = S.main_keys(story['title'], entities); sp = S.story_place(story['title'] + ' ' + body)
+    main = S.main_keys(story['title'], title_ents(body)); sp = S.story_place(story['title'] + ' ' + body)
     errs, out, uses, nq, prevq, lastuse = [], [], {}, 0, False, {}
     for i, say in enumerate(says):
         pick = str(shows[i] if i < len(shows) else '').strip().upper()
@@ -590,7 +594,7 @@ def place_script(lines, creds, story, body):
     """After the script is written (Tommy, Dec 16: "writing the full script first is ideal THEN append the images"):
     each line gets a picture or clip of what it is about when one was found; a line nothing shows gets the article
     itself (a real page shot with the spoken words underlined, made in shots). Nothing here stops the short."""
-    main = S.main_keys(story['title'], entities); sp = S.story_place(story['title'] + ' ' + body)
+    main = S.main_keys(story['title'], title_ents(body)); sp = S.story_place(story['title'] + ' ' + body)
     out, uses = [], {}
     def u(m):   # the same picture found twice (with and without a library file) counts as one: render 36 showed it twice
         return uses.get(m['key'], 0) + uses.get(re.sub(r'\W+', ' ', m['title'].lower()).strip(), 0)
@@ -637,6 +641,10 @@ def trim_to_fit(lines):
     return best and best[1]
 
 
+VIEW_ERR = re.compile(r'^line \d+ states a view')
+MINOR_ERR = re.compile(r'words, need|lines, need|headline too long')
+
+
 def write(job, story, creds):
     """Qwen writes the whole script from the article alone, like a normal news short (Tommy, Dec 16); the pictures
     are placed afterward (place_script, then shots)."""
@@ -666,11 +674,20 @@ def write(job, story, creds):
                 t = {'title': flat['title'], 'lines': flat['lines'][:cut] + flat['lines'][cut + 1:], 'beats': flat['beats'][:cut] + flat['beats'][cut + 1:]}
                 e2, _ = check(t, body); e2 += off_subject(t['lines'], story['title'], body)
                 if not e2: print(f'  write try {attempt + 1}: too long, line {cut + 1} left out to fit: {flat["lines"][cut]}'); flat, errs = t, []
+        vl = sorted({int(m_.group(1)) - 1 for e in errs for m_ in [re.match(r'line (\d+) states a view', e)] if m_})
+        if vl and 0 not in vl and len(flat['lines']) - len(vl) >= 8 and all(VIEW_ERR.search(e) or MINOR_ERR.search(e) for e in errs):
+            # Dec 17 (v18): 'need to' came back in 4 of 6 tries on the last line; a line stating a view is left out
+            t = {'title': flat['title'], 'lines': [l for i, l in enumerate(flat['lines']) if i not in vl],
+                 'beats': [b for i, b in enumerate(flat['beats']) if i not in vl]}
+            e2, _ = check(t, body); e2 += off_subject(t['lines'], story['title'], body)
+            if len(e2) <= 1 and all(MINOR_ERR.search(e) for e in e2):
+                print(f'  write try {attempt + 1}: line {", ".join(str(i + 1) for i in vl)} states a view, left out'); flat, errs = t, e2
+                if errs: break
         last = {'title': flat['title'], 'lines': [dict(b, say=l) for l, b in zip(flat['lines'], flat['beats'])]} if errs else None
         print(f'  write try {attempt + 1} ({who}): {"ok" if not errs else str(len(errs)) + " problems"}')
         for e in errs[:14]: print('    ' + e)
         if not errs: break
-    minor = re.compile(r'words, need|lines, need|headline too long')  # length slips are let through, nothing else
+    minor = MINOR_ERR   # length slips are let through, nothing else
     if errs and (not flat['lines'] or len(errs) > 2 or any(not minor.search(e) for e in errs)):
         raise Fail('script failed checks: ' + '; '.join(errs[:4]))
     placed = place_script(flat['lines'], creds, story, body)
@@ -816,6 +833,18 @@ def words(s): return set(re.findall(r'[a-z0-9]{3,}', (s or '').lower()))
 ORG_END = re.compile(r"Labs?|Robotics|AI|Dynamics|Technologies|Systems|Motors|Intelligence|Inc|Corp")  # Tuesday Labs, Sunday Robotics
 
 
+
+def title_ents(body):
+    """entities() for a story title, keeping only real names. Dec 17 (v18): a title-case headline ('Lightning on Venus?
+    Good Question') made 'Lightning' the main subject and 'Good Question' a name to find pictures of. A title word is a
+    name when the source writes it capitalized mid-sentence, or it is a code (all capitals or with digits)."""
+    def f(text):
+        es = entities(text)
+        if not body: return es
+        return [e for e in es if re.search(r'\d|^[A-Z0-9-]{2,}$', e) or
+                re.search(r"[a-z0-9,;:)’'\"“(]\s*" + re.escape(e) + r'(?![\w])', body)]
+    return f
+
 def entities(text):
     """Named things in a line: Artemis II, Blue Origin, Mars Sample Return, OTV, Falcon 9 (not dates or sentence starts)."""
     out = []
@@ -918,18 +947,17 @@ def fetch_image(m, path, keep_text=False):
     if not size: return None
     from PIL import Image
     import textcheck
-    if textcheck.has_text(Image.open(path), strict=True):  # big title text too ('GIANT COSMIC CAT SPOTTED!')
+    if textcheck.has_text(Image.open(path), strict=True, still=True):  # big title text too ('GIANT COSMIC CAT SPOTTED!')
         if keep_text: m['text'] = True; m['url'] = url; return size  # a labeled diagram of the place (L1 to L5) is kept
         print(f"    skipped (shows text): {clip(m['title'], 60)}")
-        try:   # Dec 17 (v18): a small copy with the text lines found, for the review pack (were they really text?)
-            from PIL import ImageDraw
+        try:   # Dec 17 (v18): a copy and the text lines found, for the review pack (were they really text?)
             sk = os.path.join(os.path.dirname(os.path.dirname(path)), 'text_skipped'); os.makedirs(sk, exist_ok=True)
-            im = Image.open(path).convert('RGB'); f = 640 / im.width; im = im.resize((640, max(8, round(im.height * f))))
-            d = ImageDraw.Draw(im)
-            for y0, y1, x0, x1 in textcheck.text_lines(im, big=True): d.rectangle([x0, y0, x1, y1], outline=(255, 0, 0), width=2)
-            im.thumbnail((360, 360)); n_ = len(os.listdir(sk))
-            nm = re.sub(r'[^\w ]+', '', m['title'])[:50]
-            if n_ < 60: im.save(os.path.join(sk, f'{n_:02d} {nm}.jpg'), quality=70)
+            n_ = len([f for f in os.listdir(sk) if f.endswith('.jpg')])
+            if n_ < 40:
+                im = Image.open(path).convert('RGB'); im = im.resize((640, max(8, round(im.height * 640 / im.width))))
+                nm = f"{n_:02d} {re.sub(r'[^A-Za-z0-9 ]+', '', m['title'])[:50]}"
+                im.save(os.path.join(sk, nm + '.jpg'), quality=85)
+                jsave(os.path.join(sk, nm + '.json'), {'title': m['title'], 'lines': textcheck.text_lines(im, big=True)})
         except Exception: pass
         os.remove(path); return None
     m['url'] = url; return size
@@ -1127,14 +1155,14 @@ def story_subjects(story, body):
     title = story['title']; full = title + '. ' + body
     count, name = {}, {}
     sents = re.split(r'(?<=[.!?])\s+', full)
-    for e in entities(title) + entities(full):
+    for e in title_ents(body)(title) + entities(full):
         if e.lower() in S.COMMON_NAMES or S.PLACE.search(e) or S.OUTLET.search(e) or e.lower().startswith('lagrange'): continue
         ks = S.ent_key(e)
         if not ks: continue
         rx_ = re.compile(r'(?<![\w-])' + re.escape(e) + r'(?![\w-])')   # mentions, not counting 'Valley said'
         k = ks[0]; count[k] = count.get(k, 0) + max(1, sum(1 for x in sents if rx_.search(x) and not S.is_sayer(e, x)) // 2)
         if len(e) > len(name.get(k, '')) and S.OBJ_END.search(e) or k not in name: name[k] = e
-    tk = {S.ent_key(e)[0] for e in entities(title) if S.ent_key(e)}
+    tk = {S.ent_key(e)[0] for e in title_ents(body)(title) if S.ent_key(e)}
     # Dec 17 (v18): 'Odyssey' named 8 times and 'Mars Odyssey' once were two names, each counted once, and neither was a
     # subject. Mentions are counted now, and a short name goes with the longer one that ends in it.
     short_of = {}
@@ -1792,7 +1820,7 @@ def shots(job, slot, meta, creds):
     byk = {m['key']: m for m in creds}
     story = jload(os.path.join(job, 'story.json')) or {'title': meta.get('story', '')}
     body = (jload(os.path.join(job, 'source.json')) or {}).get('body', '')
-    main = S.main_keys(story['title'], entities); sp = S.story_place(story['title'] + ' ' + body)
+    main = S.main_keys(story['title'], title_ents(body)); sp = S.story_place(story['title'] + ' ' + body)
     ok_items = usable(job, list(creds))
     sh, ovs, labels, plan, vend, bad, uses, art_used = [], [], [], [], {}, [], {}, []
 
