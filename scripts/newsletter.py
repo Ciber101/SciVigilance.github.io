@@ -20,6 +20,7 @@ POOL = os.path.join(WORK, 'newsletter_pool.json')
 SITE = 'https://ciber101.github.io/SciVigilance.github.io/'
 YT = 'https://www.youtube.com/@ciberaifacts'
 ORANGE, NAVY = '#ff6a00', '#0a1024'
+SIDE_W = int(os.environ.get('SV_NL_SIDE_W', '300'))   # side picture width in px; the story column is 536 px
 PAGES = {'space': 'news.html', 'ai': 'ai.html', 'robots': 'robots.html'}
 SECTIONS = [('space', 'Space and science', ('science_stories.json',), ('Space', 'Physics', 'Earth', 'Biology', 'Health', 'Tech'), 3),
             ('ai', 'AI', ('ai_stories.json',), ('AI',), 2), ('robots', 'Robotics', ('robot_stories.json',), ('Robots',), 2)]
@@ -203,10 +204,10 @@ def render(issue):
             if s.get('image'):
                 # Small picture on the right with the text wrapping round it. align="right" on a table is what Outlook honours;
                 # the float is for everything else, and the media query puts it full width on narrow phones.
-                img = (f'<table role="presentation" class="sv-side" align="right" width="210" cellpadding="0" cellspacing="0" '
-                       f'style="float:right;width:210px;margin:4px 0 10px 18px;"><tr><td>'
-                       f'<a href="{e(page)}"><img src="{e(s["image"])}" width="210" alt="{e(s.get("alt", ""))}" '
-                       f'style="width:210px;height:auto;border-radius:8px;display:block;border:0;"></a>'
+                img = (f'<table role="presentation" class="sv-side" align="right" width="{SIDE_W}" cellpadding="0" cellspacing="0" '
+                       f'style="float:right;width:{SIDE_W}px;margin:4px 0 10px 18px;"><tr><td>'
+                       f'<a href="{e(page)}"><img src="{e(s["image"])}" width="{SIDE_W}" alt="{e(s.get("alt", ""))}" '
+                       f'style="width:{SIDE_W}px;height:auto;border-radius:8px;display:block;border:0;"></a>'
                        + (f'<div style="font-size:11px;line-height:1.4;color:#8a90a0;margin-top:4px;">Image: {e(s["credit"])}</div>' if s.get('credit') else '')
                        + '</td></tr></table>')
             paras = ''.join(f'<p style="margin:0 0 10px;">{e(p)}</p>' for p in s['paragraphs'])
