@@ -277,6 +277,8 @@ def normalize(text, flags=None, respell=True):
     # 11. versions and decimals, then any number left
     t = re.sub(r'\b(?:[Vv]ersion\s+)?v(\d+(?:\.\d+)*)\b', r'version \1', t)
     t = re.sub(r'\b\d+(?:\.\d+){2,}\b', lambda m: ' point '.join(num(x) for x in m[0].split('.')), t)
+    t = re.sub(r'(?<=[A-Za-z])(\d+)\.(\d+)\b', lambda m: f' {num(m[1])} point {digits(m[2])}', t)   # Dec 17 (v16): V4.1, K3.1 had no 'point'
+    t = re.sub(r'\b(in|since|by|from|until|till|before|after|of|year|around|circa) (1[1-9]\d\d|20\d\d)\b', lambda m: m[1] + ' ' + year(m[2]), t)
     t = re.sub(r'(?<![\w.])-?\d[\d,]*\.\d+\b', lambda m: num(m[0]), t)
     t = re.sub(r'\b\d{1,3}(?:,\d{3})+\b', lambda m: num(m[0]), t)
     t = re.sub(r'\b(19[5-9]\d|20[0-5]\d)\b', lambda m: year(m[1]), t)

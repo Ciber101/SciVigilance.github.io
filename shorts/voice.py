@@ -163,6 +163,8 @@ def same_word(r, h):
     if lexicon.in_cmu(r): return False
     if similar(r, h) or any(similar(v, h) for v in vj(r)): return True
     k = sound_key(r)
+    if name_of(r) and not names()[name_of(r)].get('check'):   # Dec 17 (v16): DeepSeek written 'deepseq' in every take
+        return len(k) >= 3 and k == sound_key(h) and difflib.SequenceMatcher(None, r, h).ratio() >= 0.7
     return not name_of(r) and len(k) >= 2 and k == sound_key(h) and difflib.SequenceMatcher(None, r, h).ratio() >= 0.6
 
 
@@ -432,22 +434,28 @@ def _code_spoken(tok):
     parts = re.findall(r'[A-Za-z]+|\d+|[+\-−.]', tok); out = []
     for i, p in enumerate(parts):
         prev = parts[i - 2] if i > 1 and parts[i - 1] in '-‐–' else (parts[i - 1] if i else '')   # X-37B
-        if p.isdigit() and prev.isalpha() and len(p) <= 3 and p[0] != '0':   # B200, H100, CASP17: as a number
+        nxt = parts[i + 1] if i + 1 < len(parts) else ''
+        if p.isdigit() and prev.isalpha() and len(p) <= 4 and p[0] != '0':   # B200, H100, CASP17, Flash-1214: as a number, as checked
             from num2words import num2words
             out.append(num2words(int(p)).replace('-', ' ').replace(' and ', ' '))
         elif p.isdigit(): out.append(' '.join(DIG[int(c)] for c in p))
-        elif p in '-‐–' and prev.isalpha(): continue                          # GPT-5: a joiner, not minus
+        elif p in '-‐–' and (prev.isalpha() or nxt.isalpha()): continue       # GPT-5, V4.1-Flash: a joiner, not minus
+        elif p.isalpha() and p in classic_table()['say']: out.append(classic_table()['say'][p])   # DeepSeek-V4: 'Deep Seek'
         elif p in SYM: out.append(SYM[p])
         else: out.append(' '.join(p.upper()) if (p.isupper() or len(p) <= 3) else p)
     return ' '.join(x for x in out if x)
 
 
-def _num_spoken(core):
+YEAR_BEFORE = set('in since by from until till before after of year around circa'.split())
+
+
+def _num_spoken(core, before=''):
     from num2words import num2words
     n = core.replace(',', '')
-    try:
-        if ',' not in core and re.fullmatch(r'(1[1-9]|20)\d\d', n): return num2words(int(n), to='year')
-        if re.fullmatch(r'\d+(\.\d+)?', n): return num2words(float(n) if '.' in n else int(n))
+    try:   # a year as the check reads it (Dec 17, v16: '1214' was said 'twelve fourteen', checked as a number)
+        if ',' not in core and (re.fullmatch(r'19[5-9]\d|20[0-5]\d', n) or
+                                (re.fullmatch(r'(1[1-9]|20)\d\d', n) and before.lower() in YEAR_BEFORE)): return num2words(int(n), to='year')
+        if re.fullmatch(r'\d+(\.\d+)?', n): return num2words(float(n) if '.' in n else int(n)).replace(',', '').replace(' and ', ' ')
     except Exception: pass
     return None
 
@@ -462,6 +470,7 @@ def classic_spoken(line):
     line = re.sub(r'\b([A-Z]{2,})/([A-Z]{2,})\b', r'\1 \2', line)
     line = re.sub(r'(?<![\w.+-])(\d[\d,]*(?:\.\d+)?)[-–](\d[\d,]*(?:\.\d+)?)(?![\w+-]|\.\d)', r'\1 to \2', line)   # 20-30: 'twenty to thirty', as checked
     line = re.sub(r'(?<![\w.-])(\d[\d,]*(?:\.\d+)?)-(?=[a-z]{2,})', r'\1 ', line)   # Dec 17: '60-dimensional' was read as a code, 'six zero minus'
+    line = re.sub(r'(?<![A-Za-z]-)\b(\d+(?:\.\d+)?)([KMBT])\b(?![\w-])', tts_normalize.mag_letter, line)   # Dec 17 (v16): 8B, 1M, 384K as checked
     if T['rx']: line = T['rx'].sub(lambda m: say[m.group(1)], line)
     # the two things the voice used to read wrong on its own: month short forms (Dec. as 'deck') and unit letters
     line = re.sub(r'\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.(?=\s+\d)', lambda m: MONTH[m.group(1)[:3]], line)
@@ -487,7 +496,7 @@ def classic_spoken(line):
             up = ' '.join(up) if (up in spell or len(up) <= 3 or not set('AEIOUY') & set(up) or tts_normalize.hard_cluster(up)) else up.capitalize()
             out.append(pre + parts[0] + ' ' + up + ("'s" if base != core else '') + post); continue
         if core and re.fullmatch(r'[\d,]+(\.\d+)?', core):
-            n = _num_spoken(core)
+            n = _num_spoken(core, re.sub(r'\W', '', out[-1]) if out and not re.search(r'[,;:.]$', out[-1]) else '')
             if n: out.append(pre + n + post); continue
         out.append(w)
     return ' '.join(out)
