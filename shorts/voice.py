@@ -259,6 +259,64 @@ def phone_check(ref, spans, phones):
     return bad
 
 
+# Dec 17: Whisper guesses a word from what it expects ('Jack Hills' written 'Jack Hiltz', a surname). For one word heard
+# as another, the sounds decide: the take's phonemes where the heard word sits are compared with the dictionary sounds
+# of the written word and of the heard word; the written word must be the clearly nearer one.
+ARPA_IPA = {'B': 'b', 'CH': 'ʧ', 'D': 'd', 'DH': 'ð', 'F': 'f', 'G': 'g', 'HH': 'h', 'JH': 'ʤ', 'K': 'k', 'L': 'l', 'M': 'm',
+            'N': 'n', 'NG': 'ŋ', 'P': 'p', 'R': 'ɹ', 'S': 's', 'SH': 'ʃ', 'T': 't', 'TH': 'θ', 'V': 'v', 'W': 'w', 'Y': 'j',
+            'Z': 'z', 'ZH': 'ʒ'}
+IPA_V = set('aeiouæɑɒɔəɚɛɜɝɪɨʉʊʌɐᵻøœɵyɤɯ')
+IPA_ALIKE = [set('tdɾʔ'), set('sz'), set('θð'), set('ɹɚɝ'), set('ʃʒ'), set('ʧʤ'), set('mnŋ'), set('pb'), set('kg'), set('fv')]
+
+
+def sound_units(ipa):
+    """IPA sounds as units: every vowel run is one 'V', consonants as they are (tʃ, dʒ, ɡ, ɫ folded)."""
+    ipa = STRIP.sub('', ipa).replace('tʃ', 'ʧ').replace('dʒ', 'ʤ').replace('ɡ', 'g').replace('ɫ', 'l').replace('ː', '').replace('r', 'ɹ')
+    out = []
+    for c in ipa:
+        if c in IPA_V:
+            if not out or out[-1] != 'V': out.append('V')
+        elif c.isalpha() or c in 'ʧʤŋθðʃʒɹɾʔ': out.append(c)
+    return out
+
+
+def arpa_units(ph):
+    out = []
+    for x in ph.split():
+        if x == 'ER':
+            if not out or out[-1] != 'V': out.append('V')
+            out.append('ɹ'); continue
+        u = ARPA_IPA.get(x, 'V')
+        if u == 'V' and out and out[-1] == 'V': continue
+        out.append(u)
+    return out
+
+
+def sound_dist(a, b):
+    """Edit distance between two lists of sound units; alike consonants (t/d, s/z) cost half."""
+    d = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        prev, d[0] = d[0], i
+        for j in range(1, len(b) + 1):
+            x, y = a[i - 1], b[j - 1]
+            sub = 0 if x == y else 0.5 if any(x in g and y in g for g in IPA_ALIKE) else 1
+            prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + sub)
+    return d[-1]
+
+
+def word_sounds_ok(ref_w, heard_w, got):
+    """True when the sounds heard (IPA) are clearly the written word's and not the word Whisper wrote."""
+    c = lexicon.cmu(); rs = c.get(ref_w); hs = c.get(heard_w)
+    if not rs or not got: return False
+    g = sound_units(got)
+    if len(g) < 2: return False
+    def best(prons):   # the heard span may carry a sound of the next word at either end
+        return min(sound_dist(arpa_units(p), g[i:len(g) - j]) for p in prons for i in (0, 1) for j in (0, 1) if len(g) - i - j >= 2)
+    dr = best(rs); n = min(len(arpa_units(p)) for p in rs)
+    if not hs: return dr <= 0.5                                       # nothing to compare with: alike sounds only
+    return dr <= max(0.5, 0.25 * n) and best(hs) >= dr + 1
+
+
 def respelled(text, fails):
     """The line with the next respelling for each listed name that keeps failing (two failed takes each)."""
     for wk, n in fails.items():
@@ -316,7 +374,8 @@ def auto_key(w, text):
     if w not in AUTO:
         alts = [learned()[w]] if w in learned() else []
         for ph in sorted(lexicon.cmu().get(w, ())): alts += respell_from_sounds(ph)
-        AUTO[w] = list(dict.fromkeys(alts))
+        # Dec 17: a kept respelling that fails ('Hihlz' for Hills) gives way to the word as written
+        AUTO[w] = list(dict.fromkeys(alts + [w.capitalize()])) if alts else []
     return w if AUTO[w] else None
 
 
@@ -410,6 +469,11 @@ def classic_spoken(line):
         if (re.search(r'\d', core) and re.search(r'[A-Za-z+]', core) and not re.fullmatch(r'\d+(?:st|nd|rd|th|s)', core)) \
                 or (re.fullmatch(r'[A-Z]{2,5}', base) and base in spell):
             out.append(pre + _code_spoken(base) + ("'s" if base != core else '') + post); continue
+        if re.fullmatch(r'[A-Z]?[a-z]+[A-Z]{2,}', base):   # Dec 17: 'WiscSIMS' was read letter by letter: each part as the check hears it
+            parts = re.fullmatch(r'([A-Z]?[a-z]+)([A-Z]{2,})', base).groups()
+            up = parts[1]
+            up = ' '.join(up) if (up in spell or len(up) <= 3 or not set('AEIOUY') & set(up) or tts_normalize.hard_cluster(up)) else up.capitalize()
+            out.append(pre + parts[0] + ' ' + up + ("'s" if base != core else '') + post); continue
         if core and re.fullmatch(r'[\d,]+(\.\d+)?', core):
             n = _num_spoken(core)
             if n: out.append(pre + n + post); continue
@@ -584,7 +648,7 @@ def run(job):
                     spans[i] = (loc[0], loc[1]) if loc else (None, None)
             for x in pb: ok[x.split()[0]] = False  # 'nasa sounded like /...'
             bad = bad + pb
-        bad = [b for b in bad if not short_in_ok(b, tokens(text), hyp, a16)]
+        bad = [b for b in bad if not short_in_ok(b, tokens(text), hyp, a16) and not one_word_ok(b, a16)]
         falls = pitch_falls(a) if is_outro else True
         return heard, match, bad, ok, falls, spans
 
@@ -602,6 +666,18 @@ def run(job):
         got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if t0 - 0.03 <= s0 < t1 + 0.01)
         ok_ = bool(re.search(r'[ɪiɨ]ː?n', got)) and not re.search(r'[æɛa]n?d', got)   # 'models in' keeps its d
         print(f'line check: "in" heard as "{h[0]}": sounds /{got}/ ' + ('say in' if ok_ else 'do not say in'), flush=True)
+        return ok_
+
+    def one_word_ok(b, a16):
+        """One dictionary word written as another (hills -> hiltz, subduction -> seduction): the sounds decide."""
+        r, h = (x.split() for x in b.split(' -> ', 1))
+        if len(r) != 1 or len(h) != 1 or h == ['-'] or r[0] == 'in' or name_of(r[0]): return False
+        t0, t1 = WHERE.get(b, (None, None))
+        if t0 is None: return False
+        if 'p' not in ear2: ear2['p'] = phones or Phones(torch)
+        got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if t0 - 0.03 <= s0 < t1 + 0.01)
+        ok_ = word_sounds_ok(r[0], h[0], got)
+        print(f'line check: "{r[0]}" heard as "{h[0]}": sounds /{got}/ ' + (f'say {r[0]}' if ok_ else f'do not say {r[0]}'), flush=True)
         return ok_
 
     golden = {}
