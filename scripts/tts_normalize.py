@@ -195,6 +195,21 @@ def load_dict():
 def spell_out(w): return ' '.join(w)
 
 
+def fold(t):
+    """Accents off (Dec 17, v18: 'Mandë' was cut to 'mand' in the check): ë -> e, ñ -> n, keeping every other character."""
+    return unicodedata.normalize('NFC', ''.join(c for c in unicodedata.normalize('NFD', t) if not unicodedata.combining(c)))
+
+
+NOT_CODE = set('km kg mm cm nm mph kph lb lbs ft hr hrs yr yrs pts pct mg ml hz khz mhz ghz kw kwh mw gw tw st nd rd th vs mr mrs dr jr sr ms pm bc hmm shh psst nth tsk brr pfft'.split())
+
+
+def consonant_code(t):
+    """A lower-case word with no vowel ('deca-ctx', a gene family) is said letter by letter, as written in capitals
+    (Dec 17, v18: 'ctx' was heard as cax, sox, sex, cocked)."""
+    return re.sub(r"(?<![A-Za-z'\u2019])([b-df-hj-np-tv-xz]{2,5})(?![A-Za-z])",
+                  lambda m: m.group(1) if m.group(1) in NOT_CODE or m.group(1) in UNITS else ' '.join(m.group(1).upper()), t)
+
+
 # ---------------------------------------------------------------- the passes
 def normalize(text, flags=None, respell=True):
     """respell=False: the same text as words but with no pronounce.json respellings (NASA stays nasa), used to
@@ -202,7 +217,7 @@ def normalize(text, flags=None, respell=True):
     flags = [] if flags is None else flags
     D = load_dict()
     if not respell: D = {**D, 'say': {}, 'rx': None}
-    t = unicodedata.normalize('NFKC', text) if False else text
+    t = consonant_code(fold(text))
     # 1. characters
     t = t.replace('\u00a0', ' ').replace('\u2009', ' ').replace('\u202f', ' ')
     t = re.sub(r"[‘’‛`´]", "'", t); t = re.sub(r'[“”„«»]', '"', t)

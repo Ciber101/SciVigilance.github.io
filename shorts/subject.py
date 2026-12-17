@@ -156,7 +156,14 @@ def other_body(title, story_text):
         if not re.search(r'\b' + b[:5], story_text or ''): return b
     for b in SURFACE.findall(title or ''):   # Dec 17 (v14): 'Black Holes in Caloris' (pits on Mercury) for a black hole story
         if not re.search(r'\b' + re.escape(b[:5]), story_text or '', re.I): return b
+    for b in AWAY.findall(title or ''):   # Dec 17 (v18): a squid venom story got 'SpaceX CRS-22 Squid Experiment' and
+        st = re.sub(r'(ies|y|s)$', '', b.lower()) if len(b) > 4 else b.lower()   # night photos of squid boats' city lights
+        if not re.search(r'\b' + re.escape(st), story_text or '', re.I): return b
     return None
+
+
+AWAY = re.compile(r'\b(city|cities|city lights|night lights|fishing boats?|SpaceX|CRS-\d+|space station|ISS|Expedition \d+|'
+                  r'astronauts?|coast(?:line)?)\b', re.I)
 
 
 SURFACE = re.compile(r'\b(Caloris|MESSENGER|BepiColombo|Jezero|Gale crater|Olympus Mons|Valles Marineris|craters?|lunar|regolith|'

@@ -117,8 +117,14 @@ def words(s): return set(re.findall(r'[a-z0-9]{3,}', s.lower()))
 
 # ------------------------------------------------------------------ pick
 ROUNDUP = re.compile(r'video[- ]friday|round[- ]?up|\bweekly\b|this[- ]week[- ]in|\bdigest\b|newsletter|\btop[- ]\d+\b|best[- ]of|'
-                     r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b|\bepisode[- ]?\d+|\bcall[- ]for\b|\bwebcast\b|\bsale\b|\bdeals?\b', re.I)   # episode N: a podcast's show notes
+                     r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b|\bepisode[- ]?\d+|\bcall[- ]for\b|\bwebcast\b|\bsale\b|\bdeals?\b|'
+                     r'on[- ]this[- ]day|sets? coverage|media advisory|^multimedia:|photo[- ]of[- ]the[- ]day|image[- ]of[- ]the[- ]day', re.I)   # episode N: a podcast's show notes
 OUTLET = re.compile(r'\b(senior editor|editor[- ]in[- ]chief|columnist|column|readers|subscrib\w+|newsletter|podcast|webinar)\b', re.I)
+
+
+# Tommy (Dec 15): science is 'space first and foremost'. Dec 17 (v18): the newest story won and a squid venom paper came
+# out, with no pictures of its own. A space story from the last 4 days now comes before any other science.
+SPACE_SINCE = (datetime.date.today() - datetime.timedelta(days=4)).isoformat()
 
 
 def pick(job, slot):
@@ -149,9 +155,10 @@ def pick(job, slot):
             if any(x.get('url') in urls for x in s.get('sources', []) or [] if isinstance(x, dict)): continue   # Dec 17 (v15): same article, reworded title
             w = words(s['title'])
             if any(len(w & o) / max(1, len(w)) > 0.5 for o in seen): continue
-            rank = (s.get('date', ''), 1 if slot == 'space' and s.get('tag') == 'Space' else 0)
+            rank = (1 if slot == 'space' and s.get('tag') == 'Space' and s.get('date', '') >= SPACE_SINCE else 0, s.get('date', ''))
             cands.append((rank, s))
-    if not cands:   # Dec 17: every story of the slot was used; take the newest unused one from the site's wider news list
+    if not cands or slot == 'space' and not any(r[0][0] for r in cands):   # Dec 17: every story of the slot was used (or no
+        # space one is left): take the newest unused one from the site's wider news list
         lt = jload(os.path.join(ROOT, 'data', 'latest.json'), {}) or {}
         pool = lt.get('robots', []) if slot == 'robots' else lt.get('ai', []) if slot == 'ai' else \
             [a for a in lt.get('articles', []) if set(a.get('tags') or []) & set(SLOT_TAGS['space'])]
@@ -163,7 +170,7 @@ def pick(job, slot):
             st = {'title': a['title'], 'tag': tag, 'date': a.get('date', ''), 'paragraphs': [a.get('summary', '')] if a.get('summary') else [],
                   'sources': [{'name': a.get('source', ''), 'url': a['url'], 'date': a.get('date', '')}]}
             if a.get('image'): st['image'] = {'url': a['image'], 'credit': a.get('source', ''), 'alt': a['title']}
-            rank = (a.get('date', ''), 1 if slot == 'space' and tag == 'Space' else 0)
+            rank = (1 if slot == 'space' and tag == 'Space' and a.get('date', '') >= SPACE_SINCE else 0, a.get('date', ''))
             cands.append((rank, st))
     if not cands: raise Fail('no new story for this slot in the site data')
     cands.sort(key=lambda x: x[0], reverse=True)

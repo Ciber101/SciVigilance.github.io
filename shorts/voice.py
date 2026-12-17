@@ -475,6 +475,7 @@ def classic_spoken(line):
     """What the voice is given for a line, the way it was before the rebuild: each word as written, except
     respellings from the list, codes like J0440+2325 or B200 read out, and plain numbers as words."""
     T = classic_table(); say, spell = T['say'], T['spell']
+    line = tts_normalize.consonant_code(tts_normalize.fold(line))   # Dec 17 (v18): Mandë, deca-ctx
     # Dec 17: words in brackets were left out in 7 of 8 takes ('16.7 miles (27 kilometers) from'); commas instead
     line = re.sub(r'\s*\(([^()]+)\)\s*([.,;:!?]?)', lambda m: ', ' + m.group(1) + (m.group(2) if m.group(2) in '.!?' and m.group(2) else ', '), line).replace(', ,', ',').strip()
     line = re.sub(r'\b([A-Z]{2,})/(\d+)\b', r'\1-\2', line)            # Dec 17: HTTP/2 said 'H T T P two', TCP/IP 'TCP IP', never 'or'
