@@ -380,7 +380,7 @@ def spoken_syllables(lines):
     return round(sy + 2 * caps + 0.4 * sum(w in SAY_NUM for w in ws))
 
 
-def check(out, source):
+def check(out, source, outlets=()):
     errs = []
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
     n = sum(len(l.split()) for l in lines)
@@ -405,6 +405,9 @@ def check(out, source):
         if re.match(r'(Or|And|But|Nor|Because|Which)\b', l):   # Dec 17: 'Or may be impossible, because ...' is half a sentence
             errs.append(f'line {i + 1} starts with "{l.split()[0]}", so it is only part of a sentence; make each line one whole sentence with its own subject: {l}')
         if OUTLET.search(l): errs.append(f'line {i + 1} is about the publication ("{OUTLET.search(l).group(0)}"), not the story; tell the story itself: {l}')
+        for o in outlets:   # Dec 17 (v20): 'Robohub says the limbs stay heavy': the site that ran it is not who found it
+            if re.search(r'\b' + re.escape(o) + r"(?:['\u2019]s)?\s+(?:says?|said|reports?|reported|writes|wrote|notes|noted|explains)\b|\baccording to\s+" + re.escape(o) + r'\b', l, re.I):
+                errs.append(f'line {i + 1} names the website {o} as the source; say what was found, or who found it as the source says: {l}')
         if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
         for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
     dn = {}   # Dec 17 (v14): 12 billion light-years away and 570 light-years apart are two facts; the same distance twice is the repeat
@@ -651,6 +654,7 @@ def write(job, story, creds):
     src = source_text(job, story); body = src['body']
     creds = usable(job, creds)
     srcs = story.get('sources', [])
+    outs = [x['name'] for x in srcs if x.get('name') and x['name'].lower() not in body.lower()]   # a site the story itself never names
     user = (f"STORY: {story['title']}\nDATE: {story.get('date', '')}\nSOURCES: {', '.join(s['name'] for s in srcs)}\n\n"
             f"SOURCE TEXT:\n{body[:14000]}")
     errs, flat, last = [], {'lines': []}, None
@@ -666,20 +670,20 @@ def write(job, story, creds):
         flat = {'title': out.get('title'), 'lines': [str(r['say']).strip() for r in rows],
                 'beats': [{k: str(r.get(k, '') or '') for k in ('kicker', 'headline', 'sub')} for r in rows]}
         flat['lines'] = autofix(flat['lines'], body)
-        errs, lines = check(flat, body)
+        errs, lines = check(flat, body, outs)
         errs += off_subject(flat['lines'], story['title'], body)
         if errs and all(LENGTH_ERR.search(e) for e in errs):   # Dec 17 (v16): 300 of 290 syllables four times; a script drops one line
             cut = trim_to_fit(flat['lines'])
             if cut is not None:
                 t = {'title': flat['title'], 'lines': flat['lines'][:cut] + flat['lines'][cut + 1:], 'beats': flat['beats'][:cut] + flat['beats'][cut + 1:]}
-                e2, _ = check(t, body); e2 += off_subject(t['lines'], story['title'], body)
+                e2, _ = check(t, body, outs); e2 += off_subject(t['lines'], story['title'], body)
                 if not e2: print(f'  write try {attempt + 1}: too long, line {cut + 1} left out to fit: {flat["lines"][cut]}'); flat, errs = t, []
         vl = sorted({int(m_.group(1)) - 1 for e in errs for m_ in [re.match(r'line (\d+) states a view', e)] if m_})
         if vl and 0 not in vl and len(flat['lines']) - len(vl) >= 8 and all(VIEW_ERR.search(e) or MINOR_ERR.search(e) for e in errs):
             # Dec 17 (v18): 'need to' came back in 4 of 6 tries on the last line; a line stating a view is left out
             t = {'title': flat['title'], 'lines': [l for i, l in enumerate(flat['lines']) if i not in vl],
                  'beats': [b for i, b in enumerate(flat['beats']) if i not in vl]}
-            e2, _ = check(t, body); e2 += off_subject(t['lines'], story['title'], body)
+            e2, _ = check(t, body, outs); e2 += off_subject(t['lines'], story['title'], body)
             if len(e2) <= 1 and all(MINOR_ERR.search(e) for e in e2):
                 print(f'  write try {attempt + 1}: line {", ".join(str(i + 1) for i in vl)} states a view, left out'); flat, errs = t, e2
                 if errs: break
@@ -1169,11 +1173,21 @@ def story_subjects(story, body):
     tk = {S.ent_key(e)[0] for e in title_ents(body)(title) if S.ent_key(e)}
     # Dec 17 (v18): 'Odyssey' named 8 times and 'Mars Odyssey' once were two names, each counted once, and neither was a
     # subject. Mentions are counted now, and a short name goes with the longer one that ends in it.
+    # Dec 17 (v20): 'Current SRLs are largely experimental' made 'Current SRLs' the subject, and SRLs (named 7 times) went
+    # with it. A plain word that only ever opens a sentence is not part of a name.
+    def opener(e):
+        w = e.split()[0]
+        if len(e.split()) < 2 or not (w[:1].isupper() and w[1:].islower() and lexicon.in_cmu(w.lower())): return False
+        rest = e.split(None, 1)[1]   # and the rest is a name of its own ('SRLs'), unlike 'Ding Wenchao'
+        if len(re.findall(r'(?<![\w-])' + re.escape(rest) + r'(?![\w-])', full)) <= len(re.findall(r'(?<![\w-])' + re.escape(e) + r'(?![\w-])', full)): return False
+        ms = list(re.finditer(r'(?<![\w-])' + re.escape(e) + r'(?![\w-])', full))
+        return bool(ms) and all(re.search(r'(?:^|[.!?]["\u201d\u2019)]?\s+)$', full[:m.start()]) for m in ms)
+    for k in [k for k in count if opener(name[k])]: count.pop(k); name.pop(k, None)
     short_of = {}
     for k in sorted(count, key=len):
         if len(k) != 1: continue
         big = next((k2 for k2 in count if 1 < len(k2) <= 3 and k2[-1] == k[0] and re.fullmatch(r"(?:[A-Z][\w.'-]*\s?)+", name[k2])
-                    and not set(k2) & NOT_NAME_PART), None)
+                    and not set(k2) & NOT_NAME_PART and not opener(name[k2])), None)
         if big: count[big] += count.pop(k); tk |= {big} if k in tk else set(); name.pop(k, None); short_of[big] = k
     # Dec 17 (v18): 'A dead NASA Mars orbiter' made 'NASA Mars' the subject, and NASA's Mars pictures (a rover's wheels,
     # Isaacman at Airbus) showed for the Odyssey orbiter. A name made only of agencies and planets comes after a real one.
@@ -1183,11 +1197,31 @@ def story_subjects(story, body):
              'kind': 'named', 'q': [name[k]]}
             for k in named if (k in tk or count[k] >= 2 or S.OBJ_END.search(name[k])) and not (gen(k) and not gen(named[0]))
             and not (k not in tk and len(k) == 1 and lexicon.in_cmu(name[k].lower()) and name[k][:1].isupper() and name[k][1:].islower())][:7]
+    # Dec 17 (v20): 'supernumerary robotic limbs, or SRLs': pictures are titled with the long name, not the letters
+    abbr = {}
+    for m in re.finditer(r"\b((?:[A-Za-z]+ ){1,4}[A-Za-z]+),? (?:or|\() ?([A-Z]{2,6})s?\b", full):
+        ws = m.group(1).split()[-len(m.group(2)):]
+        if len(ws) == len(m.group(2)) and ''.join(w[0] for w in ws).upper() == m.group(2): abbr[m.group(2)] = ' '.join(ws) if any(w[1:] != w[1:].lower() for w in ws) else ' '.join(ws).lower()
+    for x in subs:
+        ab = re.sub(r's$', '', x['about'])
+        if ab in abbr:
+            lf = abbr[ab]; x['about'] = lf; x['need'] = x['need'] + [tuple(S.tok(lf))]; x['q'] = list(dict.fromkeys([re.sub(r's$', '', lf), lf, ab]))
+    # Dec 17 (v20): 'The Third Thumb has been developed by ...' is a thing you can show, though it is named once
+    have = {tuple(x['need'][0]) if x['need'] else () for x in subs}
+    for e in dict.fromkeys(entities(full)):
+        if len(subs) >= 7 or len(e.split()) < 2 or opener(e) or S.OUTLET.search(e) or not S.ent_key(e) or S.ent_key(e)[0] in have: continue
+        ee = re.escape(e)
+        if re.search(r'\b' + ee + r'\s+(?:has been|have been|was|is|were)\s+(?:developed|built|designed|created|made|invented|engineered)\b|'
+                     r'\b(?:developed|built|designed|created|invented|engineered)\s+(?:the|a|its)\s+' + ee, full):
+            subs.append({'about': e, 'need': S.ent_key(e), 'kind': 'named', 'q': [e]}); have.add(S.ent_key(e)[0])
     # Dec 17 (v19): 'Python' (the language) found snake photos and 'Ultra' found other clips: a one-word name that is
     # also a plain word, and not in the title, is no subject to find pictures of
     tt = S.tok(re.sub(r'\btip of the iceberg\b|\bon the moon about\b|\bstorm of\b|\bwave of\b', ' ', full, flags=re.I))  # idioms
     th = [(S.SCI[i], ph, sum(tuple(tt[j:j + len(ph)]) == ph for j in range(len(tt) - len(ph) + 1))) for i, ph in enumerate(S.SCI_T)]
     th = [t for t in th if t[2]]
+    # Dec 17 (v20): 'a rescue operator could ... extract an earthquake victim' made earthquake a subject
+    hyp = re.compile(r'\b(could|would|might|for instance|for example|imagine|such as)\b', re.I)
+    th = [t for t in th if t[2] > 1 or S.has([t[1]], title) or not all(hyp.search(x) for x in sents if S.has([t[1]], x))]
     th = [t for t in th if not any(t[0] != o[0] and t[0] in o[0] for o in th)]
     main = subs[0]['about'] if subs else ''
     for word, ph, n in sorted(th, key=lambda t: -t[2])[:6]:
