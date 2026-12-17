@@ -659,9 +659,9 @@ def run(job):
             print(f'line {li + 1}: kept outro take, match {match:.2f}' + (f' wrong {bad}' if bad else ''), flush=True)
             if not bad and falls: best = ((0, False, -match), a, heard, match, bad, ok)
         for k in range(0 if best else (OUTRO_TAKES if is_outro else TAKES)):
-            base = text   # the short word still lost after 4 takes: a short pause before it ('Gemini, in Antigravity'),
+            base = text   # the short word still lost after 2 takes: a short pause before it ('Gemini, in Antigravity'),
             for (n, x), c in soft.items():   # so it is not run into the name's last sound
-                if c >= 4:
+                if c >= 2:
                     for K in names()[n]['keys']: base = re.sub(rf"\b({re.escape(K)})\s+({x})\b", r'\1, \2', base)
             said = auto_respelled(respelled(base, fails), afails)
             spoken = classic_spoken(said)
@@ -683,16 +683,15 @@ def run(job):
                 elif v is False and any(b.startswith(w.split()[0] + ' ->') for b in bad if not b.endswith('-> -')):
                     k = auto_key(w, text)   # heard as another word (not dropped): try its sounds respelled
                     if k: afails[k] = afails.get(k, 0) + 1
-            near = set()   # Dec 17: 'Gemini in' heard 'Gemini and' in all 8 takes: a short word next to a listed name
-            for b in bad:  # that keeps going wrong tries the name's next respelling, as a miss on the name itself does
+            near = set()   # Dec 17: 'Gemini in' heard 'Gemini and' in every take: the voice ran 'in' into the name's
+            for b in bad:  # last sound. A short word next to a listed name that keeps going missing gets a short pause
                 r0 = b.split(' -> ')[0].split()
-                if len(r0) == 1 and len(r0[0]) <= 3 and not b.endswith('-> -'):
-                    for i, x in enumerate(ref):
-                        if x == r0[0]:
-                            near |= {(name_of(y), x) for y in ref[max(0, i - 1):i + 2] if y != x and name_of(y)
-                                     and len(names()[name_of(y)]['say']) > 1 and ok.get(y) is not False}
-            for n, x in near:
-                fails[n] = fails.get(n, 0) + 1; soft[(n, x)] = soft.get((n, x), 0) + 1
+                for x in r0:
+                    if len(x) > 3 or name_of(x): continue
+                    for i, y0 in enumerate(ref):
+                        if y0 == x:
+                            near |= {(name_of(y), x) for y in ref[max(0, i - 1):i] if name_of(y)}
+            for n, x in near: soft[(n, x)] = soft.get((n, x), 0) + 1
             rank = (len(bad), not falls, -match)
             if best is None or rank < best[0]: best = (rank, a, heard, match, bad, ok)
             if not bad and falls:
