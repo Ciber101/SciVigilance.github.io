@@ -179,7 +179,9 @@ def robot_story(title, body):
 
 
 def pick(job, slot):
-    used = jload(USED, [])
+    # a short the gate threw out after it was finished isn't used (Dec 17, v45: its story stayed in the used list)
+    gone = {r.get('title') for r in jload(REJECTED, []) or []}
+    used = [u for u in jload(USED, []) or [] if u.get('title') not in gone]
     old = [x.get('title', '') for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]
     par = os.path.dirname(os.path.normpath(job))
     def thrown(d):   # a test whose last story the gate threw out: that story wasn't used up (it gets its second try)
@@ -2483,6 +2485,7 @@ def main(argv):
             rej = jload(rej_p, []) or []
             rej.append({'title': st_.get('title', ''), 'urls': [x.get('url') for x in st_.get('sources', []) or [] if isinstance(x, dict)], 'why': why_[:300]})
             jsave(rej_p, rej)
+            jsave(USED, [u for u in jload(USED, []) or [] if not (u.get('job') == job and u.get('title') == rej[-1]['title'])])
             g = (jload(REJECTED, []) or []) + [rej[-1]]; os.makedirs(os.path.dirname(REJECTED), exist_ok=True); jsave(REJECTED, g[-300:])
             print(f'  GATE thrown out ({why_[:200]}): {st_.get("title", "")}', flush=True)
         print(f'SHORT_FAILED gate: 3 stories thrown out, last: {why_[:200]}'); return 1
