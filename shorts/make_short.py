@@ -235,6 +235,10 @@ VIEW = re.compile(r"\b(should|must|ought|need(?:s|ed)? to|important|importance|m
                   r"(?:may|might|could|can|will|would) (?:matter|count)|matter(?:s|ed)? (?:as much|more|most|less)|more important|"
                   r"the real (?:challenge|problem|test)|(?:may|might|could|will|would) (?:one day|someday|eventually)|one day be)\b", re.I)   # v28: a prediction
 
+# A sentence where the writers say what they hope for, not what happened
+WISH = re.compile(r"\b(?:we|I)(?:'re|'m| are| am)? (?:so |very |really )?(?:excited|hop(?:e|ing)|look(?:ing)? forward|eager|wish|dream|envision|imagine)\b|"
+                  r"\b(?:we|I) (?:want|would like|aim|plan) to\b|\ba future (?:with|where|in which)\b|\bwe (?:can|could) (?:imagine|picture)\b", re.I)
+
 
 def norm_q(s): return re.sub(r'\s+', ' ', re.sub(r'[“”"‘’\']', '', s)).strip().lower()
 
@@ -442,6 +446,11 @@ def check(out, source, outlets=()):
                 errs.append(f'line {i + 1} names the website {o} as the source; say what was found, or who found it as the source says: {l}')
         if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
         for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
+    for i, l in enumerate(lines):   # Dec 17 (v29): 'We are excited for a future with a richer variety of sound' became
+        lw = words(l.lower()) - STOP     # 'Fitter's group is working toward a richer variety of sound': a hope told as a fact
+        best = max(((len(lw & (words(s.lower()) - STOP)), s) for s in writer.sentences(source)), default=(0, ''))
+        if best[0] >= 4 and WISH.search(best[1]):
+            errs.append(f'line {i + 1} states a view (the source only hopes or wishes this: "{clip(best[1], 120)}"), facts only: {l}')
     dn = {}   # Dec 17 (v14): 12 billion light-years away and 570 light-years apart are two facts; the same distance twice is the repeat
     for i, l in enumerate(lines):
         for m in DIST.finditer(l): dn.setdefault(re.sub(r'[\s,]+', ' ', m.group(0).lower()).strip(), set()).add(i + 1)
