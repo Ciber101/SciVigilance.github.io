@@ -754,8 +754,10 @@ def fetch_video(m, path):
         data = open(lf, 'rb').read() if lf and os.path.exists(lf) else get(url, 240, True)
         if len(data) > 250e6: return None
         open(path, 'wb').write(data); w, h, dur = probe(path)
-    except Exception: return None
-    if w < 960 or dur < 3: os.remove(path); return None
+    except Exception as e:
+        print(f"    could not download clip ({type(e).__name__}): {clip(m.get('title', ''), 60)}"); return None
+    if w < 960 or dur < 3:
+        print(f"    clip too small or short ({w}px, {dur:.0f} s): {clip(m.get('title', ''), 60)}"); os.remove(path); return None
     import textcheck
     clean = textcheck.video_clean(path, scan=min(90, dur))  # seconds with no slate, title or contact text on screen
     if not clean or clean[0][1] - clean[0][0] < 3:
@@ -1021,15 +1023,22 @@ def media(job, slot, story):
         if seen_by_main(m): m['seen'] = True
     order = sorted(hits, key=named)
     nstage = {}
+    titles = {}
     for m in order:
         x = about(m)
+        if m.get('video') and main_need and S.has(main_need, m.get('title', '')) and not x:
+            print(f"    clip not about the story's subjects: {clip(m.get('title', ''), 70)}")
         if not x: continue
+        tkey = re.sub(r'\W+', ' ', (m.get('title') or '').lower()).strip()
+        if titles.get(tkey, 0) >= (1 if m.get('video') else 2): continue   # the same NASA title five times (Dec 16): one or two
         n = per.setdefault(x['about'], [0, 0])
         if m.get('video'):
             if n[1] >= (5 if x['about'] == first else 3) or nvid >= 14: continue
             ext = '.webm' if (m.get('url') or '').endswith('.webm') else '.mp4'
             path = os.path.join(job, 'vid', f'v{nvid + 1:02d}{ext}'); r = fetch_video(m, path)
+            if not r and S.has(main_need, m.get('title', '')): print(f"    clip not usable: {clip(m.get('title', ''), 70)}")
             if r:
+                titles[tkey] = titles.get(tkey, 0) + 1
                 nvid += 1; n[1] += 1
                 m.update(key='vid/' + os.path.basename(path), w=r[0], h=r[1], dur=r[2], clean=r[3], about=x['about']); got.append(m)
         else:
@@ -1040,6 +1049,7 @@ def media(job, slot, story):
             path = os.path.join(job, 'img', f'm{nimg + 1:02d}.jpg')
             size = fetch_image(m, path, keep_text=x['kind'] == 'place' and bool(S.PLACE.search(m.get('title', ''))))
             if size:
+                titles[tkey] = titles.get(tkey, 0) + 1
                 nimg += 1; n[0] += 1; m.update(key=f'm{nimg:02d}', w=size[0], h=size[1], about=x['about']); got.append(m)
     for m in got: m.pop('href', None)
     for x in subs: print(f"  {x['about']}: {per.get(x['about'], [0, 0])[0]} pictures, {per.get(x['about'], [0, 0])[1]} clips")

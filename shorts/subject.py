@@ -35,7 +35,8 @@ SCI = ['dark matter', 'dark energy', 'galaxy cluster', 'black hole', 'neutron st
        'laser', 'microscope', 'rover', 'lander', 'rocket', 'booster', 'capsule', 'spacesuit', 'astronaut', 'satellite']
 # a picture of a stage of a thing's life (launch, testing) only fits a line about that stage
 STAGE = re.compile(r'\b(launch\w*|pre-?launch\w*|lift ?off|liftoff|ready for launch|assembl\w*|integrat\w*|test\w*|clean ?room|construct\w*|'
-                   r'shipping|shipped|arriv\w*|fairing|encapsulat\w*|mock ?up|model|stacking|stacked|rollout|roll out)\b', re.I)
+                   r'shipping|shipped|arriv\w*|fairing|encapsulat\w*|mock ?up|model|stacking|stacked|rollout|roll out|install\w*|lift to|'
+                   r'work stand|bonding|abrad\w*|inspect\w*|processing|milestones?|hoist\w*|propulsion milestones?)\b', re.I)
 
 
 def stem(w):
