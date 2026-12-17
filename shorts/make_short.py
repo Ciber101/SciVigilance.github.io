@@ -1185,10 +1185,12 @@ def story_subjects(story, body):
     title = story['title']; full = title + '. ' + body
     count, name = {}, {}
     sents = re.split(r'(?<=[.!?])\s+', full)
+    site_names = {x.get('name', '').lower() for x in story.get('sources', []) or [] if isinstance(x, dict) and x.get('name')}
     caps_words = {w for w in re.findall(r'\b[A-Z]{4,}\b', body) if lexicon.in_cmu(w.lower())}   # a program's answers in capitals
     caps_words = caps_words if len(caps_words) >= 3 else set()   # (one, like DART, is a name)
     for e in title_ents(body)(title) + entities(full):
         if e.lower() in S.COMMON_NAMES or S.PLACE.search(e) or S.OUTLET.search(e) or e.lower().startswith('lagrange'): continue
+        if e.lower() in site_names: continue   # Dec 17 (v24): 'IEEE Spectrum', the site that ran it, was the first subject
         if re.fullmatch(r'[A-Z]{4,}(?: [A-Z]{4,})*', e) and all(w in caps_words for w in e.split()): continue   # Dec 17 (v23): ALLOW, UNKNOWN DENY
         ks = S.ent_key(e)
         if not ks: continue
