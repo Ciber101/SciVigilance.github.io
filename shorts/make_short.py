@@ -1895,8 +1895,14 @@ def assign_sentences(job, story, says):
         if i - 1 in out and best.get(i) and (best[i][1] == out[i - 1] or best[i][1] in out[i - 1]):   # or inside its two sentences (v13)
             mine = next((sc for sc, k, t in trip if k == i and t == out.get(i)), 0)
             if mine < 0.5 * best[i][0]: out[i] = out[i - 1]
-    for i in sorted(says, reverse=True):   # and a line with none takes the sentence of the line after it
-        if i not in out and i + 1 in out and best.get(i) and best[i][1] == out[i + 1]: out[i] = out[i + 1]
+    for i in sorted(says, reverse=True):   # and a line with none (or a weak one) takes the sentence of the line after it
+        # Dec 17 (v34): '76% of output tokens' and '38% six months earlier, 3% a year earlier' are one sentence; line 3
+        # got a sentence about occupations (score 1.4) and its underline said nothing line 3 said
+        mine = next((sc for sc, k, t in trip if k == i and t == out.get(i)), 0)
+        if not (i + 1 in out and best.get(i) and (best[i][1] in out[i + 1] or out[i + 1] in best[i][1]) and out.get(i - 1) != out[i + 1]): continue
+        nums = lambda t: set(re.findall(r'\d+(?:\.\d+)?', t.replace(',', '')))   # the line's own numbers are in that sentence, not in its own
+        lost = nums(says[i]) & nums(out[i + 1]) - nums(out.get(i, ''))
+        if i not in out or mine < 0.5 * best[i][0] or lost: out[i] = out[i + 1]
     return out
 
 
