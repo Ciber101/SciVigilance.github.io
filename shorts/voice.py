@@ -580,8 +580,30 @@ def run(job):
                     spans[i] = (loc[0], loc[1]) if loc else (None, None)
             for x in pb: ok[x.split()[0]] = False  # 'nasa sounded like /...'
             bad = bad + pb
+        bad = [b for b in bad if not short_in_ok(b, tokens(text), hyp, a16)]
         falls = pitch_falls(a) if is_outro else True
         return heard, match, bad, ok, falls, spans
+
+    ear2 = {}
+
+    def short_in_ok(b, ref, hyp, a16):
+        """Dec 17: 'Gemini in Antigravity' was written 'Gemini and Antigravity' in every take, whatever the name's
+        respelling. Whisper guesses short joining words from meaning, so for 'in' heard as 'and' or 'an' the sounds
+        decide: an i-like vowel then n, with no ae vowel and no d, is 'in'."""
+        r, h = (x.split() for x in b.split(' -> ', 1))
+        if r != ['in'] or h not in (['and'], ['an']): return False
+        hw = [x[0] for x in hyp]
+        for j, w in enumerate(hw):
+            if w != h[0] or hyp[j][1] is None: continue
+            i = next((i for i, x in enumerate(ref) if x == 'in' and (i == 0 or j == 0 or ref[i - 1] == hw[j - 1] or
+                      (i + 1 < len(ref) and j + 1 < len(hw) and ref[i + 1] == hw[j + 1]))), None)
+            if i is None: continue
+            if 'p' not in ear2: ear2['p'] = phones or Phones(torch)
+            got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if hyp[j][1] - 0.03 <= s0 < hyp[j][2] + 0.01)
+            ok_ = bool(re.search(r'[ɪiɨ]ː?n', got)) and not re.search(r'[æad]', got)
+            print(f'    "in" heard as "{h[0]}": sounds /{got}/ ' + ('say in' if ok_ else 'do not say in'), flush=True)
+            return ok_
+        return False
 
     golden = {}
     if os.path.isdir(GOLDEN):
