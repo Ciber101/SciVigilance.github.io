@@ -182,9 +182,12 @@ def pick(job, slot):
     used = jload(USED, [])
     old = [x.get('title', '') for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]
     par = os.path.dirname(os.path.normpath(job))
+    def thrown(d):   # a test whose last story the gate threw out: that story wasn't used up (it gets its second try)
+        t = (jload(os.path.join(par, d, 'story.json'), {}) or {}).get('title', '')
+        return bool(t) and any(r.get('title') == t for r in jload(os.path.join(par, d, 'rejected.json'), []) or [])
     if os.path.basename(os.path.normpath(job)).startswith('short-test-'):   # Dec 17: each test run takes a story no earlier test had
         old += [(jload(os.path.join(par, d, 'story.json'), {}) or {}).get('title', '') for d in os.listdir(par)
-                if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job)]
+                if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job) and not thrown(d)]
     seen = [words(t) for t in [u['title'] for u in used] + old if t]
     done = {t for t in [u.get('title', '') for u in used] + old if t}
     _ok = []
@@ -194,6 +197,7 @@ def pick(job, slot):
             for d in os.listdir(par):
                 dp = os.path.join(par, d)
                 if dp == os.path.normpath(job) or not os.path.isfile(os.path.join(dp, 'source.json')): continue
+                if d.startswith('short-test-') and thrown(d): continue
                 sj = jload(os.path.join(dp, 'source.json'), {}) or {}
                 t = sj.get('story') or ''
                 if d.startswith('short-test-') or t in done: _ok.append((t, story_keys(sj.get('body', '')), dp))
