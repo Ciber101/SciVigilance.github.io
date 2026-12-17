@@ -41,7 +41,7 @@ HOME = os.path.expanduser('~')
 SHORTS_DIR = os.environ.get('SV_SHORTS_DIR', os.path.join(HOME, 'ShortsRender'))
 VOICE_DIR = os.environ.get('SV_VOICE_DIR', os.path.join(SHORTS_DIR, 'voicetest'))
 USED = os.path.join(ROOT, 'work', 'shorts_used.json')
-UA = {'User-Agent': 'SciVigilShorts/1.1 (https://scivigilance.github.io; science news shorts) python-urllib'}
+UA = {'User-Agent': 'SciVigilShorts/1.1 (https://ciber101.github.io/SciVigilance.github.io; science news shorts) python-urllib'}
 STEPS = ['pick', 'media', 'rank', 'write', 'place', 'voice', 'shots', 'mix', 'render', 'review']
 SLOT_FILES = {'space': ['science_stories.json', 'top_stories.json'], 'ai': ['ai_stories.json', 'top_stories.json'],
               'robots': ['robot_stories.json', 'top_stories.json']}

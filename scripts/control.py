@@ -5,7 +5,7 @@
   python scripts/control.py scheduled JOB             a schedule fired: run JOB only if its schedule is on
   python scripts/control.py on|off JOB                turn a job's schedule on or off (kept in work/schedule_state.json)
   python scripts/control.py status                    one line per job: on/off, last result, last run
-  python scripts/control.py testshort short-test-vN [STEPS]
+  python scripts/control.py testshort short-test-vN[-space|-ai|-robots] [STEPS]
                                                       a test short for review: pulls this repo, renders
                                                       ~/ShortsRender/short-test-vN (STEPS: comma list of make_short
                                                       steps, default all), pushes the review pack to the private repo
@@ -138,7 +138,9 @@ def push_review(name, job, out, steps=()):
 
 def testshort(argv):
     name = argv[0] if argv else ''
-    if not re.fullmatch(r'short-test-v\d+', name): print('testshort: SHORT_FAILED job name must look like short-test-v5'); return 1
+    mt = re.fullmatch(r'short-test-v\d+(?:-(space|ai|robots))?', name)   # short-test-v6-robots: a robots story (default space)
+    if not mt: print('testshort: SHORT_FAILED job name must look like short-test-v5 or short-test-v6-robots'); return 1
+    slot = mt.group(1) or 'space'
     steps = argv[1] if len(argv) > 1 else ','.join(MAKE_STEPS)
     if not os.environ.get('SV_REEXEC'):  # newest code first; if this file changed, run the new copy
         me = os.path.abspath(__file__); h = hashlib.sha1(open(me, 'rb').read()).hexdigest()
@@ -156,7 +158,7 @@ def testshort(argv):
     try:
         job = os.path.join(SHORTS_DIR, name); t0 = time.time()
         try:
-            r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'shorts', 'make_short.py'), 'space', '--job', job,
+            r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'shorts', 'make_short.py'), slot, '--job', job,
                                 '--steps', steps], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace',
                                timeout=3 * 3600, env={**os.environ, 'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8'})
             out, code = (r.stdout or '') + (r.stderr or ''), r.returncode

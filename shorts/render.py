@@ -815,6 +815,9 @@ def end_bg():
     return _END_BG
 
 
+SITE = 'ciber101.github.io/SciVigilance.github.io'
+
+
 def end_card(base_arr, job, t):
     p = 1.0  # a clean cut to the end card (Dec 16: the last picture showed through the logo)
     out = base_arr * (1 - p) + end_bg() * p  # its own solid dark background: nothing of the last picture shows through
@@ -827,9 +830,9 @@ def end_card(base_arr, job, t):
     if t < job.dur_voice + 1:   # the spoken ask, whole, as it is said
         d.text((W / 2, 1330), 'LIKE THE VIDEO', font=font('black', 64), fill=(*ORANGE, al), anchor='mm')
         d.text((W / 2, 1410), 'IF YOU WANT', font=font('black', 64), fill=(*WHITE, al), anchor='mm')
-    if job.source:
-        f, ls, sz = fit_text(d, 'Source: ' + job.source, 'medium', 30, 22, 900, 2)
-        for i, ln in enumerate(ls): d.text((W / 2, 1150 + i * int(sz * 1.3)), ln, font=f, fill=(210, 210, 220, al), anchor='mm')
+    # his site, not the story's source (Tommy, Dec 16); sources stay credited in the upload description
+    f, ls, sz = fit_text(d, SITE, 'semi', 34, 22, 940, 1)
+    for i, ln in enumerate(ls): d.text((W / 2, 1150 + i * int(sz * 1.3)), ln, font=f, fill=(*ORANGE, al), anchor='mm')
     return Image.alpha_composite(im, ov)
 
 
