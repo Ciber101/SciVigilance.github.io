@@ -1836,6 +1836,9 @@ def art_cands(job, story, say, floor=0.9):
                 sc += len(ln_nums & nums(txt))   # Dec 17: the line's own figures (10,000) pick its sentence
                 sc -= 0.1 * max(0, len(txt.split()) - 40)   # a long sentence shares more words by length alone
                 sc -= 0.8 * sum(1 for e in entities(txt) if not ((words(e) - PHOTO_GENERIC) & known))   # v38: 'Carbon Robotics' is not known by 'robotics'
+                if j and re.match(r"(?:It|Its|They|Their|He|His|She|Her)\b", txt):   # v39: Meta's 'Its teams monitored for...' won a
+                    prev = [e for e in entities(ss[j - 1]) if (words(e) - PHOTO_GENERIC) - STOP]   # line about Anthropic: 'Its' is the last sentence's subject
+                    if prev and not any((words(e) - PHOTO_GENERIC) & known for e in prev[:2]): sc -= 0.8
                 if sc > floor: cands.append((round(sc, 2), -len(txt.split()), pg, txt, len(com)))
     cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
     return cands
