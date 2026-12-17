@@ -601,7 +601,7 @@ def run(job):
         if 'p' not in ear2: ear2['p'] = phones or Phones(torch)
         got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if t0 - 0.03 <= s0 < t1 + 0.01)
         ok_ = bool(re.search(r'[ɪiɨ]ː?n', got)) and not re.search(r'[æad]', got)
-        print(f'    "in" heard as "{h[0]}": sounds /{got}/ ' + ('say in' if ok_ else 'do not say in'), flush=True)
+        print(f'line check: "in" heard as "{h[0]}": sounds /{got}/ ' + ('say in' if ok_ else 'do not say in'), flush=True)
         return ok_
 
     golden = {}
