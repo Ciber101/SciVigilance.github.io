@@ -334,7 +334,7 @@ Say each fact once: a distance, date or number appears in one line only (give mi
 No first person (I, we, our, us). No questions to the viewer. No dashes. No star catalog codes like V3101 Cyg or AU Mic: name the object in plain words (the system, the star). Plain words a 12 year old can follow. Each line is one sentence of 8 to 20 words and names the thing it is about (the spacecraft, robot, company, place or thing) instead of it or they.
 Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
- "lines": [{"say": "the narration sentence", "kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}]}
+ "lines": [{"say": "the narration sentence", "kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty", "from": "the one source sentence this line is based on, copied word for word from SOURCE TEXT"}]}
 9 to 11 lines, 125 to 148 words in total (the video must stay under 60 seconds; names said letter by letter, like G P T or H T T P, take longer to say, so use fewer words when the story has them).
 kicker, headline and sub are shown on screen while the line is read; the headline is a short fact from the line (a number with its unit, a name, a place). They only say what that line says: no number the line doesn't say."""
 
@@ -865,7 +865,7 @@ def write(job, story, creds):
         out = out or {}
         rows = [r for r in out.get('lines', []) if isinstance(r, dict) and str(r.get('say', '')).strip()]
         flat = {'title': out.get('title'), 'lines': [str(r['say']).strip() for r in rows],
-                'beats': [{k: str(r.get(k, '') or '') for k in ('kicker', 'headline', 'sub')} for r in rows]}
+                'beats': [{k: str(r.get(k, '') or '') for k in ('kicker', 'headline', 'sub', 'from')} for r in rows]}
         flat['lines'] = autofix(flat['lines'], body)
         errs, lines = check(flat, body, outs)
         errs += off_subject(flat['lines'], story['title'], body)
@@ -1971,11 +1971,25 @@ def article_shot(job, story, say, used, want=None, caption=False, loose=False):
     return {'img': rel.replace('\\', '/'), 'boxes': r['boxes'], 'fig': r.get('fig'), 'text': txt, 'source': pg['name'], 'date': pg['date']}
 
 
-def assign_sentences(job, story, says):
+def assign_sentences(job, story, says, quotes=None):
     """One article sentence per line across the whole script, best matches first, so an early line doesn't take the
     sentence a later line says exactly (Dec 17: line 2 took the beta-test sentence and line 10 got another company's)."""
     trip, para = [], {}
+    quotes = quotes or {}
+    # Dec 17 (v51): line 1 'released Gemini Live 1 and Gemini Live Duplex 1' underlined a sentence about a naming system
+    # (score 1.66), and Claude's review threw the short out. The writer now names the source sentence each line comes
+    # from; that sentence, found on the page, is that line's first choice.
+    cw = lambda t: {w for w in re.findall(r"[a-z0-9][a-z0-9'-]{2,}", t.lower()) if w not in STOP}
     for i, say in says.items():
+        q = (quotes.get(i) or '').strip()
+        if len(q.split()) >= 5:
+            for c in art_cands(job, story, q, 0.35)[:2]:
+                if len(cw(q) & cw(c[3])) >= 0.6 * max(1, len(cw(q))):
+                    trip.append((c[0] + 3, i, c[3]))
+                    ss, pa = c[2]['sentences'], c[2].get('para') or []
+                    k = next((j for j, x in enumerate(ss) if c[3].startswith(x)), None)
+                    para[c[3]] = (c[2].get('url'), pa[k] if k is not None and k < len(pa) else c[3])
+                    break
         for c in art_cands(job, story, say)[:6]:
             trip.append((c[0], i, c[3]))
             ss, pa = c[2]['sentences'], c[2].get('para') or []
@@ -2220,7 +2234,8 @@ def shots(job, slot, meta, creds):
     ok_items = usable(job, list(creds))
     sh, ovs, labels, plan, vend, bad, uses, art_used = [], [], [], [], {}, [], {}, []
 
-    want = assign_sentences(job, story, {i: lines[i].get('text', '') for i in range(n) if (show[i] or {}).get('kind') == 'a'})
+    froms = {i: (b or {}).get('from', '') for i, b in enumerate(meta.get('beats') or []) if isinstance(b, dict)}
+    want = assign_sentences(job, story, {i: lines[i].get('text', '') for i in range(n) if (show[i] or {}).get('kind') == 'a'}, froms)
 
     def article(i, t0, t1, say, about, loose=False):   # the real article page, scrolling, its words underlined as they are said
         w_ = lines[i].get('words') or [[None, t0, t1]]
@@ -2238,7 +2253,7 @@ def shots(job, slot, meta, creds):
         if not a: return False
         if i == 0 and want.get(0) and a['text'] != want[0]:   # Dec 17 (v17): line 1 shows the lead photo, so the sentence kept for
             rest = {k: lines[k].get('text', '') for k in range(1, n) if (show[k] or {}).get('kind') == 'a'}   # it is free: line 8
-            want.clear(); want.update(assign_sentences(job, story, rest))   # got a weak one while line 1's matched it
+            want.clear(); want.update(assign_sentences(job, story, rest, froms))   # got a weak one while line 1's matched it
         if a['boxes'] and not k:
             a['boxes'] = own_clause(a['text'], say, a['boxes'])
         sh.append([t0, 'article', a['img'], a['boxes'], round(max(0.0, w_[0][1] - t0), 2), round(max(0.5, w_[-1][2] - t0), 2), a['source'], a['date'], a.get('fig')])
