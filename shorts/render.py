@@ -564,6 +564,20 @@ def _no_cut(path, im, y0, ya, bottom, sc, wh):
     return y0
 
 
+def _no_gap(path, im, y0, ya, sc):
+    """Dec 17: on a dark page the space above the sentence's paragraph showed as an empty black band, with the bottom of a
+    chart cut at the top. When a wide empty space sits above the paragraph, the view starts at the paragraph instead."""
+    runs, med = _text_lines(path, im)
+    if not med: return y0
+    f1 = 180 / sc; ps, prev = ya, 0.0
+    for a, b in sorted(runs, key=lambda r: -r[0]):
+        if a >= ps: continue
+        if ps - b <= 3.5 * med: ps = min(ps, a); continue
+        prev = b; break
+    if ps - prev > 3.5 * med and y0 + f1 < ps - 10: return ps - f1 - 10
+    return y0
+
+
 def article_frame(job, s, t):
     """s = [t, 'article', picture, word boxes, a0, a1, source, date, photo box]: the real article page (article_shot.py), with a thin
     orange underline drawn under the article's sentence while the line is said (Tommy, Dec 16)."""
@@ -607,7 +621,9 @@ def article_frame(job, s, t):
             y_end = min(y1, (lines[-1][2] if lines else yb) - pill - 25)
             y0 = y0 + (max(y0, y_end) - y0) * q
     y0 = min(max(y0, 0.0), max(0.0, ih - wh))
-    if still and bx: y0 = min(max(_no_cut(path, im, y0, ya, bottom, sc, wh), 0.0), max(0.0, ih - wh))
+    if still and bx:
+        y0 = min(max(_no_gap(path, im, y0, ya, sc), 0.0), max(0.0, ih - wh))
+        y0 = min(max(_no_cut(path, im, y0, ya, bottom, sc, wh), 0.0), max(0.0, ih - wh))
     bx_ = (0.0, y0, float(iw), min(float(ih), y0 + wh))
     fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=_cl(im, bx_)).convert('RGBA')
     _e = np.asarray(fg.convert('RGB')); _e = np.concatenate([_e[:, :8], _e[:, -8:]], 1)
