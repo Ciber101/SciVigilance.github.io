@@ -79,11 +79,12 @@ def heard_tokens(heard):
 
 
 def join_pieces(words):
-    """Whisper words as (text, start, end). A piece with no space before it that starts with . , or % belongs to
-    the word before ('1' '.5' -> '1.5'), or the checker would hear 'one five' for 'one point five'."""
+    """Whisper words as (text, start, end). A piece with no space before it that starts with . , % or a hyphen belongs
+    to the word before ('1' '.5' -> '1.5'; 'Lean' '-4' -> 'Lean-4'), or the checker would hear 'one five' for 'one
+    point five', or 'minus four' for 'Lean 4'."""
     out = []
     for w in words:
-        if out and w.word and not w.word[0].isspace() and w.word.strip()[:1] in '.,%':
+        if out and w.word and not w.word[0].isspace() and w.word.strip()[:1] in '.,%-‐–':
             out[-1] = (out[-1][0] + w.word.strip(), out[-1][1], w.end)
         else: out.append((w.word.strip(), w.start, w.end))
     return out
@@ -652,6 +653,15 @@ def run(job):
                 elif v is False and any(b.startswith(w.split()[0] + ' ->') for b in bad if not b.endswith('-> -')):
                     k = auto_key(w, text)   # heard as another word (not dropped): try its sounds respelled
                     if k: afails[k] = afails.get(k, 0) + 1
+            near = set()   # Dec 17: 'Gemini in' heard 'Gemini and' in all 8 takes: a short word next to a listed name
+            for b in bad:  # that keeps going wrong tries the name's next respelling, as a miss on the name itself does
+                r0 = b.split(' -> ')[0].split()
+                if len(r0) == 1 and len(r0[0]) <= 3 and not b.endswith('-> -'):
+                    for i, x in enumerate(ref):
+                        if x == r0[0]:
+                            near |= {name_of(y) for y in ref[max(0, i - 1):i + 2] if y != x and name_of(y)
+                                     and len(names()[name_of(y)]['say']) > 1 and ok.get(y) is not False}
+            for n in near: fails[n] = fails.get(n, 0) + 1
             rank = (len(bad), not falls, -match)
             if best is None or rank < best[0]: best = (rank, a, heard, match, bad, ok)
             if not bad and falls:
