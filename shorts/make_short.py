@@ -1709,6 +1709,54 @@ def voice(job):
     if any(l.startswith('VOICE_FLAGGED') for l in out):
         raise Fail('voice: a word was still said wrong after every take, see voice_report.json')
     if r.returncode != 0 or not os.path.exists(os.path.join(job, 'timing.json')): raise Fail('voice failed: ' + (out[-1] if out else '?'))
+    fit_length(job)
+
+
+VOICE_MAX = 59.6   # timing.json length; v52's 61.3 s voice made a 60.7 s short (the review allows 60)
+
+
+def fit_length(job):
+    """Dec 17 (v52): Claude's 10 lines ran 61.3 s and the short was thrown out at the frame check. A voice over the limit
+    loses the one line (not the first, the last or the outro, and never one the next line leans on or brings in a word
+    the next lines use) whose cut fits it with the least taken out: its audio is cut from voice.wav and the later lines
+    move up, so nothing is spoken again. Plain wave file work, no model."""
+    import wave, array
+    tp = os.path.join(job, 'timing.json'); tim = jload(tp) or {}
+    L = tim.get('lines') or []
+    if (tim.get('duration') or 0) <= VOICE_MAX or len(L) < 9: return
+    over = tim['duration'] - VOICE_MAX
+    cw = lambda l: {w for w in re.findall(r"[a-z][a-z'-]{4,}", l.lower()) if w not in STOP}
+    best = None
+    for i in range(1, len(L) - 2):
+        nxt = L[i + 1]['text']
+        if LEAN.match(nxt.strip()) or nxt.strip() == OUTRO: continue
+        later = cw(nxt) | (cw(L[i + 2]['text']) if i + 2 < len(L) - 1 else set())
+        if (cw(L[i]['text']) & later) - set().union(set(), *[cw(x['text']) for x in L[:i]]): continue
+        cut = L[i + 1]['start'] - L[i]['start']
+        if cut >= over and (best is None or cut < best[0]): best = (cut, i)
+    if not best: print(f'  voice {tim["duration"]:.1f} s, over {VOICE_MAX} s, and no line can be left out'); return
+    cut, i = best
+    vp = os.path.join(job, 'voice.wav')
+    try:
+        with wave.open(vp, 'rb') as w: prm = w.getparams(); data = w.readframes(prm.nframes)
+        if prm.sampwidth != 2: raise ValueError('not 16-bit')
+        sr, ch = prm.framerate, prm.nchannels
+        a0, a1 = int(L[i]['start'] * sr) * ch, int(L[i + 1]['start'] * sr) * ch
+        smp = array.array('h', data); del smp[a0:a1]
+        with wave.open(vp, 'wb') as w: w.setparams(prm); w.writeframes(smp.tobytes())
+    except Exception as e:
+        print(f'  voice over {VOICE_MAX} s; could not cut voice.wav ({e})'); return
+    gone = L.pop(i)
+    for x in L[i:]:
+        x['start'] = round(x['start'] - cut, 3); x['end'] = round(x['end'] - cut, 3)
+        x['words'] = [[wd, round(s0 - cut, 3), round(e0 - cut, 3)] for wd, s0, e0 in x.get('words') or []]
+    tim['duration'] = round(tim['duration'] - cut, 3); jsave(tp, tim)
+    for fn, key in (('script.json', 'lines'), ('meta.json', 'beats'), ('meta.json', 'show')):
+        d = jload(os.path.join(job, fn)) or {}
+        if isinstance(d.get(key), list) and len(d[key]) > i: del d[key][i]; jsave(os.path.join(job, fn), d)
+    rp = os.path.join(job, 'voice_report.json'); rep = jload(rp)
+    if isinstance(rep, list) and len(rep) > i: del rep[i]; jsave(rp, rep)
+    print(f'  voice {tim["duration"] + cut:.1f} s was too long: line {i + 1} left out ({gone["text"]}), now {tim["duration"]:.1f} s')
 
 
 # ------------------------------------------------------------------ shots

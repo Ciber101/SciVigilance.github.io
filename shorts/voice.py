@@ -577,6 +577,26 @@ def trim_db(a, floor_db=-42):
     return a[max(0, on[0] * fr - int(SR * 0.03)):min(len(a), (on[-1] + 1) * fr + int(SR * 0.15))]
 
 
+def squeeze(a, floor_db=-42, over=0.5, keep=0.35):
+    """Dec 17 (v52): a take held 0.7 s of quiet mid sentence and the short was thrown out. Any quiet stretch inside a take
+    longer than 0.5 s (under -42 dB, as the review measures it) is cut down to 0.35 s."""
+    fr = int(SR * 0.01); n = len(a) // fr
+    if n < 10: return a
+    rms = np.sqrt((a[:n * fr].reshape(n, fr) ** 2).mean(1) + 1e-12)
+    quiet = 20 * np.log10(rms / (rms.max() + 1e-9)) <= floor_db
+    out, i, last = [], 0, 0
+    while i < n:
+        if not quiet[i]: i += 1; continue
+        j = i
+        while j < n and quiet[j]: j += 1
+        if i > 0 and j < n and (j - i) * fr > over * SR:   # inside the take, not at its ends
+            cut0 = i * fr + int(keep * SR / 2); cut1 = j * fr - int(keep * SR / 2)
+            out.append(a[last:cut0]); last = cut1
+        i = j
+    out.append(a[last:])
+    return np.concatenate(out) if len(out) > 1 else a
+
+
 def pitch_falls(a):
     """True when the voice's pitch is lower at the end than in the middle: a statement, not a question."""
     fr, hop = int(SR * 0.04), int(SR * 0.01); lo, hi = int(SR / 350), int(SR / 70); f0 = []
@@ -693,7 +713,7 @@ def run(job):
                     w = tts.generate(text, exaggeration=exag, cfg_weight=CFG_WEIGHT, **kw)
                 # Dec 17 (v31): a faint click after 'milliseconds.' kept 0.4 s of quiet in the take (0.7 s of silence in the
                 # short); the take's ends are also cut where its loudness falls under -42 dB, as the review measures it
-                return trim_db(trim(w.squeeze().float().cpu().numpy().astype(np.float32)))
+                return squeeze(trim_db(trim(w.squeeze().float().cpu().numpy().astype(np.float32))))
             except torch.cuda.OutOfMemoryError:
                 gc.collect(); torch.cuda.empty_cache(); make_room(torch, 3.0)
         raise SystemExit('VOICE_FAILED out of GPU memory')
