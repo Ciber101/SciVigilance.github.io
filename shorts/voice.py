@@ -310,11 +310,18 @@ def word_sounds_ok(ref_w, heard_w, got):
     if not rs or not got: return False
     g = sound_units(got)
     if len(g) < 2: return False
-    def best(prons):   # the heard span may carry a sound of the next word at either end
-        return min(sound_dist(arpa_units(p), g[i:len(g) - j]) for p in prons for i in (0, 1) for j in (0, 1) if len(g) - i - j >= 2)
-    dr = best(rs); n = min(len(arpa_units(p)) for p in rs)
+    # Whisper's word times can be off by a short word: the written word's sounds are looked for anywhere in the span,
+    # and the heard word is held against that same stretch of sounds
+    dr, win = 9e9, None
+    for p in rs:
+        u = arpa_units(p)
+        for i in range(len(g)):
+            for j in range(i + max(2, len(u)), min(len(g), i + len(u) + 2) + 1):   # never fewer sounds than the word has
+                d = sound_dist(u, g[i:j])
+                if d < dr: dr, win = d, g[i:j]
+    n = min(len(arpa_units(p)) for p in rs)
     if not hs: return dr <= 0.5                                       # nothing to compare with: alike sounds only
-    return dr <= max(0.5, 0.25 * n) and best(hs) >= dr + 1
+    return dr <= max(0.5, 0.25 * n) and min(sound_dist(arpa_units(p), win) for p in hs) >= dr + 1
 
 
 def respelled(text, fails):
@@ -675,7 +682,7 @@ def run(job):
         t0, t1 = WHERE.get(b, (None, None))
         if t0 is None: return False
         if 'p' not in ear2: ear2['p'] = phones or Phones(torch)
-        got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if t0 - 0.03 <= s0 < t1 + 0.01)
+        got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if t0 - 0.08 <= s0 < t1 + 0.15)
         ok_ = word_sounds_ok(r[0], h[0], got)
         print(f'line check: "{r[0]}" heard as "{h[0]}": sounds /{got}/ ' + (f'say {r[0]}' if ok_ else f'do not say {r[0]}'), flush=True)
         return ok_
