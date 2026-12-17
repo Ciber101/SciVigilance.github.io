@@ -117,15 +117,15 @@ def words(s): return set(re.findall(r'[a-z0-9]{3,}', s.lower()))
 
 # ------------------------------------------------------------------ pick
 ROUNDUP = re.compile(r'video[- ]friday|round[- ]?up|\bweekly\b|this[- ]week[- ]in|\bdigest\b|newsletter|\btop[- ]\d+\b|best[- ]of|'
-                     r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b|\bepisode[- ]?\d+', re.I)   # episode N: a podcast's show notes
+                     r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b|\bepisode[- ]?\d+|\bcall[- ]for\b|\bwebcast\b|\bsale\b|\bdeals?\b', re.I)   # episode N: a podcast's show notes
 OUTLET = re.compile(r'\b(senior editor|editor[- ]in[- ]chief|columnist|column|readers|subscrib\w+|newsletter|podcast|webinar)\b', re.I)
 
 
 def pick(job, slot):
     used = jload(USED, [])
     old = [x.get('title', '') for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]
+    par = os.path.dirname(os.path.normpath(job))
     if os.path.basename(os.path.normpath(job)).startswith('short-test-'):   # Dec 17: each test run takes a story no earlier test had
-        par = os.path.dirname(os.path.normpath(job))
         old += [(jload(os.path.join(par, d, 'story.json'), {}) or {}).get('title', '') for d in os.listdir(par)
                 if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job)]
     seen = [words(t) for t in [u['title'] for u in used] + old if t]
@@ -139,6 +139,30 @@ def pick(job, slot):
             if any(len(w & o) / max(1, len(w)) > 0.5 for o in seen): continue
             rank = (s.get('date', ''), 1 if slot == 'space' and s.get('tag') == 'Space' else 0)
             cands.append((rank, s))
+    if not cands:   # Dec 17: every story of the slot was used; take the newest unused one from the site's wider news list
+        urls = set()
+        for x in used + [x for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]:
+            if isinstance(x, dict): urls |= {x.get('url')} | {y.get('url') for y in x.get('sources', []) or [] if isinstance(y, dict)}
+        if os.path.basename(os.path.normpath(job)).startswith('short-test-'):
+            for d in os.listdir(par):
+                if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job):
+                    urls |= {y.get('url') for y in (jload(os.path.join(par, d, 'story.json'), {}) or {}).get('sources', []) or []}
+        for f in SLOT_FILES[slot]:   # the slot's own stories under the site's longer titles
+            urls |= {y.get('url') for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []) for y in st.get('sources', [])
+                     if words(st['title']) and any(len(words(st['title']) & o) / max(1, len(words(st['title']))) > 0.5 for o in seen)}
+        lt = jload(os.path.join(ROOT, 'data', 'latest.json'), {}) or {}
+        pool = lt.get('robots', []) if slot == 'robots' else lt.get('ai', []) if slot == 'ai' else \
+            [a for a in lt.get('articles', []) if set(a.get('tags') or []) & set(SLOT_TAGS['space'])]
+        for a in pool:
+            if not a.get('url') or a['url'] in urls or ROUNDUP.search(a.get('title', '') + ' ' + a['url']): continue
+            w = words(a['title'])
+            if any(len(w & o) / max(1, len(w)) > 0.5 for o in seen): continue
+            tag = next((t for t in a.get('tags') or [] if t in SLOT_TAGS[slot]), SLOT_TAGS[slot][0])
+            st = {'title': a['title'], 'tag': tag, 'date': a.get('date', ''), 'paragraphs': [a.get('summary', '')] if a.get('summary') else [],
+                  'sources': [{'name': a.get('source', ''), 'url': a['url'], 'date': a.get('date', '')}]}
+            if a.get('image'): st['image'] = {'url': a['image'], 'credit': a.get('source', ''), 'alt': a['title']}
+            rank = (a.get('date', ''), 1 if slot == 'space' and tag == 'Space' else 0)
+            cands.append((rank, st))
     if not cands: raise Fail('no new story for this slot in the site data')
     cands.sort(key=lambda x: x[0], reverse=True)
     s = cands[0][1]
