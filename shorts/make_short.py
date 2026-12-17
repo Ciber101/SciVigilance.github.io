@@ -488,6 +488,12 @@ def check(out, source, outlets=()):
             if re.search(r'\b' + re.escape(o) + r"(?:['\u2019]s)?\s+(?:says?|said|reports?|reported|writes|wrote|notes|noted|explains)\b|\baccording to\s+" + re.escape(o) + r'\b', l, re.I):
                 errs.append(f'line {i + 1} names the website {o} as the source; say what was found, or who found it as the source says: {l}')
         if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
+        for m in re.finditer(r'\b(\d[\d.,]*)\s?(?:%|percent)\s+(faster|quicker|slower|cheaper|smaller|bigger|larger|more|less|fewer|lower|higher)\b', l, re.I):
+            n_, w_ = m.group(1), m.group(2).lower()   # Dec 17 (v30): '96% less time' was said as '96 percent faster'
+            said = [x.group(1).lower() for x in re.finditer(r'\b' + re.escape(n_) + r'\s?(?:%|percent|per cent)\s+(\w+)', source, re.I)]
+            if said and w_ not in said:
+                errs.append(f'line {i + 1} says "{n_} percent {w_}" but the source says "{n_} percent {said[0]}", which is not the same thing; '
+                            f'say it as the source does: {l}')
         for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
     for i, l in enumerate(lines):   # Dec 17 (v29): 'We are excited for a future with a richer variety of sound' became
         lw = words(l.lower()) - STOP     # 'Fitter's group is working toward a richer variety of sound': a hope told as a fact
