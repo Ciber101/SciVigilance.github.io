@@ -117,7 +117,7 @@ def words(s): return set(re.findall(r'[a-z0-9]{3,}', s.lower()))
 
 # ------------------------------------------------------------------ pick
 ROUNDUP = re.compile(r'video[- ]friday|round[- ]?up|\bweekly\b|this[- ]week[- ]in|\bdigest\b|newsletter|\btop[- ]\d+\b|best[- ]of|'
-                     r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b', re.I)
+                     r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b|\bepisode[- ]?\d+', re.I)   # episode N: a podcast's show notes
 OUTLET = re.compile(r'\b(senior editor|editor[- ]in[- ]chief|columnist|column|readers|subscrib\w+|newsletter|podcast|webinar)\b', re.I)
 
 
@@ -142,6 +142,9 @@ def pick(job, slot):
     if not cands: raise Fail('no new story for this slot in the site data')
     cands.sort(key=lambda x: x[0], reverse=True)
     s = cands[0][1]
+    if (jload(os.path.join(job, 'story.json'), {}) or {}).get('title') not in (None, s['title']):   # Dec 17: a new story in an old job
+        for f in ('source.json', 'script.json', 'meta.json', 'credits.json'):
+            if os.path.exists(os.path.join(job, f)): os.remove(os.path.join(job, f))
     jsave(os.path.join(job, 'story.json'), s)
     print('  story:', s['title'])
     return s
@@ -373,7 +376,7 @@ def source_text(job, story):
     """The story's text and its source articles' own text (kept in source.json), and the article sentences a quote
     card can show: 10 to 40 words, a fact (a number or a name), no opinion, no first person, no quote marks."""
     p = os.path.join(job, 'source.json'); d = jload(p)
-    if d and d.get('body'):
+    if d and d.get('body') and d.get('story', story.get('title')) == story.get('title'):   # Dec 17: a rerun on a new story kept the old text
         d['quotes'] = [q for q in d.get('quotes', []) if quote_ok(q['text'])]  # older jobs kept page boilerplate
         return d
     srcs = story.get('sources', [])
@@ -386,7 +389,7 @@ def source_text(job, story):
             k = norm_q(snt)
             if k in seen or not quote_ok(snt): continue
             seen.add(k); quotes.append({'text': snt, 'source': s.get('name', ''), 'date': s.get('date') or story.get('date', '')})
-    d = {'body': body, 'quotes': quotes[:16]}
+    d = {'body': body, 'quotes': quotes[:16], 'story': story.get('title')}
     jsave(p, d)
     return d
 
@@ -1336,7 +1339,8 @@ PAGES_V = 5   # raise when the page reading changes, so pages saved by an earlie
 def article_pages(job, story):
     """The story's source articles: their pages (kept in art/) and their sentences, for the article shots."""
     d = jload(os.path.join(job, 'art', 'pages.json'))
-    if d is not None and all('para' in x for x in d):
+    want = {s_['url'] for s_ in story.get('sources', [])[:3]}
+    if d is not None and all('para' in x for x in d) and {x.get('url') for x in d} <= want:   # Dec 17: not another story's pages
         for x in d:   # pages read by an older reader (newsletter lines, AI summary boxes, pull quotes): read again
             if x.get('v', 1) < PAGES_V:
                 try: sp_ = page_sentences(open(os.path.join(job, 'art', x['file']), encoding='utf-8').read())
