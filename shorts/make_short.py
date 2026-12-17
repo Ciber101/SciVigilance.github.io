@@ -2384,7 +2384,7 @@ def main(argv):
     steps = opt.get('--steps', ','.join(STEPS)).split(',')
     if '--plan-only' in argv: steps = [x for x in steps if x not in ('mix', 'render', 'review')]  # stop at the storyboard
     os.makedirs(job, exist_ok=True)
-    os.environ.setdefault('SV_JOB', os.path.basename(os.path.normpath(job)))   # names the job in work/claude_usage.jsonl
+    os.environ['SV_JOB'] = os.path.basename(os.path.normpath(job))   # names the job in work/claude_usage.jsonl
     # Dec 17 (Tommy: "20 videos in a row with no issues"): the final gate. A story whose script fails its checks, or
     # whose finished short fails the frame check, is thrown out and the next story is made instead, up to 3 stories.
     if 'pick' in steps and '--no-gate' not in argv:

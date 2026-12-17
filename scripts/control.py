@@ -120,7 +120,7 @@ def push_review(name, job, out, steps=()):
     # the review folder only when this run made it (an older one holds the last render's plan and storyboard)
     if 'review' in steps and os.path.isdir(os.path.join(job, 'review')): shutil.copytree(os.path.join(job, 'review'), dst, dirs_exist_ok=True)
     for f in ['voice_report.json', 'plan.json', 'storyboard.jpg', 'shots.json', 'timing.json', 'lines.json', 'credits.json',
-              'rank.json', 'script.json', 'pronounce_review.json', 'meta.json', 'source.json', 'story.json']:  # the job's own files are always the newest
+              'rank.json', 'script.json', 'pronounce_review.json', 'meta.json', 'source.json', 'story.json', 'rejected.json']:  # the job's own files are always the newest
         if os.path.exists(os.path.join(job, f)): shutil.copy(os.path.join(job, f), dst)
     sk = os.path.join(job, 'text_skipped')
     if os.path.isdir(sk): shutil.copytree(sk, os.path.join(dst, 'text_skipped'), dirs_exist_ok=True)   # pictures dropped for text
@@ -130,6 +130,10 @@ def push_review(name, job, out, steps=()):
         for f in os.listdir(art):
             if f.endswith(('.jpg', '.json', '.html')): shutil.copy(os.path.join(art, f), os.path.join(dst, 'art'))   # pages too, to check crops
     open(os.path.join(dst, 'run_output.txt'), 'w', encoding='utf-8').write(out[-200000:])
+    try:   # this job's Claude calls (time, tokens, cost), so the cost per short can be read
+        rows = [l for l in open(os.path.join(ROOT, 'work', 'claude_usage.jsonl'), encoding='utf-8') if f'"job": "{name}"' in l]
+        if rows: open(os.path.join(dst, 'claude_usage.jsonl'), 'w', encoding='utf-8').writelines(rows)
+    except OSError: pass
     git(['add', '-A', name], REVIEW_REPO)
     c, o = git(['-c', 'user.name=Ciber101', '-c', 'user.email=Ciber101@users.noreply.github.com', 'commit', '-q', '-m',
                 f'{name} review pack {now()}'], REVIEW_REPO)
