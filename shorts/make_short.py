@@ -1329,7 +1329,7 @@ def captions(job, pg):
         c = re.search(r'<figcaption\b[^>]*>(.*?)</figcaption>', f, re.S | re.I)
         im = re.search(r'<img\b[^>]*?\ssrc=["\']([^"\']+)', f, re.S | re.I)
         if not c or not im: continue
-        c = re.split(r'\s*(?:Image\s+)?Credits?\s*:|\s*Photo\s*:|\s*Source\s*:', clean_html(c.group(1)), flags=re.I)[0].strip(' .')
+        c = re.split(r'\s*(?:Image\s+)?Credits?\s*:|\s*Photo\s*:|\s*Source\s*:', clean_html(c.group(1)), flags=re.I)[0].strip(' .(')
         fn = re.sub(r'\.\w+$', '', urllib.parse.urlparse(html.unescape(im.group(1))).path.rsplit('/', 1)[-1])
         if 4 <= len(c.split()) <= 30 and len(fn) >= 5 and c not in [x for x, _ in out]: out.append([c, fn])
     return out
@@ -1590,7 +1590,8 @@ def shots(job, slot, meta, creds):
         say = lines[i].get('text', ''); it = show[i] or {}
         if it.get('kind') == 'a' and article(i, t0, t1, say, it.get('about')): continue
         if i == 0 and it.get('kind') != 'q':   # Dec 17 (v8): line 1 showed an orbit chart while the article had Hera's photo of
-            nk = lambda t: sum(1 for k in main if S.has([k], t))   # both asteroids; its own photo opens when it names more
+            tk = [w for e in entities(story['title']) for w in [e.lower()] if len(w) > 2]   # both asteroids; its own photo opens
+            nk = lambda t: sum(1 for w in tk if w in t.lower())                                # when it names more of the story
             capn = max((nk(c) for pg in article_pages(job, story) for c, _ in captions(job, pg)), default=0)
             m0 = byk.get(it.get('key'))
             if capn >= 2 and capn > (nk(m0['title']) if m0 else 0) and article(i, t0, t1, say, it.get('about')): continue
