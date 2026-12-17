@@ -58,9 +58,15 @@ def in_cmu(t):
     return any(x in c for x in (t, base(t), t.rstrip('s')))
 
 
+def _merged(ph):
+    # Dec 17 (v18): the voice says 'aw' and 'ah' alike (Plaut, said P L AO T, was written 'plot' in every take):
+    # AO counts as AA unless an R follows (four and far stay apart)
+    return re.sub(r'\bAO\b(?! R\b)', 'AA', ph)
+
+
 def same_sound(a, b):
     c = cmu(); pa, pb = c.get(a.lower()), c.get(b.lower())
-    return bool(pa and pb and pa & pb)
+    return bool(pa and pb and ({_merged(x) for x in pa} & {_merged(x) for x in pb}))
 
 
 def unknown_words(tokens):

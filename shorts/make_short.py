@@ -420,18 +420,34 @@ def check(out, source):
     return errs, lines
 
 
+BOILER = re.compile(r'[^.!?\n]*\b(by submitting your information|terms (?:&|and) conditions|privacy policy|get full access|premium '
+                    r'articles|member rewards|breaking space news|sign up (?:for|to)|newsletters?|subscribe)\b[^.!?\n]*[.!?]?', re.I)
+BIO = re.compile(r"\b[A-Z][a-z]+(?: [A-Z][a-z.'\u2019-]+){1,2},? (?:\((?:she/her|he/him|they/them)\)|(?:is|was) an? (?:senior |staff |"
+                 r"freelance |contributing |science |space |tech |robotics |AI )*(?:writer|reporter|editor|journalist|correspondent)\b)")
+
+
+def clean_body(t):
+    """Dec 17 (v18): the page text kept the sign-up box and the writer's bio ('a lost-and-found space tomato on the
+    International Space Station ... working inside a spacesuit'), and the space station and spacesuits became subjects."""
+    t = BOILER.sub(' ', t)
+    m = next((m for m in BIO.finditer(t) if m.start() > len(t) * 0.4), None)
+    if m: t = t[:m.start()]
+    return re.sub(r'[ \t]+', ' ', t).strip()
+
+
 def source_text(job, story):
     """The story's text and its source articles' own text (kept in source.json), and the article sentences a quote
     card can show: 10 to 40 words, a fact (a number or a name), no opinion, no first person, no quote marks."""
     p = os.path.join(job, 'source.json'); d = jload(p)
     if d and d.get('body') and d.get('story', story.get('title')) == story.get('title'):   # Dec 17: a rerun on a new story kept the old text
         d['quotes'] = [q for q in d.get('quotes', []) if quote_ok(q['text'])]  # older jobs kept page boilerplate
+        d['body'] = clean_body(d['body'])
         return d
     srcs = story.get('sources', [])
     body = ' '.join(story.get('paragraphs', [])); quotes, seen = [], set()
     for s in srcs[:2]:
         info = writer.page_info(s['url'], 9000)
-        body += '\n\n' + (info.get('desc', '') + ' ' + info.get('body', '')).strip()
+        body += '\n\n' + clean_body((info.get('desc', '') + ' ' + info.get('body', '')).strip())
         for snt in writer.sentences(info.get('body', '')):
             snt = re.sub(r'\s+', ' ', snt).strip()
             k = norm_q(snt)
@@ -1011,7 +1027,7 @@ def article_media(story, main_keys=()):
             if main_keys and not (S.has(main_keys, h.replace('-', ' ').replace('/', ' ')) or S.has(main_keys, clean_html(txt))): continue
             linked.append(h)
     for h in linked[:4]:
-        try: out += page_media(h, get(h, 30), story)
+        try: out += [dict(m, linked=True) for m in page_media(h, get(h, 30), story)]
         except Exception: continue
     print(f"  story's own media: {len(out)} ({len(linked)} linked NASA pages)")
     return out[:30]
@@ -1088,20 +1104,40 @@ def svs_search(q, n=4):
     return out
 
 
+NOT_NAME_PART = set(S.tok('chief scientist ceo founder director head its across because co author the professor dr president '
+                             'what why how when where who another this that these those our their every each after before while with'))
+GENERIC_NAME = set(S.tok('NASA ESA JAXA ISRO CNSA Roscosmos European Space Agency Mars Moon Earth Sun Jupiter Saturn Venus '
+                          'Mercury Neptune Uranus Pluto Red Planet the US U.S.'))
+
+
 def story_subjects(story, body):
     """What the story is about, as things a picture can show: its named spacecraft, missions and the like (title and
     the most named in the text), the things you can see it names (nebula, galaxy cluster), and its Lagrange point."""
     title = story['title']; full = title + '. ' + body
     count, name = {}, {}
+    sents = re.split(r'(?<=[.!?])\s+', full)
     for e in entities(title) + entities(full):
         if e.lower() in S.COMMON_NAMES or S.PLACE.search(e) or S.OUTLET.search(e) or e.lower().startswith('lagrange'): continue
         ks = S.ent_key(e)
         if not ks: continue
-        k = ks[0]; count[k] = count.get(k, 0) + 1
+        rx_ = re.compile(r'(?<![\w-])' + re.escape(e) + r'(?![\w-])')   # mentions, not counting 'Valley said'
+        k = ks[0]; count[k] = count.get(k, 0) + max(1, sum(1 for x in sents if rx_.search(x) and not S.is_sayer(e, x)) // 2)
         if len(e) > len(name.get(k, '')) and S.OBJ_END.search(e) or k not in name: name[k] = e
     tk = {S.ent_key(e)[0] for e in entities(title) if S.ent_key(e)}
-    named = sorted(count, key=lambda k: (k not in tk, -count[k]))
-    subs = [{'about': name[k], 'need': S.ent_key(name[k]), 'kind': 'named', 'q': [name[k]]}
+    # Dec 17 (v18): 'Odyssey' named 8 times and 'Mars Odyssey' once were two names, each counted once, and neither was a
+    # subject. Mentions are counted now, and a short name goes with the longer one that ends in it.
+    short_of = {}
+    for k in sorted(count, key=len):
+        if len(k) != 1: continue
+        big = next((k2 for k2 in count if 1 < len(k2) <= 3 and k2[-1] == k[0] and re.fullmatch(r"(?:[A-Z][\w.'-]*\s?)+", name[k2])
+                    and not set(k2) & NOT_NAME_PART), None)
+        if big: count[big] += count.pop(k); tk |= {big} if k in tk else set(); name.pop(k, None); short_of[big] = k
+    # Dec 17 (v18): 'A dead NASA Mars orbiter' made 'NASA Mars' the subject, and NASA's Mars pictures (a rover's wheels,
+    # Isaacman at Airbus) showed for the Odyssey orbiter. A name made only of agencies and planets comes after a real one.
+    gen = lambda k: set(S.tok(name[k])) <= GENERIC_NAME
+    named = sorted(count, key=lambda k: (gen(k), k not in tk, -count[k]))
+    subs = [{'about': name[k], 'need': S.ent_key(name[k]) + ([short_of[k]] if k in short_of and not set(short_of[k]) <= GENERIC_NAME else []),
+             'kind': 'named', 'q': [name[k]]}
             for k in named if k in tk or count[k] >= 2 or S.OBJ_END.search(name[k])][:7]
     tt = S.tok(re.sub(r'\btip of the iceberg\b|\bon the moon about\b|\bstorm of\b|\bwave of\b', ' ', full, flags=re.I))  # idioms
     th = [(S.SCI[i], ph, sum(tuple(tt[j:j + len(ph)]) == ph for j in range(len(tt) - len(ph) + 1))) for i, ph in enumerate(S.SCI_T)]
@@ -1201,6 +1237,8 @@ def media(job, slot, story):
         """The story subject this picture's title names, or None. No logos, slates, posters, people at events, promos."""
         t = m.get('title', ''); tk = t + ' ' + m.get('kw', '')
         if m.get('own') and PEOPLE_DESC.search((m.get('desc') or '')[:400]): return None
+        if m.get('own') and m.get('linked') and subs and not any(S.has(x['need'], t + ' ' + (m.get('desc') or '')[:400]) for x in subs):
+            return None   # Dec 17 (v18): a linked NASA page's lead photo (Isaacman touring Airbus) was taken as the story's own
         if m.get('own') and subs and not any(S.has(x['need'], t) for x in subs):
             # the story's own picture of what the main subject saw: its caption says what it shows ('a nebula'), and
             # it is the main subject's (Roman's) image, so the title gets both for placing and for CLIP
