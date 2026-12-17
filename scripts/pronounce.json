@@ -6,7 +6,7 @@
   "Moon Base": "Moon Bayss", "Moon base": "Moon bayss", "moon base": "moon bayss", "Moonbase": "Moon bayss",
   "OpenAI": "Open A I", "xAI": "x A I", "ChatGPT": "Chat G P T", "SpaceX": "Space X", "Qwen": "Kwen",
   "GPT-4o": "G P T four oh", "GPT-4o-mini": "G P T four oh mini", "o1": "oh one", "o3": "oh three", "o4-mini": "oh four mini",
-  "DeepSeek": "Deep Seek", "DeepMind": "Deep Mind", "NVIDIA": "Envidia", "Nvidia": "Envidia", "NGINX": "Engine X", "Nginx": "Engine X", "nginx": "Engine X", "TSMC": "T S M C",
+  "DeepSeek": "Deep Seek", "Xie": "Shyeh", "DeepMind": "Deep Mind", "NVIDIA": "Envidia", "Nvidia": "Envidia", "NGINX": "Engine X", "Nginx": "Engine X", "nginx": "Engine X", "TSMC": "T S M C",
   "arXiv": "archive", "PyTorch": "Pie-torch", "GitHub": "Git Hub", "llama.cpp": "llama C P P", "GGUF": "G G U F",
   "macOS": "Mac O S", "iOS": "I O S", "iPadOS": "I Pad O S", "eVTOL": "E V tol", "mRNA": "M R N A", "CRISPR": "Crisper",
   "COVID": "Covid", "NOAA": "Noah", "DARPA": "Dar-pah", "IEEE": "I triple E", "RISC-V": "risk five",
@@ -63,17 +63,20 @@
  },
  "alt": {
   "_note": "Other respellings to try, in order, when a take of this name fails the ear check (Whisper or the phoneme check).",
+  "Xie": ["Shee-eh", "Shay"],
   "NASA": ["Nahsa", "Nassuh", "Nahsuh"], "Nasa": ["Nahsa", "Nassuh", "Nahsuh"],
   "IMAP": ["Eye map", "Eyemap"], "ESA": ["Eessa", "Eesa"], "CNES": ["See ness", "C N E S"], "JAXA": ["Jaxuh", "Jack suh"], "LIGO": ["Lie go", "Lygo"],
   "NVIDIA": ["En vidia", "Enn vidia"], "Nvidia": ["En vidia", "Enn vidia"]
  },
  "check": {
   "_note": "How a name must sound, checked on the take's audio with a phoneme recognizer (IPA, stress marks removed). A take where the name doesn't match is a wrong word. NASA: n, an open first vowel as in nap or nah (never o as in no), s (never z), a short second vowel.",
+  "Xie": "[ʃɕ]ː?[iɪj]?ː?[eɛəɐ]",
   "NASA": "n[æɑaɐ]ː?s[əɐʌɪ]", "Nasa": "n[æɑaɐ]ː?s[əɐʌɪ]",
   "IMAP": "a[ɪj]?m[æaɛɐ]p", "ESA": "iː?s[əɐʌ]", "CNES": "siː?n[ɛeɪə]s|siː?ɛniː?ɛs"
  },
  "find": {
   "_note": "Looser sound patterns used only to find where a checked name sits in a take, since Whisper's word times can be off by a word. The strict check pattern still decides if it sounds right.",
+  "Xie": "[ʃɕsʒz][iɪj]?[eɛəɐaʌ]?",
   "NASA": "n[aɑæɐʌoɔəʊɒeɛ]ː?[ʊɪ]?[sz][əɐʌɪaɑæʊ]?", "Nasa": "n[aɑæɐʌoɔəʊɒeɛ]ː?[ʊɪ]?[sz][əɐʌɪaɑæʊ]?",
   "IMAP": "[aɑʌæ]?[ɪji]?m[æaɛɐʌəɑ]ː?p?", "ESA": "[iɪeɛ]ː?[sz][əɐʌaɑ]?", "CNES": "s[iɪ]ː?ɛ?n[ɛeɪəæ]?(?:iː?ɛ)?s?"
  },

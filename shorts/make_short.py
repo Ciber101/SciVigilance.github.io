@@ -1452,7 +1452,11 @@ def captions(job, pg):
         if not c or not im: continue
         c = re.split(r'\s*(?:Image\s+)?Credits?\s*:|\s*Photo\s*:|\s*Source\s*:', clean_html(c.group(1)), flags=re.I)[0].strip(' .(')
         fn = re.sub(r'\.\w+$', '', urllib.parse.urlparse(html.unescape(im.group(1))).path.rsplit('/', 1)[-1])
-        if 4 <= len(c.split()) <= 30 and len(fn) >= 5 and c not in [x for x, _ in out]: out.append([c, fn])
+        if len(c.split()) < 4 and len(fn) >= 5:   # Dec 17 (v17): TechCrunch's lead photo has only a credit under it; the
+            alt = re.search(r'\salt=["\']([^"\']{8,})["\']', f)   # photo alone (no underline), named by its alt text or file name
+            c = '\u2063' + (html.unescape(alt.group(1)) if alt else ' '.join(re.findall(r'[A-Za-z]{3,}', fn)))
+        if 4 <= len(c.split()) <= 30 or c.startswith('\u2063') and len(c.split()) >= 2:
+            if len(fn) >= 5 and c not in [x for x, _ in out]: out.append([c, fn])
     return out
 
 
@@ -1487,6 +1491,10 @@ def art_cands(job, story, say, floor=0.9):
     return cands
 
 
+PHOTO_GENERIC = set('robot robots robotic robotics ai model models new image images photo getty gettyimages stock humanoid space nasa '
+                    'telescope galaxy black hole holes'.split())
+
+
 def article_shot(job, story, say, used, want=None, caption=False, loose=False):
     """The real article page for a line no picture shows: the article's own sentence (or two in a row) that says what
     the line says, shot from its page (article_shot.py), its words underlined as the line is read. None if it can't
@@ -1502,6 +1510,8 @@ def article_shot(job, story, say, used, want=None, caption=False, loose=False):
         keys = words(story.get('title', '')) - STOP
         for pg in article_pages(job, story):
             for c, fn in captions(job, pg):
+                if c.startswith('\u2063'):   # a photo known only by its alt text or file name: it must name the story's own subject
+                    if not (words(c) - PHOTO_GENERIC) & keys or len(words(c) & keys) < 2 or len(c.split()) > 14: continue
                 if words(c) & keys and not any(c in u for u in used): tries.append((None, pg, c, fn))
     best = cands[0][0] if cands else 0
     tries += [(c[0], c[2], c[3], False) for c in cands[:4] if c[0] >= 0.75 * best]

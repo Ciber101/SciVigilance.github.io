@@ -119,9 +119,9 @@ def names():
         for wk, e in _VAR.items():   # Dec 17: 'Hera' had one respelling, 'Hairuh', heard as 'Hyrule' in all 8 takes and
             more = []                # the run stopped. After the listed ones: the name as written, then its dictionary
             for k in e['keys']:      # sounds respelled (Heer-uh); a respelling that passed before goes first.
-                if re.fullmatch(r'[A-Za-z]+', k):
+                if re.fullmatch(r'[A-Za-z]+', k) and not e['check']:   # Dec 17 (v17): a name with a sound pattern keeps to its list
                     for ph in sorted(lexicon.cmu().get(k.lower(), ())): more += respell_from_sounds(ph)
-            if wk in L: e['say'].insert(0, L[wk])
+            if wk in L and (not e['check'] or L[wk] in e['say']): e['say'].insert(0, L[wk])   # (Xie had learned 'Zee')
             for x in more:
                 if x not in e['say']: e['say'].append(x)
             e['say'] = list(dict.fromkeys(e['say']))
