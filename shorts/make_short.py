@@ -141,6 +141,9 @@ KEY_SKIP = set('the a an in on at for and but or of to with from by as it its th
                'prof university institute science news researchers scientists research team study earth space nasa dec'.split())
 
 
+SKY_EVENTS = {'full moon', 'supermoon', 'eclipse', 'solar eclipse', 'lunar eclipse', 'meteor shower', 'meteor', 'comet', 'conjunction',
+              'aurora', 'blood moon', 'blue moon', 'equinox', 'solstice', 'planet parade', 'occultation'}
+
 def story_keys(body):
     c = {}
     for m in re.finditer(r"(?<![.!?]\s)\b([A-Z][A-Za-z\d]*|[A-Za-z]*\d+[A-Za-z][A-Za-z\d]*)\b", body or ''):
@@ -174,8 +177,8 @@ def pick(job, slot):
                 if dp == os.path.normpath(job) or not os.path.isfile(os.path.join(dp, 'source.json')): continue
                 sj = jload(os.path.join(dp, 'source.json'), {}) or {}
                 t = sj.get('story') or ''
-                if d.startswith('short-test-') or t in done: _ok.append((t, story_keys(sj.get('body', ''))))
-            _ok.append(('', set()))
+                if d.startswith('short-test-') or t in done: _ok.append((t, story_keys(sj.get('body', '')), dp))
+            _ok.append(('', set(), ''))
         return _ok
     # pages already made into a short (or a test), by url, so a reworded title of the same article is not picked again
     urls = set()
@@ -240,7 +243,20 @@ def pick(job, slot):
                 if sum(1 for t in every if rx_.search(t)) < 3:
                     print(f'  skipped (an earlier short was about {mn}): {c["title"]}'); continue
             ck = story_keys(source_text(job, c)['body'])
-            dup = next((t for t, k in old_keys() if same_story(ck, k)), None)
+            dup = next((t for t, k, _ in old_keys() if same_story(ck, k)), None)
+            # Dec 17 (v32): Live Science's 'Cold Moon' supermoon was v22's 'Yule Moon' (Universe Today): one sky event under
+            # two names. Two stories about the same kind of sky event within 10 days are one story.
+            sky = {x['about'] for x in sb if x['kind'] == 'thing' and x['about'] in SKY_EVENTS}
+            if not dup and len(sky) >= 2:
+                for t, _, dp in old_keys():
+                    if not dp: continue
+                    ost = jload(os.path.join(dp, 'story.json'), {}) or {}
+                    try: dd = abs((datetime.date.fromisoformat(ost.get('date', '')[:10]) - datetime.date.fromisoformat(c.get('date', '')[:10])).days)
+                    except ValueError: continue
+                    if dd > 10: continue
+                    try: osb = story_subjects(ost, (jload(os.path.join(dp, 'source.json'), {}) or {}).get('body', ''))
+                    except Exception: continue
+                    if len(sky & {x['about'] for x in osb if x['kind'] == 'thing'}) >= 2: dup = t; break
             if dup:
                 print(f'  skipped (the same news as an earlier short, "{dup}"): {c["title"]}'); continue
             s = c; break
@@ -1268,6 +1284,10 @@ GENERIC_NAME = set(S.tok('NASA ESA JAXA ISRO CNSA Roscosmos European Space Agenc
                           'Mercury Neptune Uranus Pluto Red Planet the US U.S.'))
 
 
+HOLIDAY = re.compile(r"(?:Christmas(?: Eve| Day)?|New Year(?:'s|\u2019s)?(?: Eve| Day)?|Thanksgiving(?: Day)?|Halloween|Easter(?: Sunday)?|Hanukkah|"
+                     r"Diwali|Ramadan|Eid|Valentine(?:'s|\u2019s)? Day|Independence Day|Labor Day|Memorial Day|Boxing Day|Solstice|"
+                     r"(?:December|June|March|September) (?:Solstice|Equinox)|Winter Solstice|Summer Solstice)", re.I)
+
 def story_subjects(story, body):
     """What the story is about, as things a picture can show: its named spacecraft, missions and the like (title and
     the most named in the text), the things you can see it names (nebula, galaxy cluster), and its Lagrange point."""
@@ -1279,6 +1299,7 @@ def story_subjects(story, body):
     caps_words = caps_words if len(caps_words) >= 3 else set()   # (one, like DART, is a name)
     for e in title_ents(body)(title) + entities(full):
         if e.lower() in S.COMMON_NAMES or S.PLACE.search(e) or S.OUTLET.search(e) or e.lower().startswith('lagrange'): continue
+        if HOLIDAY.fullmatch(e): continue   # Dec 17 (v32): 'Christmas Eve' (the date of a supermoon) found a Christmas dinner photo
         if e.lower() in site_names: continue   # Dec 17 (v24): 'IEEE Spectrum', the site that ran it, was the first subject
         if re.fullmatch(r'[A-Z]{4,}(?: [A-Z]{4,})*', e) and all(w in caps_words for w in e.split()): continue   # Dec 17 (v23): ALLOW, UNKNOWN DENY
         ks = S.ent_key(e)
