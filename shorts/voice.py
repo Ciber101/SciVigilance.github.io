@@ -359,8 +359,13 @@ def classic_table():
 def _code_spoken(tok):
     """'J0440+2325' -> 'J zero four four zero plus two three two five'."""
     parts = re.findall(r'[A-Za-z]+|\d+|[+\-−.]', tok); out = []
-    for p in parts:
-        if p.isdigit(): out.append(' '.join(DIG[int(c)] for c in p))
+    for i, p in enumerate(parts):
+        prev = parts[i - 2] if i > 1 and parts[i - 1] in '-‐–' else (parts[i - 1] if i else '')   # X-37B
+        if p.isdigit() and prev.isalpha() and len(p) <= 3 and p[0] != '0':   # B200, H100, CASP17: as a number
+            from num2words import num2words
+            out.append(num2words(int(p)).replace('-', ' ').replace(' and ', ' '))
+        elif p.isdigit(): out.append(' '.join(DIG[int(c)] for c in p))
+        elif p in '-‐–' and prev.isalpha(): continue                          # GPT-5: a joiner, not minus
         elif p in SYM: out.append(SYM[p])
         else: out.append(' '.join(p.upper()) if (p.isupper() or len(p) <= 3) else p)
     return ' '.join(x for x in out if x)

@@ -266,7 +266,7 @@ def normalize(text, flags=None, respell=True):
     # 8. numbers with magnitude letters, units, ordinals, fractions
     t = re.sub(r'\b' + N + r'\s?(trillion|billion|million|thousand)\b(?:\s(' + UNIT_RE + r')(?![\w/]))?',
                lambda m: num(m[1]) + ' ' + m[2] + (' ' + UNITS[m[3]][1] if m[3] else ''), t)
-    t = re.sub(r'\b(\d+(?:\.\d+)?)([KMBT])\b(?![\w-])', mag_letter, t)
+    t = re.sub(r'(?<![A-Za-z]-)\b(\d+(?:\.\d+)?)([KMBT])\b(?![\w-])', mag_letter, t)
     t = re.sub(r'\b' + N + r'(?:\s?|-)(' + UNIT_RE + r')(\^[23])?(?![\w/])', unit, t)
     t = re.sub(r'\b(\d+)(st|nd|rd|th)\b', lambda m: ordinal(m[1]), t)
     t = re.sub(r'\b(\d+)/(\d+)\b', frac, t)
