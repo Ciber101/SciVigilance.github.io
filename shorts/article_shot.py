@@ -132,6 +132,9 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
   for(var i=0;i<ft.length;i++){ var e=ft[i]; if(e.querySelector('sv-w')) continue; var t=(e.innerText||'').trim(), tg=e.tagName;
    var ys=0, as=e.querySelectorAll('a'); for(var k=0;k<as.length;k++) if(/^(19|20)\d\d$/.test((as[k].innerText||'').trim())) ys++;
    if(/^(FOOTER|NAV)$/.test(tg)||/^(contentinfo|navigation)$/.test(e.getAttribute('role')||'')||(t.length<1500&&!e.querySelector('img,picture,figure')&&(ys>=5||(/\u00a9|copyright/i.test(t)&&as.length>=3)))) e.style.setProperty('display','none','important'); }
+  var sh=document.querySelectorAll('[class*=share],[class*=social],[id*=share],[aria-label*=hare]');   // Dec 17 (v21): share buttons over the photo
+  for(var i=0;i<sh.length;i++){ var e=sh[i]; if(e.querySelector('sv-w,img,picture')&&e.querySelectorAll('img').length>3) continue; if(e.querySelector('sv-w')) continue;
+   if((e.innerText||'').trim().length<200&&!(e.tagName=='IMG'&&e.naturalWidth>200)) e.style.setProperty('display','none','important'); }
   var sb=document.querySelectorAll('[class*=ai-summary],[id*=ai-summary],[class*=ai_summary]');   // a site's AI-written summary box
   for(var i=0;i<sb.length;i++) if(!sb[i].querySelector('sv-w')) sb[i].style.setProperty('display','none','important');
   var o=document.querySelectorAll('figure button,figure [role=button],figure [class*=expand],figure [class*=lightbox],figure [class*=fullscreen],figure [class*=enlarge],figure [class*=zoom]');   // the photo's own expand icon

@@ -127,6 +127,9 @@ OUTLET = re.compile(r'\b(senior editor|editor[- ]in[- ]chief|columnist|column|re
 SPACE_SINCE = (datetime.date.today() - datetime.timedelta(days=4)).isoformat()
 
 
+MIN_SOURCE_WORDS = 220   # different words of source text a script needs (one sentence counted once)
+
+
 def pick(job, slot):
     used = jload(USED, [])
     old = [x.get('title', '') for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]
@@ -174,9 +177,21 @@ def pick(job, slot):
             cands.append((rank, st))
     if not cands: raise Fail('no new story for this slot in the site data')
     cands.sort(key=lambda x: x[0], reverse=True)
-    s = cands[0][1]
+    # Dec 17 (v21): a NASA photo post ('Great Egret at NASA Kennedy') had 80 words of text, so the short said one
+    # paragraph over 11 lines on one crop. A story needs enough source text for a script; thin ones are remembered.
+    thin_p = os.path.join(ROOT, 'work', 'shorts_thin.json'); thin = jload(thin_p, []) or []
+    s = None
+    for _, c in cands[:8]:
+        cu = [x.get('url') for x in c.get('sources', []) or [] if isinstance(x, dict)]
+        if any(u in thin for u in cu): continue
+        sents = dict.fromkeys(re.sub(r'\s+', ' ', x).strip() for x in re.split(r'(?<=[.!?])\s+', source_text(job, c)['body']))
+        n = len(' '.join(sents).split())
+        if n >= MIN_SOURCE_WORDS: s = c; break
+        print(f'  skipped (only {n} words of source text): {c["title"]}')
+        thin = (thin + [u for u in cu if u])[-300:]; os.makedirs(os.path.dirname(thin_p), exist_ok=True); jsave(thin_p, thin)
+    if s is None: raise Fail('no new story with enough source text for this slot')
     if (jload(os.path.join(job, 'story.json'), {}) or {}).get('title') not in (None, s['title']):   # Dec 17: a new story in an old job
-        for f in ('source.json', 'script.json', 'meta.json', 'credits.json'):
+        for f in ('script.json', 'meta.json', 'credits.json'):
             if os.path.exists(os.path.join(job, f)): os.remove(os.path.join(job, f))
     jsave(os.path.join(job, 'story.json'), s)
     print('  story:', s['title'])
