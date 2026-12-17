@@ -159,6 +159,17 @@ def same_story(a, b):
     return len(o) >= 5 and len(o) >= 0.5 * max(1, min(len(a), len(b)))
 
 
+ROBOT_W = re.compile(r'\b(robot\w*|humanoids?|droids?|exoskeletons?|drones?|autonomous (?:vehicles?|cars?|trucks?|machines?)|'
+                     r'self-driving|manipulators?|grippers?|quadrupeds?|cobots?|embodied)\b', re.I)
+
+
+def robot_story(title, body):
+    """A robots-slot story is about robots: the title says so, or the opening and the whole text keep coming back to them."""
+    if ROBOT_W.search(title): return True
+    w = body.split()
+    return len(ROBOT_W.findall(' '.join(w[:150]))) >= 3 and len(ROBOT_W.findall(body)) * 1000 >= 12 * max(1, len(w))
+
+
 def pick(job, slot):
     used = jload(USED, [])
     old = [x.get('title', '') for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]
@@ -228,6 +239,9 @@ def pick(job, slot):
         if any(u in thin for u in cu): continue
         sents = dict.fromkeys(re.sub(r'\s+', ' ', x).strip() for x in re.split(r'(?<=[.!?])\s+', source_text(job, c)['body']))
         n = len(' '.join(sents).split())
+        if n >= MIN_SOURCE_WORDS and slot == 'robots' and not robot_story(c.get('title', ''), ' '.join(sents)):
+            # Dec 17 (v36): NVIDIA and AWS's cloud GPU launch ('Advancing Agentic and Physical AI') took the robots slot
+            print(f'  skipped (not about robots): {c["title"]}'); continue
         if n >= MIN_SOURCE_WORDS:
             # Dec 17 (v29): New Atlas's '$20,000 robot butler' was Voxel again, a week after TechCrunch's Voxel story made
             # a short. A story whose main subject an earlier short was about is skipped, unless that subject is in the news
@@ -978,11 +992,23 @@ def title_ents(body):
                 ws = e.split(); e = next((' '.join(ws[:k]) for k in range(len(ws) - 1, 0, -1) if mid(' '.join(ws[:k]))), e)
             # Dec 17 (v26): 'Inkling 2 Small With 35% Fewer Output Tokens' (the headline's digits made it a code): a
             # headline name the source never writes is cut to the longest start of it that the source does write
-            if len(e.split()) > 2 and not re.search(r'(?<![\w-])' + re.escape(e) + r'(?![\w-])', body):
-                ws = e.split()
-                e = next((' '.join(ws[:k]) for k in range(len(ws) - 1, 0, -1)
-                          if re.search(r'(?<![\w-])' + re.escape(' '.join(ws[:k])) + r'(?![\w-])', body)), e)
-            if re.search(r'\d|^[A-Z0-9-]{2,}$', e) or mid(e): out.append(e)
+            # Dec 17 (v36): 'NVIDIA and AWS Bring Vera Rubin to ...' made 'AWS Bring Vera Rubin' one name, cut to 'AWS';
+            # every longest run of it that the source writes is a name ('AWS' and 'Vera Rubin')
+            inb = lambda x: re.search(r'(?<![\w-])' + re.escape(x) + r'(?![\w-])', body)
+            parts = [e]
+            if len(e.split()) > 2 and not inb(e):
+                ws, parts, j = e.split(), [], 0
+                while j < len(ws):
+                    k = next((k for k in range(len(ws), j, -1) if inb(' '.join(ws[j:k]))), None)
+                    if k is None: j += 1; continue
+                    x = ' '.join(ws[j:k]); j = k
+                    code = re.fullmatch(r'(?=.*[A-Z])[A-Z0-9-]{2,}|(?=.*\d)(?=.*[A-Za-z])[\w.-]+', x)
+                    # the first run as before; a later run only when it is two or more words or a code ('of', '35',
+                    # 'System' alone are not names)
+                    if re.match(r'[A-Z0-9]', x) and not re.fullmatch(r'[\d.,%]+', x) and (not parts or len(x.split()) > 1 or code):
+                        parts.append(x)
+                if not parts: parts = [e]
+            out += [x for x in parts if re.search(r'\d|^[A-Z0-9-]{2,}$', x) or mid(x)]
         return out
     return f
 
