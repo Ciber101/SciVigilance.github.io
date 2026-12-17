@@ -684,7 +684,9 @@ def run(job):
             try:
                 with torch.inference_mode():
                     w = tts.generate(text, exaggeration=exag, cfg_weight=CFG_WEIGHT, **kw)
-                return trim(w.squeeze().float().cpu().numpy().astype(np.float32))
+                # Dec 17 (v31): a faint click after 'milliseconds.' kept 0.4 s of quiet in the take (0.7 s of silence in the
+                # short); the take's ends are also cut where its loudness falls under -42 dB, as the review measures it
+                return trim_db(trim(w.squeeze().float().cpu().numpy().astype(np.float32)))
             except torch.cuda.OutOfMemoryError:
                 gc.collect(); torch.cuda.empty_cache(); make_room(torch, 3.0)
         raise SystemExit('VOICE_FAILED out of GPU memory')

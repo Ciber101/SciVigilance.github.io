@@ -1776,6 +1776,8 @@ def article_shot(job, story, say, used, want=None, caption=False, loose=False):
     cands = art_cands(job, story, say, 0.35 if loose else 0.9)   # loose (Dec 17): the last choice before a line has nothing
     seen = lambda c: any(u in c[3] or c[3] in u for u in used)       # on screen: a weaker match, or a sentence shown before
     cands = sorted(cands, key=seen) if loose else [c for c in cands if not seen(c)]
+    if loose and used:   # Dec 17 (v31): line 7's own sentence (in a tab panel) came out blank, so it replayed line 6's
+        cands = [c for c in cands if not (used[-1] in c[3] or c[3] in used[-1])]   # crop and underline; line 6's shot stays on instead
     if want: cands.sort(key=lambda c: c[3] != want)
     tries = []
     if caption:
