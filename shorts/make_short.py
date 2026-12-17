@@ -216,7 +216,10 @@ kicker, headline and sub are shown on screen while the line is read; the headlin
 VIEW = re.compile(r"\b(should|must|ought|need(?:s|ed)? to|important|importance|makes? a difference|hope[sd]?|hopeful|believe[sd]?|"
                   r"feel[s]?|proud|excit\w*|thrill\w*|best|worst|great(?:est)?|critical(?:ly)?|essential|urgent(?:ly)?|"
                   r"wonderful|beautiful|amazing|incredible|delighted|pleased|happy|sad|worr(?:y|ied|ies)|fear[s]?|"
-                  r"clearly|obviously|of course|simply|just the beginning|new era|future of|just (?=\d)|only (?=\d+ ?%))\b", re.I)
+                  r"clearly|obviously|of course|simply|just the beginning|new era|future of|just (?=\d)|only (?=\d+ ?%)|"
+                  # Dec 17 (v27): 'Social awareness may matter as much as robot dexterity and data' was the writer's view
+                  r"(?:may|might|could|can|will|would) (?:matter|count)|matter(?:s|ed)? (?:as much|more|most|less)|more important|"
+                  r"key to|the real (?:challenge|problem|test))\b", re.I)
 
 
 def norm_q(s): return re.sub(r'\s+', ' ', re.sub(r'[“”"‘’\']', '', s)).strip().lower()
@@ -885,16 +888,20 @@ def entities(text):
     """Named things in a line: Artemis II, Blue Origin, Mars Sample Return, OTV, Falcon 9 (not dates or sentence starts)."""
     out = []
     for sent in re.split(r'(?<=[.!?;:])\s+', text or ''):
-        toks = re.findall(r"[\w'’.&+-]+", sent)
+        toks = re.findall(r"[\w'’.&+-]+|[()]", sent)
         cur = []
         for i, t in enumerate(toks):
+            if t in '()':   # Dec 17 (v27): 'Intelligent Robots and Systems (IROS)' made 'Systems IROS' a name
+                if cur: out.append(' '.join(cur))
+                cur = []; continue
             w = re.sub(r"['’]s$", '', t).strip(".'’-")
             cap = bool(re.match(r'[A-Z]', w)) or bool(re.fullmatch(r'[A-Z0-9]*[A-Z][A-Z0-9-]*', w))
             num_after = cur and re.fullmatch(r'\d+[A-Za-z]?|[IVX]{1,4}', w)  # Falcon 9, Artemis II
             joiner = cur and w.lower() in ('of', 'de') and i + 1 < len(toks) and re.match(r'[A-Z]', toks[i + 1])
             org = (w.lower() in MONTHS or w.lower() in SENT_START) and i + 1 < len(toks) and ORG_END.fullmatch(toks[i + 1].strip(".,'’"))
             lead = i == 0 and w.lower() in LEAD_WORD and not (i + 1 < len(toks) and re.match(r'[A-Z0-9]', toks[i + 1]))   # a sentence's first word, alone
-            if (cap or num_after or joiner) and not lead and (org or w.lower() not in MONTHS and not (not cur and w.lower() in SENT_START)):
+            # Dec 17 (v27): a caption with no full stop ran into the next sentence: 'Naomi Fitter The keynotes were ...'
+            if (cap or num_after or joiner) and not lead and (org or w.lower() not in MONTHS and not (w.lower() in SENT_START and (not cur or w in ('The', 'This', 'These', 'That', 'Those', 'It', 'Its', 'Her', 'His', 'Their', 'Our', 'We', 'They', 'He', 'She')))):
                 cur.append(w)
             else:
                 if cur: out.append(' '.join(cur))

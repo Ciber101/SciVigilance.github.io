@@ -136,6 +136,20 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
   var sh=document.querySelectorAll('[class*=share],[class*=social],[id*=share],[aria-label*=hare]');   // Dec 17 (v21): share buttons over the photo
   for(var i=0;i<sh.length;i++){ var e=sh[i]; if(e.querySelector('sv-w,img,picture')&&e.querySelectorAll('img').length>3) continue; if(e.querySelector('sv-w')) continue;
    if((e.innerText||'').trim().length<200&&!(e.tagName=='IMG'&&e.naturalWidth>200)) e.style.setProperty('display','none','important'); }
+  // Dec 17 (v27): Robohub's 'share this:' label and its row of share links (no 'share' in any class name)
+  var sl=document.querySelectorAll('a[href*="twitter.com/intent"],a[href*="x.com/intent"],a[href*="linkedin.com/share"],a[href*="facebook.com/sharer"],a[href*="reddit.com/submit"],a[href*="printfriendly"],a[href*="mailto:?"],a[href*="bsky.app/intent"]');
+  for(var i=0;i<sl.length;i++){ var e=sl[i]; if(e.querySelector('sv-w')) continue; var pe=e.parentElement;
+   if(pe&&pe.tagName!='BODY'&&!pe.querySelector('sv-w')&&(pe.innerText||'').trim().length<200) pe.style.setProperty('display','none','important'); else e.style.setProperty('display','none','important'); }
+  var sx=document.querySelectorAll('div,span,p,strong,b');
+  for(var i=0;i<sx.length;i++){ var e=sx[i]; if(e.querySelector('sv-w')) continue; if(/^share( this( (article|story|post))?)?\s*:?$/i.test((e.innerText||'').trim())) e.style.setProperty('display','none','important'); }
+  // Dec 17 (v27): 'tags: events, human-robot interaction' written straight into the story's box: the label, its links
+  // and the commas between them
+  var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), tn, tl=[];
+  while((tn=tw.nextNode())) if(/^\s*(tags|tagged|topics|filed under)\s*:\s*$/i.test(tn.nodeValue)&&tn.nextSibling) tl.push(tn);
+  for(var i=0;i<tl.length;i++){ var n=tl[i], run=[n], m=n.nextSibling, ok=false;
+   while(m&&((m.nodeType==3&&/^[\s,;|]*$/.test(m.nodeValue))||(m.nodeType==1&&m.tagName=='A'&&!m.querySelector('sv-w,img')))){ if(m.nodeType==1) ok=true; run.push(m); m=m.nextSibling; }
+   if(!ok) continue;
+   for(var k=0;k<run.length;k++){ if(run[k].nodeType==3) run[k].nodeValue=''; else run[k].style.setProperty('display','none','important'); } }
   var sb=document.querySelectorAll('[class*=ai-summary],[id*=ai-summary],[class*=ai_summary]');   // a site's AI-written summary box
   for(var i=0;i<sb.length;i++) if(!sb[i].querySelector('sv-w')) sb[i].style.setProperty('display','none','important');
   var o=document.querySelectorAll('figure button,figure [role=button],figure [class*=expand],figure [class*=lightbox],figure [class*=fullscreen],figure [class*=enlarge],figure [class*=zoom]');   // the photo's own expand icon
