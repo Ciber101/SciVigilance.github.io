@@ -56,7 +56,7 @@
   {
    "id": "newsletter",
    "name": "Sunday newsletter",
-   "status": "built, needs the Kit API key",
+   "status": "live, sends to Kit subscribers Sunday 5 AM",
    "enabled": false,
    "when": "Sunday 4:15 AM build, 5:00 AM send (script only, no GPU)",
    "cron": "15 4 * * 0",
