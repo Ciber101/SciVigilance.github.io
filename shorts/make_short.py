@@ -283,12 +283,20 @@ def autofix(lines, source):
     return out
 
 
+RESEARCH_ORG = re.compile(r'\b(University|Universit\w+|Institute|College|School|Academy|Laborator\w+)\b')   # who did the research, never a rival
+
+
 def off_subject(lines, title, body):
     """Lines about another company, robot or person the source only mentions for comparison (Dec 16: the Voxel short
     spent two lines on Figure AI and Sunday). One such line is allowed. Places and the outro don't count."""
+    # Dec 17: a science story whose subject has no name ("Earth's oldest crystals") names the researchers' universities,
+    # places and instruments; there is no named subject to stray from, so only stories about a named one are checked
+    if not S.main_keys(title, entities): return []
     gen = {'ai', 'labs', 'lab', 'robotics', 'inc', 'corp', 'systems', 'technologies', 'dynamics', 'the'}
     def key(e): return frozenset(words(e.lower()) - STOP - gen)
-    def place(e): return re.search(r"\b(in|at|outside|near|across)\s+(?:the\s+)?(?:(?:[A-Z][\w.]*\s)*[A-Z][\w.]*'s\s+)?" + re.escape(e), ' '.join(lines)) is not None
+    def place(e): return re.search(r"\b(in|at|outside|near|across|from)\s+(?:the\s+)?(?:(?:[A-Z][\w.]*\s)*[A-Z][\w.]*'s\s+)?" + re.escape(e), ' '.join(lines)) is not None
+    def name_in_body(e):   # a word that only starts a sentence ("Researchers", "Hot") is a name only where the source capitalizes it mid-sentence
+        return ' ' in e or not re.match(r'[A-Z][a-z]+$', e) or re.search(r'[a-z,]\s+' + re.escape(e) + r'\b', body) is not None
     cnt, be = {}, set(entities(body))
     for e in be:   # 'Figure' inside 'Figure AI' is not counted twice
         n = body.count(e) - sum(body.count(f) for f in be if f != e and e in f)
@@ -299,7 +307,7 @@ def off_subject(lines, title, body):
     bad = []
     for i, l in enumerate(lines):
         if i == len(lines) - 1 and re.search(r'\blike the video\b', l, re.I): continue
-        es = [e for e in entities(l) if key(e) and not place(e)]
+        es = [e for e in entities(l) if key(e) and not place(e) and name_in_body(e) and not RESEARCH_ORG.search(e)]
         if es and not any(key(e) & okw for e in es): bad.append((i, es))
     if len(bad) <= 1: return []
     return [f"lines {', '.join(str(i + 1) for i, _ in bad)} are about {', '.join(e for _, es in bad for e in es)}, not the story's "
