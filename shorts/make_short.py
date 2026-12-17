@@ -659,6 +659,9 @@ VISUAL = set('rocket rockets booster boosters capsule spacecraft satellite satel
 def words(s): return set(re.findall(r'[a-z0-9]{3,}', (s or '').lower()))
 
 
+ORG_END = re.compile(r"Labs?|Robotics|AI|Dynamics|Technologies|Systems|Motors|Intelligence|Inc|Corp")  # Tuesday Labs, Sunday Robotics
+
+
 def entities(text):
     """Named things in a line: Artemis II, Blue Origin, Mars Sample Return, OTV, Falcon 9 (not dates or sentence starts)."""
     out = []
@@ -670,7 +673,8 @@ def entities(text):
             cap = bool(re.match(r'[A-Z]', w)) or bool(re.fullmatch(r'[A-Z0-9]*[A-Z][A-Z0-9-]*', w))
             num_after = cur and re.fullmatch(r'\d+[A-Za-z]?|[IVX]{1,4}', w)  # Falcon 9, Artemis II
             joiner = cur and w.lower() in ('of', 'de') and i + 1 < len(toks) and re.match(r'[A-Z]', toks[i + 1])
-            if (cap or num_after or joiner) and w.lower() not in MONTHS and not (not cur and w.lower() in SENT_START):
+            org = (w.lower() in MONTHS or w.lower() in SENT_START) and i + 1 < len(toks) and ORG_END.fullmatch(toks[i + 1].strip(".,'’"))
+            if (cap or num_after or joiner) and (org or w.lower() not in MONTHS and not (not cur and w.lower() in SENT_START)):
                 cur.append(w)
             else:
                 if cur: out.append(' '.join(cur))
@@ -960,7 +964,7 @@ def story_subjects(story, body):
     named = sorted(count, key=lambda k: (k not in tk, -count[k]))
     subs = [{'about': name[k], 'need': S.ent_key(name[k]), 'kind': 'named', 'q': [name[k]]}
             for k in named if k in tk or count[k] >= 2 or S.OBJ_END.search(name[k])][:7]
-    tt = S.tok(full)
+    tt = S.tok(re.sub(r'\btip of the iceberg\b|\bon the moon about\b|\bstorm of\b|\bwave of\b', ' ', full, flags=re.I))  # idioms
     th = [(S.SCI[i], ph, sum(tuple(tt[j:j + len(ph)]) == ph for j in range(len(tt) - len(ph) + 1))) for i, ph in enumerate(S.SCI_T)]
     th = [t for t in th if t[2]]
     th = [t for t in th if not any(t[0] != o[0] and t[0] in o[0] for o in th)]
