@@ -460,6 +460,8 @@ def classic_spoken(line):
     line = re.sub(r'\s*\(([^()]+)\)\s*([.,;:!?]?)', lambda m: ', ' + m.group(1) + (m.group(2) if m.group(2) in '.!?' and m.group(2) else ', '), line).replace(', ,', ',').strip()
     line = re.sub(r'\b([A-Z]{2,})/(\d+)\b', r'\1-\2', line)            # Dec 17: HTTP/2 said 'H T T P two', TCP/IP 'TCP IP', never 'or'
     line = re.sub(r'\b([A-Z]{2,})/([A-Z]{2,})\b', r'\1 \2', line)
+    line = re.sub(r'(?<![\w.+-])(\d[\d,]*(?:\.\d+)?)[-–](\d[\d,]*(?:\.\d+)?)(?![\w+-]|\.\d)', r'\1 to \2', line)   # 20-30: 'twenty to thirty', as checked
+    line = re.sub(r'(?<![\w.-])(\d[\d,]*(?:\.\d+)?)-(?=[a-z]{2,})', r'\1 ', line)   # Dec 17: '60-dimensional' was read as a code, 'six zero minus'
     if T['rx']: line = T['rx'].sub(lambda m: say[m.group(1)], line)
     # the two things the voice used to read wrong on its own: month short forms (Dec. as 'deck') and unit letters
     line = re.sub(r'\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.(?=\s+\d)', lambda m: MONTH[m.group(1)[:3]], line)
