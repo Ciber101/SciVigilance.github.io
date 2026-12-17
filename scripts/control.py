@@ -178,7 +178,9 @@ def testshort(argv):
         commit, err = push_review(name, job, out, steps.split(','))
         print(f"testshort: {'SHORT_OK' if ok else 'SHORT_FAILED ' + why[:160]} | length {length if length is not None else '-'} s"
               f" | {round((time.time() - t0) / 60, 1)} min | review {commit or 'NOT PUSHED ' + err}")
-        print('CONTROL_OK testshort' if ok and commit else 'CONTROL_FAILED testshort')
+        step = next((l.split('==', 1)[1].strip() for l in reversed(lines) if l.startswith('== ')), '?')   # the last step started
+        print('CONTROL_OK testshort' if ok and commit else
+              f"CONTROL_FAILED testshort: step {step}: {(why if not ok else 'review pack not pushed: ' + err)[:300]}")
         return 0 if ok and commit else 1
     finally:
         try: os.remove(TEST_LOCK)

@@ -114,6 +114,17 @@ def names():
                 e['joined'].add(''.join(re.findall(r"[a-z0-9']+", x.lower())))
             e['check'] = e['check'] or D['check'].get(k)
             e['find'] = e['find'] or D.get('find', {}).get(k) or e['check']
+        L = learned()
+        for wk, e in _VAR.items():   # Dec 17: 'Hera' had one respelling, 'Hairuh', heard as 'Hyrule' in all 8 takes and
+            more = []                # the run stopped. After the listed ones: the name as written, then its dictionary
+            for k in e['keys']:      # sounds respelled (Heer-uh); a respelling that passed before goes first.
+                if re.fullmatch(r'[A-Za-z]+', k):
+                    for ph in sorted(lexicon.cmu().get(k.lower(), ())): more += respell_from_sounds(ph)
+            if wk in L: e['say'].insert(0, L[wk])
+            for x in more:
+                if x not in e['say']: e['say'].append(x)
+            e['say'] = list(dict.fromkeys(e['say']))
+            for x in e['say']: e['joined'].add(''.join(re.findall(r"[a-z0-9']+", x.lower())))
     return _VAR
 
 
@@ -125,7 +136,9 @@ def name_of(w):
 
 def vj(w):
     k = name_of(w)
-    if not k: return set()
+    if not k:   # a sound-based respelling written down as heard counts as right (Dec 17)
+        b = w.removesuffix("'s"); j = {re.sub(r'[^a-z]', '', x.lower()) for x in AUTO.get(b, ())}
+        return j | ({x + "'s" for x in j} if w.endswith("'s") else set())
     return names()[k]['joined'] | ({x + "'s" for x in names()[k]['joined']} if w.endswith("'s") else set())
 
 
@@ -156,6 +169,7 @@ def same_span(r, h, proper=()):
     listed or unknown name that Whisper wrote as two words. Never a long stretch that is merely similar."""
     j, hj = ''.join(r), ''.join(h)
     if j == hj or hj in vj(j): return True
+    if len(r) == 1 and r[0].removesuffix("'s") in AUTO and any(similar(v, hj) for v in vj(r[0])): return True   # 'heer uh'
     if name_of(j) or (len(r) == 1 and not lexicon.in_cmu(r[0])):
         return similar(j, hj) or any(similar(v, hj) for v in vj(j))
     if proper and len(r) == len(h) and all(w in proper for w in r):   # a person's name: 'Ros Shinkle' heard 'Rose Schinkel'
@@ -252,6 +266,65 @@ def respelled(text, fails):
 
 
 
+# Dec 17: a name the voice keeps reading its own way is respelled from its dictionary sounds (Hera, said as
+# 'Hyrule' in all 8 takes, stopped Tommy's own run). Each respelling gets two takes; one that passes is kept in
+# the cache and used first next time, so the run carries on by itself.
+LEARNED = os.path.join(CACHE, 'learned_respellings.json')
+AUTO = {}   # spoken word -> respellings to try, in order
+ARPA_V = {'AA': 'ah', 'AE': 'a', 'AH': 'uh', 'AO': 'aw', 'AW': 'ow', 'AY': 'eye', 'EH': 'eh', 'ER': 'er', 'EY': 'ay',
+          'IH': 'ih', 'IY': 'ee', 'OW': 'oh', 'OY': 'oy', 'UH': 'uu', 'UW': 'oo'}
+ARPA_R = {'IH': 'eer', 'IY': 'eer', 'EH': 'air', 'EY': 'air', 'AE': 'air', 'AA': 'ar', 'AO': 'or', 'OW': 'or',
+          'UH': 'oor', 'UW': 'oor', 'AH': 'ur', 'AY': 'ire', 'AW': 'our'}
+ARPA_C = {'CH': 'ch', 'DH': 'th', 'HH': 'h', 'JH': 'j', 'NG': 'ng', 'SH': 'sh', 'TH': 'th', 'ZH': 'zh', 'Y': 'y'}
+
+
+def respell_from_sounds(ph):
+    """'HH IH R AH' -> ['Heer-uh', 'Heeruh', 'Heera']: one syllable per vowel, said the plain English way."""
+    p, units, i = ph.split(), [], 0
+    while i < len(p):
+        x = p[i]
+        if x in ARPA_V:
+            if x in ARPA_R and i + 1 < len(p) and p[i + 1] == 'R': units.append(('V', ARPA_R[x])); i += 2; continue
+            units.append(('V', ARPA_V[x]))
+        else: units.append(('C', ARPA_C.get(x, x.lower())))
+        i += 1
+    vi = [k for k, u in enumerate(units) if u[0] == 'V']
+    if not vi: return []
+    cuts = [0] + [max(a + 1, b - 1) if b - a > 1 else b for a, b in zip(vi, vi[1:])] + [len(units)]
+    syl = [re.sub(r'(?<=[b-df-hj-np-tv-z])eye', 'y', ''.join(u[1] for u in units[a:b])) for a, b in zip(cuts, cuts[1:])]
+    out = ['-'.join(syl).capitalize(), ''.join(syl).capitalize()]
+    if syl[-1].endswith('uh') and len(syl) > 1: out.append((''.join(syl)[:-2] + 'a').capitalize())
+    return list(dict.fromkeys(out))
+
+
+def learned():
+    try: return json.load(open(LEARNED, encoding='utf-8'))
+    except Exception: return {}
+
+
+def auto_key(w, text):
+    """The word to respell when it keeps failing: a capitalized name in the line that the dictionary knows the
+    sounds of and that has no entry of ours. Small words and missing words are left as they are."""
+    w = w.removesuffix("'s")
+    if name_of(w) or len(w) < 3 or not w.isalpha() or not re.search(r'(?<![\w-])' + w.capitalize() + r"(?![\w-])", text):
+        return None
+    if w not in AUTO:
+        alts = [learned()[w]] if w in learned() else []
+        for ph in sorted(lexicon.cmu().get(w, ())): alts += respell_from_sounds(ph)
+        AUTO[w] = list(dict.fromkeys(alts))
+    return w if AUTO[w] else None
+
+
+def auto_respelled(text, fails):
+    """The line with the next sound-based respelling for each name that keeps failing (two failed takes each)."""
+    for w, n in fails.items():
+        if w not in AUTO or n < 2: continue
+        v = AUTO[w][(n // 2 - 1) % len(AUTO[w])]
+        text = re.sub(r'(?<![\w-])' + w.capitalize() + r"(?=(?:'s)?(?![\w-]))", v, text)
+    return text
+
+
+
 # ------------------------------------------------------------------ what the voice is given (as before the rebuild)
 # Tommy, Dec 16: the voice goes back to how it was made before the rebuild (light changes only: numbers and codes
 # as words, the pronunciation list's respellings, nothing else), with his picked name takes and the word check kept.
@@ -306,6 +379,8 @@ def classic_spoken(line):
     """What the voice is given for a line, the way it was before the rebuild: each word as written, except
     respellings from the list, codes like J0440+2325 or B200 read out, and plain numbers as words."""
     T = classic_table(); say, spell = T['say'], T['spell']
+    # Dec 17: words in brackets were left out in 7 of 8 takes ('16.7 miles (27 kilometers) from'); commas instead
+    line = re.sub(r'\s*\(([^()]+)\)\s*([.,;:!?]?)', lambda m: ', ' + m.group(1) + (m.group(2) if m.group(2) in '.!?' and m.group(2) else ', '), line).replace(', ,', ',').strip()
     if T['rx']: line = T['rx'].sub(lambda m: say[m.group(1)], line)
     # the two things the voice used to read wrong on its own: month short forms (Dec. as 'deck') and unit letters
     line = re.sub(r'\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.(?=\s+\d)', lambda m: MONTH[m.group(1)[:3]], line)
@@ -542,7 +617,10 @@ def run(job):
         is_outro = li == outro_i
         text = sc['outro_say'] if is_outro else line
         exag = sc.get('outro_exaggeration', 0.55) if is_outro else sc.get('exaggeration', EXAGGERATION)
-        ref = tokens(text); best = None; fails = {}
+        ref = tokens(text); best = None; fails = {}; afails = {}
+        for w in ref:   # a respelling that passed in an earlier short is used from the first take
+            k = auto_key(w, text)
+            if k and k in learned(): afails[k] = 2
         new = lexicon.unknown_words(ref)
         if new: print(f'line {li + 1}: not in the dictionary, checking by ear: {new}', flush=True)
         fl = []; tts_normalize.normalize(text, fl)  # names the script had to guess go on the weekly list for Tommy
@@ -554,7 +632,7 @@ def run(job):
             print(f'line {li + 1}: kept outro take, match {match:.2f}' + (f' wrong {bad}' if bad else ''), flush=True)
             if not bad and falls: best = ((0, False, -match), a, heard, match, bad, ok)
         for k in range(0 if best else (OUTRO_TAKES if is_outro else TAKES)):
-            said = respelled(text, fails)
+            said = auto_respelled(respelled(text, fails), afails)
             spoken = classic_spoken(said)
             parts = []
             for si, sent in enumerate(sentences(spoken)):
@@ -571,10 +649,20 @@ def run(job):
                   (f' wrong {bad}' if bad else '') + ('' if falls else ' (ends like a question)'), flush=True)
             for w, v in ok.items():
                 if v is False and name_of(w): fails[name_of(w)] = fails.get(name_of(w), 0) + 1
+                elif v is False and any(b.startswith(w.split()[0] + ' ->') for b in bad if not b.endswith('-> -')):
+                    k = auto_key(w, text)   # heard as another word (not dropped): try its sounds respelled
+                    if k: afails[k] = afails.get(k, 0) + 1
             rank = (len(bad), not falls, -match)
             if best is None or rank < best[0]: best = (rank, a, heard, match, bad, ok)
             if not bad and falls:
                 if is_outro: sf.write(ck + '.wav', a, SR)
+                kept = {w: AUTO[w][(n // 2 - 1) % len(AUTO[w])] for w, n in afails.items() if n >= 2 and w in AUTO}
+                kept.update({w: names()[w]['say'][(n // 2) % len(names()[w]['say'])] for w, n in fails.items()
+                             if n >= 2 and len(names()[w]['say']) > 1})
+                if kept:   # the respelling that worked is used first next time
+                    L = learned(); L.update(kept); os.makedirs(CACHE, exist_ok=True)
+                    json.dump(L, open(LEARNED, 'w', encoding='utf-8'), indent=1)
+                    print(f'line {li + 1}: kept respelling {kept}', flush=True)
                 break
         _, a, heard, match, bad, ok = best
         lexicon.review(job, line, new, ok)
