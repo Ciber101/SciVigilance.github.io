@@ -171,6 +171,16 @@ ROBOT_W = re.compile(r'\b(robot\w*|humanoids?|droids?|exoskeletons?|drones?|auto
                      r'self-driving|manipulators?|grippers?|quadrupeds?|cobots?|embodied)\b', re.I)
 
 
+# Dec 17 (v49): the robot was named SMASH, and its pictures were Super Smash Bros, a riot ('Smash McDonalds'), a 1933 tennis
+# smash and an army gun sight. On the AI and robots slots a one-word name is also an everyday word or another thing's
+# name, so a file found by it counts only when its title, caption or categories also say what kind of story this is.
+SLOT_CTX = {
+    'robots': re.compile(r'\b(robot\w*|humanoids?|androids?|exoskeletons?|quadrupeds?|cobots?|embodied|grippers?|actuators?)\b', re.I),
+    'ai': re.compile(r'\b(AI|A\.I\.|artificial intelligence|machine learning|deep learning|neural|chatbots?|LLMs?|language models?|'
+                     r'GPUs?|chips?|semiconductors?|software|computing|computers?|data ?cent\w*|algorithm\w*|robot\w*|smartphones?)\b', re.I)}
+SLOT_Q = {'robots': 'robot', 'ai': 'AI'}
+
+
 def robot_story(title, body):
     """A robots-slot story is about robots: the title says so, or the opening and the whole text keep coming back to them."""
     if ROBOT_W.search(title): return True
@@ -1554,7 +1564,8 @@ def media(job, slot, story):
         hits.append({'url': story['image']['url'], 'title': story['image'].get('alt') or story['title'], 'desc': story['title'],
                      'kw': '', 'credit': story['image'].get('credit', ''), 'license': 'Public domain', 'src': 'article', 'q': 'article'})
     for x in subs:
-        for q in x['q']:
+        one = x['kind'] == 'named' and slot in SLOT_CTX and all(len(ph) == 1 for ph in x['need'])
+        for q in x['q'] + ([f"{x['q'][0]} {SLOT_Q[slot]}"] if one and x['q'] else []):
             found = []
             if slot == 'space': found += svs_search(q, 8 if x['kind'] == 'place' else 4) + nasa_search(q, 'image', 8) + nasa_search(q, 'video', 3)
             found += commons_search(q, False, 6, svg=x['kind'] == 'place') + commons_search(q, True, 3)
@@ -1582,6 +1593,7 @@ def media(job, slot, story):
         return bool(S.SEEN.search(t) or re.search(r'\b(images?|first light|view|galax\w*|nebula\w*|clusters?|stars?|NGC|deep field)\b', t, re.I)
                     or any(S.has([ph], t) for ph in S.SCI_T))
 
+    not_kind = set()
     def about(m):
         """The story subject this picture's title names, or None. No logos, slates, posters, people at events, promos."""
         t = m.get('title', ''); tk = t + ' ' + m.get('kw', '')
@@ -1601,6 +1613,10 @@ def media(job, slot, story):
             if NOT_PICTURES.search(t) or NOT_PICTURES.search(m.get('kw', '')): return None
             if words(t) & PEOPLE or EVENT.search(tk) or EVENT_T.search(t): return None
             if m.get('video') and (NOT_CLIPS.search(t) or any(int(y) < yr - 8 for y in re.findall(r'\b(?:19|20)\d\d\b', t))): return None
+            if (x['kind'] == 'named' and slot in SLOT_CTX and not m.get('own') and all(len(ph) == 1 for ph in x['need'])
+                    and not SLOT_CTX[slot].search(' '.join((t, (m.get('desc') or '')[:600], m.get('kw', ''))))):
+                if t not in not_kind: not_kind.add(t); print(f"    not this {x['about']} (nothing about {slot} in it): {clip(t, 60)}")
+                continue
             return x
         return None
     got, per, nimg, nvid = [], {}, 0, 0
