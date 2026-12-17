@@ -518,6 +518,9 @@ def classic_spoken(line):
     for w in line.split():
         pre, core, post = re.match(r'^(\W*)(.*?)(\W*)$', w).groups()
         base = re.sub(r"['’]s$", '', core)
+        if re.fullmatch(r'[A-Z]{4,}', base) and core not in say and base not in say and base not in spell and not name_of(base.lower()) \
+                and lexicon.in_cmu(base.lower()):   # Dec 17 (v23): ALLOW, DENY, UNKNOWN (a program's answers) were spelled out
+            out.append(pre + core.lower() + post); continue
         if core in say: out.append(pre + say[core] + post); continue
         if base != core and base in say: out.append(pre + say[base] + "'s" + post); continue
         if (re.search(r'\d', core) and re.search(r'[A-Za-z+]', core) and not re.fullmatch(r'\d+(?:st|nd|rd|th|s)', core)) \

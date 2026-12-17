@@ -648,14 +648,14 @@ LEAN = re.compile(r"(It|Its|They|Their|Them|This|These|That|Those|He|She|His|Her
 def trim_to_fit(lines):
     """A script too long to say by a little: the one line (not the first or last) whose loss fits it with the fewest
     syllables cut; never a line the next one leans on. None when no single line does it."""
-    sy = spoken_syllables(lines)
-    if sy <= MAX_SYLLABLES or len(lines) <= 9: return None
+    sy = spoken_syllables(lines); nw = lambda ls: sum(len(l.split()) for l in ls)
+    if (sy <= MAX_SYLLABLES and nw(lines) <= 152) or len(lines) <= 9: return None   # Dec 17 (v23): 155 words six times over
     best = None
     for i in range(1, len(lines) - 1):
         if LEAN.match(lines[i + 1].strip()): continue
         rest = lines[:i] + lines[i + 1:]
         cut = sy - spoken_syllables(rest)
-        if spoken_syllables(rest) <= MAX_SYLLABLES and sum(len(l.split()) for l in rest) >= 118 and (best is None or cut < best[0]): best = (cut, i)
+        if spoken_syllables(rest) <= MAX_SYLLABLES and 118 <= nw(rest) <= 152 and (best is None or cut < best[0]): best = (cut, i)
     return best and best[1]
 
 
@@ -1185,8 +1185,11 @@ def story_subjects(story, body):
     title = story['title']; full = title + '. ' + body
     count, name = {}, {}
     sents = re.split(r'(?<=[.!?])\s+', full)
+    caps_words = {w for w in re.findall(r'\b[A-Z]{4,}\b', body) if lexicon.in_cmu(w.lower())}   # a program's answers in capitals
+    caps_words = caps_words if len(caps_words) >= 3 else set()   # (one, like DART, is a name)
     for e in title_ents(body)(title) + entities(full):
         if e.lower() in S.COMMON_NAMES or S.PLACE.search(e) or S.OUTLET.search(e) or e.lower().startswith('lagrange'): continue
+        if re.fullmatch(r'[A-Z]{4,}(?: [A-Z]{4,})*', e) and all(w in caps_words for w in e.split()): continue   # Dec 17 (v23): ALLOW, UNKNOWN DENY
         ks = S.ent_key(e)
         if not ks: continue
         rx_ = re.compile(r'(?<![\w-])' + re.escape(e) + r'(?![\w-])')   # mentions, not counting 'Valley said'
