@@ -690,6 +690,7 @@ def run(job):
         """Dec 17: 'Gemini in Antigravity' was written 'Gemini and Antigravity' in every take, whatever the name's
         respelling. Whisper guesses short joining words from meaning, so for 'in' heard as 'and' or 'an' the sounds
         decide: an i-like vowel then n, with no ae vowel and no d, is 'in'."""
+        if ' -> ' not in b: return False   # Dec 17 (v17): a sound check result ('xie sounded like /.../') is not a word pair
         r, h = (x.split() for x in b.split(' -> ', 1))
         if r != ['in'] or h not in (['and'], ['an']): return False
         t0, t1 = WHERE.get(b, (None, None))
@@ -702,6 +703,7 @@ def run(job):
 
     def one_word_ok(b, a16, ref=()):
         """One dictionary word written as another (hills -> hiltz, subduction -> seduction): the sounds decide."""
+        if ' -> ' not in b: return False
         r, h = (x.split() for x in b.split(' -> ', 1))
         if len(r) == 1 and len(h) == 1 and r[0].endswith("'s") and h[0] == r[0][:-2] and any(   # Dec 17: "target's state"
                 a == r[0] and n_ and re.match(r'[szc]', n_) for a, n_ in zip(ref, list(ref[1:]) + [''])):   # the s runs into the next s
