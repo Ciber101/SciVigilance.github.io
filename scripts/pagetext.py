@@ -4,6 +4,10 @@ summary box (the Google blog's "Read AI-generated summary"), which is not the ar
 import re
 
 SUMMARY_BOX = re.compile(r'ai[-_]?summar|summary[-_]?(?:dropdown|copy)|key[-_]?takeaway|tldr|pull[-_]?quote|pullquote', re.I)   # pull quotes repeat the text
+# Dec 17 (v29): IEEE Spectrum's reader comments ('Computerised Robots can interact with human operators...') were read
+# as the article's own text. Comment threads are not the article.
+COMMENTS = re.compile(r'^(?:comments?|commentlist|comment[-_]?(?:list|body|content|section|area|thread|text|wrap\w*|respond)|'
+                      r'comments[-_]?(?:area|list|section|wrap\w*|container|block)|disqus\w*|coral[-_]\w+|spot-?im\w*|viafoura\w*|respond)$', re.I)
 SR_ONLY = re.compile(r'sr[-_]?only|visually[-_]?hidden|screen[-_]?reader|\ba11y\b|assistive|offscreen|hide[-_]?text', re.I)   # Dec 17: text only screen readers say, like "(opens in a new window)"
 
 
@@ -19,7 +23,7 @@ def paragraphs(h):
             super().__init__(convert_charrefs=True); self.st = []; self.out = []; self.cur = None
         def handle_starttag(self, tag, attrs):
             if tag in VOID: return
-            a = dict(attrs); bad = tag in SKIP or bool(SUMMARY_BOX.search((a.get('class') or '') + ' ' + (a.get('id') or '')))
+            a = dict(attrs); bad = tag in SKIP or bool(SUMMARY_BOX.search((a.get('class') or '') + ' ' + (a.get('id') or ''))) or any(COMMENTS.match(x) for x in ((a.get('class') or '') + ' ' + (a.get('id') or '')).split())
             if not bad and (SR_ONLY.search((a.get('class') or '') + ' ' + (a.get('id') or '')) or 'hidden' in a):
                 bad = 'quiet'   # inside a paragraph: left out of the text, the paragraph is kept
             self.st.append((tag, bad))
