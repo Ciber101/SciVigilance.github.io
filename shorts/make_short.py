@@ -813,7 +813,9 @@ REFER = set('it its they their them this these that those he she his her the_sam
 NOT_PICTURES = re.compile(r'\b(slate|logo|logos|insignia|patch|emblem|infographic|graphic|graphics|poster|screenshot|screen shot|'
                           r'document|letter|chart|diagram|fact sheet|media contact|title card|banner|flyer|brochure|seal|'
                           # Dec 17 (v18): 'Magellan Data Superimposed on Pioneer Venus Data' showed as two grey strips on a blur
-                          r'data superimposed|superimposed on|altimetry|radar (?:strips?|swaths?|mosaic)|swaths?|data products?)\b', re.I)
+                          r'data superimposed|superimposed on|altimetry|radar (?:strips?|swaths?|mosaic)|swaths?|data products?|'
+                          # Dec 17 (v19): 'OpenAI Codex extention for VScode', a screen of code, showed for a line about Sora
+                          r'extensions?|extention|vs ?code|IDE|screen ?captures?|user interface|GUI|source code|terminal window|command line)\b', re.I)
 SENT_START = set('the a an it its this that these those they he she we in on at by for with from after before during under over '
                  'each every both all some most their there here when while once now today also and but or so if as to of '
                  'until since about between among within without through into onto per its than then next later earlier'.split())
@@ -1826,6 +1828,14 @@ def shots(job, slot, meta, creds):
     story = jload(os.path.join(job, 'story.json')) or {'title': meta.get('story', '')}
     body = (jload(os.path.join(job, 'source.json')) or {}).get('body', '')
     main = S.main_keys(story['title'], title_ents(body)); sp = S.story_place(story['title'] + ' ' + body)
+    bsents = re.split(r'(?<=[.!?])\s+', body)
+    speakers = {w for e in entities(body) if ' ' in e and any(S.is_sayer(e, x) for x in bsents if e in x) for w in [e]}
+
+    def face(m):
+        """A picture of a person: a portrait or headshot, or a photo named after someone the story quotes."""
+        t = m.get('title', '')
+        return bool(words(t) & PEOPLE or re.search(r'\b(portrait|headshot)\b', t, re.I) or any(n in t for n in speakers)
+                    or re.fullmatch(r"[A-Z][a-z'-]+(?: [A-Z]\.)? [A-Z][a-z'-]+(?: \(\d+\))?(?: \(cropped\))?(?: (?:at|in) .+)?", t.strip()))
     ok_items = usable(job, list(creds))
     sh, ovs, labels, plan, vend, bad, uses, art_used = [], [], [], [], {}, [], {}, []
 
@@ -1908,6 +1918,7 @@ def shots(job, slot, meta, creds):
             fresh = [c for c in cands if c['key'] != prev and not uses.get(c['key'], 0) and clip_ok(c) and not empty_look(job, c) and not same3(c)]
             pm = byk.get(prev, {})
             if fresh: cands = fresh
+            elif face(pm): cands = [c for c in cands if c['key'] != prev]   # Dec 17 (v19): never a closer view of a face
             elif not pm.get('video') and not diagram(pm): detail = True
         cands.sort(key=lambda m: (same3(m), empty_look(job, m), bool(uses.get(m['key'], 0)) and m['key'] != prev, m['key'] in alt,
                                   m['key'] != it.get('key'), not clip_ok(m), S.foreign(m['title'], sub, entities, main),

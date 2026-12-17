@@ -113,16 +113,16 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
    var im=e.querySelectorAll('img'), ok=false; for(var k=0;k<im.length;k++) if(im[k].complete&&im[k].naturalWidth>40) ok=true;
    if(!ok) e.style.setProperty('display','none','important'); }
   // Dec 17 (v8): the site's newsletter box, 'You may like' links and other photo-of-the-day teasers showed in the crop
-  var JUNK=/sign ?up (to|for) (our |the )?newsletters?|newsletter sign ?up|you may like|related (articles|stories|content)|recommended (for you|videos|stories)|more from |most (popular|read)|photo of the day for|subscribe (now|today|to)|join (our|the) (newsletter|club)|follow us on|read more:|trending now|sponsored/i;
+  var JUNK=/sign ?up (to|for) (our |the )?newsletters?|newsletter sign ?up|you may like|related (articles|stories|content)|recommended (for you|videos|stories)|more from |most (popular|read)|photo of the day for|subscribe (now|today|to)|join (our|the) (newsletter|club)|follow us on|read more:|trending now|sponsored|sponsor me|sponsor (&|and) subscribe|more recent articles|^(previous|next)( post| article)?:\s|^this is .{0,200} posted on|^posted .{0,60} (at|on) \d/i;   // Dec 17 (v19): a blog's sidebar, sponsor box and post links
   var c=document.querySelectorAll('div,aside,section,form,ul,figure,a,p');
   for(var i=0;i<c.length;i++){ var e=c[i]; if(e.querySelector('sv-w')||e.tagName=='SV-W') continue;
    var t=(e.innerText||e.textContent||'').trim(); if(t.length>1500) continue;
    if(JUNK.test(t)) e.style.setProperty('display','none','important');
-   else if(/relevant-terms|post-tags|entry-tags|tag-?list|article-tags/i.test(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||''))&&t.length<400) e.style.setProperty('display','none','important');
+   else if(/relevant-terms|post-tags|entry-tags|tag-?list|article-tags|item-tag|metabox|recent-articles|entryfooter|sidebar/i.test(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||''))&&t.length<400) e.style.setProperty('display','none','important');
    else if(t.length<400&&/^(topics|tags|filed under|related topics)\s*(:|\n)|^when you (buy|purchase|shop) (through|via|using) (links|our links)|we may earn (a small |an affiliate )?commission/i.test(t)) e.style.setProperty('display','none','important'); }   // Dec 17 (v17): the page's tag row and affiliate note at the end
   var hh=document.querySelectorAll('h2,h3,h4,h5,strong,b');   // Dec 17 (v18): 'For More Information' and its links, after the story
   for(var i=0;i<hh.length;i++){ var e=hh[i]; if(e.querySelector('sv-w')) continue;
-   if(!/^(for more information|more information|further reading|learn more|references|sources|related links|more on this)\s*:?$/i.test((e.innerText||'').trim())) continue;
+   if(!/^(for more information|more information|further reading|learn more|references|sources|related links|more on this|more recent articles|recent articles|recent posts|related posts)\s*:?$/i.test((e.innerText||'').trim())) continue;
    var blk=(e.tagName=='STRONG'||e.tagName=='B')&&e.parentElement&&e.parentElement.tagName=='P'?e.parentElement:e;
    for(var n=blk;n;n=n.nextElementSibling){ if(n.querySelector&&n.querySelector('sv-w')) break; n.style.setProperty('display','none','important'); } }
   var hc=document.querySelectorAll('div,aside,section,p');   // a 'Verified human-written by ...' or 'Made by humans' card
