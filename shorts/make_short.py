@@ -1216,6 +1216,12 @@ def story_subjects(story, body):
         big = next((k2 for k2 in count if 1 < len(k2) <= 3 and k2[-1] == k[0] and re.fullmatch(r"(?:[A-Z][\w.'-]*\s?)+", name[k2])
                     and not set(k2) & NOT_NAME_PART and not opener(name[k2])), None)
         if big: count[big] += count.pop(k); tk |= {big} if k in tk else set(); name.pop(k, None); short_of[big] = k
+    # Dec 17 (v25): 'Artemis IV' (named twice) and 'NASA's Artemis program' were each counted once, so the Moon landing
+    # story had no named subject. A one-word name that opens just one longer name adds its mentions to it (not its pictures).
+    for k in [k for k in count if len(k) == 1]:
+        if re.search(r'\b' + re.escape(name[k].lower()) + r'\b', full): continue   # a plain word ('Around 28')
+        longer = [k2 for k2 in count if len(k2) == 2 and k2[0] == k[0] and not opener(name[k2])]
+        if len(longer) == 1 and re.fullmatch(r'\d{1,3}|[ivx]{1,4}', longer[0][1]): count[longer[0]] += count[k]   # 'Artemis IV'
     # Dec 17 (v18): 'A dead NASA Mars orbiter' made 'NASA Mars' the subject, and NASA's Mars pictures (a rover's wheels,
     # Isaacman at Airbus) showed for the Odyssey orbiter. A name made only of agencies and planets comes after a real one.
     gen = lambda k: set(S.tok(name[k])) <= GENERIC_NAME
@@ -1251,8 +1257,13 @@ def story_subjects(story, body):
     th = [t for t in th if t[2] > 1 or S.has([t[1]], title) or not all(hyp.search(x) for x in sents if S.has([t[1]], x))]
     th = [t for t in th if not any(t[0] != o[0] and t[0] in o[0] for o in th)]
     main = subs[0]['about'] if subs else ''
+    # Dec 17 (v25): 'crater' on a Moon landing story found Mars craters first. On a story about the Moon (and no other
+    # world), surface things are searched as the Moon's.
+    nb = [b for b in S.BODIES.findall(full) if b not in ('Halley', 'Andromeda')]
+    moon = len(re.findall(r'\b(?:Moon|lunar)\b', full, re.I)) >= 4 and not any(nb.count(b) >= 2 for b in set(nb))
     for word, ph, n in sorted(th, key=lambda t: -t[2])[:6]:
-        subs.append({'about': word, 'need': [ph], 'kind': 'thing', 'q': [word] + ([f'{main} {word}'] if main else [])})
+        lq = [f'lunar {word}', f'Moon {word}'] if moon and word in ('crater', 'volcano', 'rover', 'lander') else []
+        subs.append({'about': word, 'need': [ph], 'kind': 'thing', 'q': lq + [word] + ([f'{main} {word}'] if main else [])})
     sp = S.story_place(full)
     if sp:
         n = sp if isinstance(sp, str) else ''
@@ -1276,7 +1287,7 @@ def usable(job, creds):
         c = r['lines'][k] if k < len(r['lines']) else 0
         m['self'] = round(c, 3); m['neg'] = round(r.get('neg', 0), 3); m['neg_what'] = r.get('neg_what')
         if empty_look(job, m): continue   # reads as a dark screen in the card
-        ob = S.other_body(m['title'], told)   # Dec 17 (v8): 'Deimos Over Mars' showed for a line about Didymos
+        ob = S.other_body(m['title'], told, m.get('desc', ''))   # Dec 17 (v8): 'Deimos Over Mars' showed for a line about Didymos
         if ob: print(f"    not used (shows {ob}, which the story doesn't name): {clip(m['title'], 60)}"); continue
         if m.get('text') or (c >= CLIP_MIN and c > r.get('neg', 0) + CLIP_MARGIN): out.append(m)
         else: print(f"    not used (looks like '{r.get('neg_what')}' {m['neg']} more than its title {m['self']}): {clip(m['title'], 60)}")

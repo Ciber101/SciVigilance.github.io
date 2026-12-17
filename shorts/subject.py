@@ -149,9 +149,15 @@ BODIES = re.compile(r'\b(Mercury|Venus|Mars|Martian|Jupiter|Jovian|Saturn|Uranus
                     r'Didymos|Dimorphos|Halley|Andromeda)\b')
 
 
-def other_body(title, story_text):
+def other_body(title, story_text, desc=''):
     """A planet, moon or asteroid a picture's title names that the story never does ('Deimos Over Mars' for a Didymos
     story, Dec 17), or None. Such a picture shows something else, however well the rest of its title fits."""
+    # Dec 17 (v25): 'Gullies of Matara Crater' and 'Victoria crater from HiRise' (both Mars) showed on a Moon landing
+    # story. Their titles don't say Mars; the first sentence of their description does ('Gullies on Martian sand dunes').
+    d1 = re.split(r'(?<=[.!?])\s+', (desc or '').strip())[0] if desc else ''
+    d1 = re.sub(r'\b(?:(?:Moon|Earth|Moon and|Earth and) )?to Mars\b|\bMoon to Mars\b', ' ', d1)   # 'Moon to Mars' plans name no picture of Mars
+    for b in BODIES.findall(d1):
+        if not re.search(r'\b' + {'Martian': '(?:Mars|Marti)', 'Jovian': '(?:Jupit|Jovia)'}.get(b, b[:5]), story_text or ''): return b
     for b in BODIES.findall(title or ''):
         if not re.search(r'\b' + b[:5], story_text or ''): return b
     for b in SURFACE.findall(title or ''):   # Dec 17 (v14): 'Black Holes in Caloris' (pits on Mercury) for a black hole story
