@@ -279,6 +279,29 @@ def autofix(lines, source):
     return out
 
 
+def off_subject(lines, title, body):
+    """Lines about another company, robot or person the source only mentions for comparison (Dec 16: the Voxel short
+    spent two lines on Figure AI and Sunday). One such line is allowed. Places and the outro don't count."""
+    gen = {'ai', 'labs', 'lab', 'robotics', 'inc', 'corp', 'systems', 'technologies', 'dynamics', 'the'}
+    def key(e): return frozenset(words(e.lower()) - STOP - gen)
+    def place(e): return re.search(r"\b(in|at|outside|near|across)\s+(?:the\s+)?(?:(?:[A-Z][\w.]*\s)*[A-Z][\w.]*'s\s+)?" + re.escape(e), ' '.join(lines)) is not None
+    cnt, be = {}, set(entities(body))
+    for e in be:   # 'Figure' inside 'Figure AI' is not counted twice
+        n = body.count(e) - sum(body.count(f) for f in be if f != e and e in f)
+        cnt[key(e)] = cnt.get(key(e), 0) + max(n, 0)
+    top = max(cnt.values() or [0])
+    ok = {key(e) for e in entities(title)} | {k for k, c in cnt.items() if c >= max(3, 0.4 * top)}   # its main people too
+    okw = set().union(*ok) if ok else set()
+    bad = []
+    for i, l in enumerate(lines):
+        if i == len(lines) - 1 and re.search(r'\blike the video\b', l, re.I): continue
+        es = [e for e in entities(l) if key(e) and not place(e)]
+        if es and not any(key(e) & okw for e in es): bad.append((i, es))
+    if len(bad) <= 1: return []
+    return [f"lines {', '.join(str(i + 1) for i, _ in bad)} are about {', '.join(e for _, es in bad for e in es)}, not the story's "
+            f"main subject; keep at most one line on them and spend the rest on the main subject"]
+
+
 def check(out, source):
     errs = []
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
@@ -515,6 +538,7 @@ def write(job, story, creds):
                 'beats': [{k: str(r.get(k, '') or '') for k in ('kicker', 'headline', 'sub')} for r in rows]}
         flat['lines'] = autofix(flat['lines'], body)
         errs, lines = check(flat, body)
+        errs += off_subject(flat['lines'], story['title'], body)
         print(f'  write try {attempt + 1} ({who}): {"ok" if not errs else str(len(errs)) + " problems"}')
         for e in errs[:14]: print('    ' + e)
         if not errs: break
