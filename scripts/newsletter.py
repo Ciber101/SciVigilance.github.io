@@ -6,11 +6,12 @@
   python scripts/newsletter.py draft [--date D] build, then save it as an unsent draft in Kit (needs the Kit API key)
   python scripts/newsletter.py auto  [--date D] send if autosend is on, otherwise save a draft (the schedule uses this)
   python scripts/newsletter.py send  [--date D] build, then schedule it in Kit for Sunday 5:00 AM PT.
-                                                Only runs when work/newsletter_autosend.txt says yes (Tommy's call).
+                                                Only runs when scripts/newsletter_autosend.txt says yes (Tommy's call).
 Last line: NEWSLETTER_OK ... or NEWSLETTER_FAILED ...  (exit 0 / 1)
 Kit API key: env SV_KIT_API_KEY, or the file ~/.scivigil/kit_api_key (never in the repo).
 """
 import datetime, html, json, os, re, subprocess, sys, urllib.request
+from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import writer  # noqa: E402
 
@@ -317,6 +318,12 @@ def kit_broadcast(issue, d, send_at=None):
     return b.get('id')
 
 
+def autosend_on():
+    """Tommy's call (Dec 17: "send it by itself"). yes = the Sunday run sends, anything else = draft only."""
+    f = os.path.join(ROOT, 'scripts', 'newsletter_autosend.txt')
+    return os.path.exists(f) and open(f).read().strip().lower() == 'yes'
+
+
 def main(argv):
     cmd = argv[0] if argv else ''
     date = today_pt()
@@ -325,8 +332,10 @@ def main(argv):
         if cmd == 'collect':
             print(f'NEWSLETTER_OK collected {collect()} new stories'); return 0
         if cmd == 'auto':
-            ok = os.path.join(WORK, 'newsletter_autosend.txt')
-            cmd = 'send' if os.path.exists(ok) and open(ok).read().strip().lower() == 'yes' else 'draft'
+            # Send only on Sunday's run; any other run (a test, Run now on a weekday) saves a draft.
+            now = datetime.datetime.now(ZoneInfo('America/Los_Angeles'))
+            sunday_run = date == now.date() and date.weekday() == 6
+            cmd = 'send' if autosend_on() and sunday_run else 'draft'
         if cmd not in ('build', 'draft', 'send'): print(__doc__); return 2
         d0 = os.path.join(WORK, 'newsletter', date.isoformat())
         if cmd in ('draft', 'send') and os.path.exists(os.path.join(d0, 'kit.json')):
@@ -336,13 +345,13 @@ def main(argv):
         if cmd == 'build':
             print(f'NEWSLETTER_OK built {n} stories: {d}'); return 0
         if cmd == 'send':
-            ok = os.path.join(WORK, 'newsletter_autosend.txt')
-            if not (os.path.exists(ok) and open(ok).read().strip().lower() == 'yes'):
-                print('NEWSLETTER_FAILED autosend is off (work/newsletter_autosend.txt), saved nothing to Kit'); return 1
-            from zoneinfo import ZoneInfo
-            send_at = datetime.datetime.combine(date, datetime.time(5, 0), ZoneInfo('America/Los_Angeles')).astimezone(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+            if not autosend_on():
+                print('NEWSLETTER_FAILED autosend is off (scripts/newsletter_autosend.txt), saved nothing to Kit'); return 1
+            five = datetime.datetime.combine(date, datetime.time(5, 0), ZoneInfo('America/Los_Angeles'))
+            five = max(five, datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=5))   # a late run sends soon after
+            send_at = five.astimezone(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
             bid = kit_broadcast(issue, d, send_at)
-            print(f'NEWSLETTER_OK scheduled in Kit for 5:00 AM PT, broadcast {bid}'); return 0
+            print(f'NEWSLETTER_OK scheduled in Kit for {five.astimezone(ZoneInfo("America/Los_Angeles")):%I:%M %p} PT, broadcast {bid}'); return 0
         bid = kit_broadcast(issue, d)
         print(f'NEWSLETTER_OK draft saved in Kit, broadcast {bid}, not sent'); return 0
     except SystemExit as x:
