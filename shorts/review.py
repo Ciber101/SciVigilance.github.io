@@ -197,7 +197,7 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
     for a, b in gaps:
         if b - a > 0.6 and b < last_word: P.append(f'{a:.1f} to {b:.1f} s: {b - a:.1f} s of silence')
     if total - last_word > 0.8: P.append(f'{total - last_word:.1f} s after the last word')
-    if not 45 <= total <= 66: P.append(f'length {total:.1f} s')
+    if not 45 <= total <= 60: P.append(f'length {total:.1f} s, over a minute' if total > 60 else f'length {total:.1f} s')   # shorts stay under 60 s
     for i, v in enumerate(rep or []):
         if v and (v.get('wrong') or v.get('question_tone')): P.append(f"line {i + 1}: voice {'said ' + str(v['wrong']) + ' wrong' if v.get('wrong') else 'sounds like a question'}")
     checked = {v.get('line') for v in rep or [] if v}   # Dec 17: a line every word of which passed the voice check is

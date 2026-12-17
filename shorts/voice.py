@@ -149,6 +149,7 @@ def sound_key(w):
     for a, b in (('sch', 'sh'), ('ph', 'f'), ('ck', 'k'), ('qu', 'kw'), ('q', 'k'), ('x', 'ks'), ('z', 's'), ('dg', 'j')):
         w = w.replace(a, b)
     w = re.sub(r'c(?=[eiy])', 's', w).replace('c', 'k')
+    w = re.sub(r'^[aeiouy]+', 'a', w)        # a first vowel sound: any vowel letter ('Ikotas' heard 'Ecotas')
     w = re.sub(r'(?<=.)[aeiouyw]+', '', w)   # vowels after the first letter
     w = re.sub(r'(?<=[^s])h', '', w)          # silent h, but keep sh
     return re.sub(r'(.)\1+', r'\1', w)
@@ -457,6 +458,8 @@ def classic_spoken(line):
     T = classic_table(); say, spell = T['say'], T['spell']
     # Dec 17: words in brackets were left out in 7 of 8 takes ('16.7 miles (27 kilometers) from'); commas instead
     line = re.sub(r'\s*\(([^()]+)\)\s*([.,;:!?]?)', lambda m: ', ' + m.group(1) + (m.group(2) if m.group(2) in '.!?' and m.group(2) else ', '), line).replace(', ,', ',').strip()
+    line = re.sub(r'\b([A-Z]{2,})/(\d+)\b', r'\1-\2', line)            # Dec 17: HTTP/2 said 'H T T P two', TCP/IP 'TCP IP', never 'or'
+    line = re.sub(r'\b([A-Z]{2,})/([A-Z]{2,})\b', r'\1 \2', line)
     if T['rx']: line = T['rx'].sub(lambda m: say[m.group(1)], line)
     # the two things the voice used to read wrong on its own: month short forms (Dec. as 'deck') and unit letters
     line = re.sub(r'\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.(?=\s+\d)', lambda m: MONTH[m.group(1)[:3]], line)

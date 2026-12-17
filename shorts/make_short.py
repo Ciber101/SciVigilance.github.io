@@ -33,7 +33,7 @@ import datetime, hashlib, html, json, math, os, random, re, shutil, subprocess, 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 os.environ.setdefault('SV_JOB', 'shorts-writer')
-import pagetext, sv_llm, writer  # noqa: E402
+import pagetext, sv_llm, tts_normalize, writer  # noqa: E402
 sys.path.insert(0, HERE)
 import subject as S  # noqa: E402
 
@@ -150,7 +150,7 @@ No first person (I, we, our, us). No questions to the viewer. No dashes. Plain w
 Return JSON only:
 {"title": "YouTube title, max 70 characters, plain facts",
  "lines": [{"say": "the narration sentence", "kicker": "2 to 5 words", "headline": "1 to 4 words", "sub": "3 to 7 words or empty"}]}
-9 to 11 lines, 125 to 148 words in total (the video must stay under 60 seconds).
+9 to 11 lines, 125 to 148 words in total (the video must stay under 60 seconds; names said letter by letter, like G P T or H T T P, take longer to say, so use fewer words when the story has them).
 kicker, headline and sub are shown on screen while the line is read; the headline is a short fact from the line (a number with its unit, a name, a place). They only say what that line says: no number the line doesn't say."""
 
 
@@ -314,12 +314,25 @@ def off_subject(lines, title, body):
             f"main subject; keep at most one line on them and spend the rest on the main subject"]
 
 
+MAX_SYLLABLES = 290   # Dec 17 tests, voice with the outro: 259 syllables ran 53.8 s, 290 ran 57.9 s, 296 ran 59.2 s, 307 ran 62.6 s
+
+
+def spoken_syllables(lines):
+    """Syllables as the voice says the lines: numbers, codes and spelled letters written out (each letter one)."""
+    t = tts_normalize.normalize(' '.join(lines), [], respell=False).lower()
+    return sum(max(1, len(re.findall(r'[aeiouy]+', w[:-1] if len(w) > 2 and w.endswith('e') and not w.endswith('le') else w)))
+               for w in re.findall(r"[a-z]+", t))
+
+
 def check(out, source):
     errs = []
     lines = [l.strip() for l in out.get('lines', []) if isinstance(l, str) and l.strip()]
     n = sum(len(l.split()) for l in lines)
     if not 9 <= len(lines) <= 11: errs.append(f'{len(lines)} lines, need 9 to 11')
     if not 118 <= n <= 152: errs.append(f'{n} words, need 125 to 148')   # under 60 s with the outro (Dec 16: 155 words ran 60.2 s)
+    sy = spoken_syllables(lines)   # Dec 17: 152 words with 'H T T P two' and 'G P T six' ran 62.6 s: what is said counts
+    if sy > MAX_SYLLABLES: errs.append(f'the lines take too long to say ({sy} syllables spoken, keep it under {MAX_SYLLABLES}); '
+                                       f'shorten the longest lines so the video stays under 60 seconds')
     for i, l in enumerate(lines):
         if writer.FIRST_PERSON.search(l): errs.append(f'line {i + 1} uses first person')
         if not writer.opinion_free(l, source): errs.append(f'line {i + 1} has an opinion or hype word: {l}')

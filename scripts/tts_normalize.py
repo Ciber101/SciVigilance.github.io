@@ -281,6 +281,7 @@ def normalize(text, flags=None, respell=True):
     t = re.sub(r'\b\d{1,3}(?:,\d{3})+\b', lambda m: num(m[0]), t)
     t = re.sub(r'\b(19[5-9]\d|20[0-5]\d)\b', lambda m: year(m[1]), t)
     # 12. tokens: camelCase acronyms, letter+digit names, acronyms
+    t = re.sub(r'\b([A-Z]{2,})/(\d+|[A-Z]{2,})\b', r'\1 \2', t)   # Dec 17: HTTP/2 is 'H T T P two', TCP/IP 'T C P I P', never 'or'
     t = re.sub(r'([a-z])([A-Z]{2,})', r'\1 \2', t)
     t = re.sub(r"[A-Za-z]*\d[A-Za-z\d]*(?:'s)?", lambda m: alnum(m[0], D, flags), t)
     t = re.sub(r"\b([A-Z][A-Z&]{1,})(s|'s)?\b", lambda m: acronym(m[1], m[2] or '', D, flags), t)
