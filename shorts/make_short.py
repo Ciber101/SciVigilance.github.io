@@ -129,27 +129,29 @@ def pick(job, slot):
         old += [(jload(os.path.join(par, d, 'story.json'), {}) or {}).get('title', '') for d in os.listdir(par)
                 if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job)]
     seen = [words(t) for t in [u['title'] for u in used] + old if t]
+    # pages already made into a short (or a test), by url, so a reworded title of the same article is not picked again
+    urls = set()
+    for x in used + [x for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]:
+        if isinstance(x, dict): urls |= {x.get('url')} | {y.get('url') for y in x.get('sources', []) or [] if isinstance(y, dict)}
+    if os.path.basename(os.path.normpath(job)).startswith('short-test-'):
+        for d in os.listdir(par):
+            if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job):
+                urls |= {y.get('url') for y in (jload(os.path.join(par, d, 'story.json'), {}) or {}).get('sources', []) or []}
+    for f in SLOT_FILES[slot]:   # the slot's own stories under the site's longer titles
+        urls |= {y.get('url') for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []) for y in st.get('sources', [])
+                 if words(st['title']) and any(len(words(st['title']) & o) / max(1, len(words(st['title']))) > 0.5 for o in seen)}
     cands = []
     for f in SLOT_FILES[slot]:
         for s in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []):
             if s.get('tag') not in SLOT_TAGS[slot]: continue
             if ROUNDUP.search(s.get('title', '') + ' ' + s.get('url', '') + ' ' + ' '.join(x.get('url', '') for x in s.get('sources', []) or [])):
                 continue   # Dec 17: a weekly video roundup gave a script about the column, its editor and an events calendar
+            if any(x.get('url') in urls for x in s.get('sources', []) or [] if isinstance(x, dict)): continue   # Dec 17 (v15): same article, reworded title
             w = words(s['title'])
             if any(len(w & o) / max(1, len(w)) > 0.5 for o in seen): continue
             rank = (s.get('date', ''), 1 if slot == 'space' and s.get('tag') == 'Space' else 0)
             cands.append((rank, s))
     if not cands:   # Dec 17: every story of the slot was used; take the newest unused one from the site's wider news list
-        urls = set()
-        for x in used + [x for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]:
-            if isinstance(x, dict): urls |= {x.get('url')} | {y.get('url') for y in x.get('sources', []) or [] if isinstance(y, dict)}
-        if os.path.basename(os.path.normpath(job)).startswith('short-test-'):
-            for d in os.listdir(par):
-                if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job):
-                    urls |= {y.get('url') for y in (jload(os.path.join(par, d, 'story.json'), {}) or {}).get('sources', []) or []}
-        for f in SLOT_FILES[slot]:   # the slot's own stories under the site's longer titles
-            urls |= {y.get('url') for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []) for y in st.get('sources', [])
-                     if words(st['title']) and any(len(words(st['title']) & o) / max(1, len(words(st['title']))) > 0.5 for o in seen)}
         lt = jload(os.path.join(ROOT, 'data', 'latest.json'), {}) or {}
         pool = lt.get('robots', []) if slot == 'robots' else lt.get('ai', []) if slot == 'ai' else \
             [a for a in lt.get('articles', []) if set(a.get('tags') or []) & set(SLOT_TAGS['space'])]
@@ -1861,7 +1863,7 @@ def finish(job, slot, meta, creds):
     desc += ['', 'Images: ' + '; '.join(who)[:400], '',
              {'space': '#space #science #shorts', 'ai': '#AI #tech #shorts', 'robots': '#robotics #robots #shorts'}[slot]]
     open(os.path.join(job, 'desc.txt'), 'w', encoding='utf-8').write('\n'.join(desc))
-    used = jload(USED, []); used.append({'title': meta.get('story', ''), 'slot': slot, 'job': job, 'date': datetime.date.today().isoformat()})
+    used = jload(USED, []); used.append({'title': meta.get('story', ''), 'sources': [{'url': x.get('url')} for x in srcs if isinstance(x, dict)], 'slot': slot, 'job': job, 'date': datetime.date.today().isoformat()})
     os.makedirs(os.path.dirname(USED), exist_ok=True); jsave(USED, used[-300:])
 
 
