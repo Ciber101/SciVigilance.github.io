@@ -367,8 +367,11 @@ def check(out, source):
     if not 9 <= len(lines) <= 11: errs.append(f'{len(lines)} lines, need 9 to 11')
     if not 118 <= n <= 152: errs.append(f'{n} words, need 125 to 148')   # under 60 s with the outro (Dec 16: 155 words ran 60.2 s)
     sy = spoken_syllables(lines)   # Dec 17: 152 words with 'H T T P two' and 'G P T six' ran 62.6 s: what is said counts
-    if sy > MAX_SYLLABLES: errs.append(f'the lines take too long to say ({sy} syllables spoken, keep it under {MAX_SYLLABLES}); '
-                                       f'shorten the longest lines so the video stays under 60 seconds')
+    if sy > MAX_SYLLABLES:   # Dec 17 (v16): name the lines to cut, so the next try edits them instead of starting over
+        lng = sorted(range(len(lines)), key=lambda i: -spoken_syllables([lines[i]]))[:3]
+        errs.append(f'the lines take too long to say ({sy} syllables spoken, keep it under {MAX_SYLLABLES}, so cut at least {sy - MAX_SYLLABLES + 5}); '
+                    f'shorten the longest lines ' + ', '.join(f'line {i + 1} ({spoken_syllables([lines[i]])})' for i in sorted(lng))
+                    + ' so the video stays under 60 seconds')
     for i, l in enumerate(lines):
         if writer.FIRST_PERSON.search(l): errs.append(f'line {i + 1} uses first person')
         if not writer.opinion_free(l, source): errs.append(f'line {i + 1} has an opinion or hype word: {l}')
@@ -584,6 +587,24 @@ def place_script(lines, creds, story, body):
     return out
 
 
+LENGTH_ERR = re.compile(r'syllables spoken|words, need|lines, need')
+LEAN = re.compile(r"(It|Its|They|Their|Them|This|These|That|Those|He|She|His|Her|Both|The pair|The two|Also|Instead)\b")
+
+
+def trim_to_fit(lines):
+    """A script too long to say by a little: the one line (not the first or last) whose loss fits it with the fewest
+    syllables cut; never a line the next one leans on. None when no single line does it."""
+    sy = spoken_syllables(lines)
+    if sy <= MAX_SYLLABLES or len(lines) <= 9: return None
+    best = None
+    for i in range(1, len(lines) - 1):
+        if LEAN.match(lines[i + 1].strip()): continue
+        rest = lines[:i] + lines[i + 1:]
+        cut = sy - spoken_syllables(rest)
+        if spoken_syllables(rest) <= MAX_SYLLABLES and sum(len(l.split()) for l in rest) >= 118 and (best is None or cut < best[0]): best = (cut, i)
+    return best and best[1]
+
+
 def write(job, story, creds):
     """Qwen writes the whole script from the article alone, like a normal news short (Tommy, Dec 16); the pictures
     are placed afterward (place_script, then shots)."""
@@ -592,9 +613,10 @@ def write(job, story, creds):
     srcs = story.get('sources', [])
     user = (f"STORY: {story['title']}\nDATE: {story.get('date', '')}\nSOURCES: {', '.join(s['name'] for s in srcs)}\n\n"
             f"SOURCE TEXT:\n{body[:14000]}")
-    errs, flat = [], {'lines': []}
+    errs, flat, last = [], {'lines': []}, None
     for attempt in range(6):
-        u = user + ('' if not errs else '\n\nYOUR LAST ANSWER FAILED THESE CHECKS, FIX THEM:\n- ' + '\n- '.join(errs[:14]))
+        u = user + ('' if not errs else (('\n\nYOUR LAST ANSWER (edit it; keep the lines that passed):\n' + json.dumps(last, ensure_ascii=False))
+                                         if last else '') + '\n\nYOUR LAST ANSWER FAILED THESE CHECKS, FIX THEM:\n- ' + '\n- '.join(errs[:14]))
         try: out, who = sv_llm.ask_json('short_script', SYSTEM, u)
         except Exception as e:   # Dec 16: the local model's engine crashed mid answer once; the next try works
             print(f'  write try {attempt + 1}: the model stopped ({str(e)[:120]}), trying again'); errs = errs or ['no answer']
@@ -606,6 +628,13 @@ def write(job, story, creds):
         flat['lines'] = autofix(flat['lines'], body)
         errs, lines = check(flat, body)
         errs += off_subject(flat['lines'], story['title'], body)
+        if errs and all(LENGTH_ERR.search(e) for e in errs):   # Dec 17 (v16): 300 of 290 syllables four times; a script drops one line
+            cut = trim_to_fit(flat['lines'])
+            if cut is not None:
+                t = {'title': flat['title'], 'lines': flat['lines'][:cut] + flat['lines'][cut + 1:], 'beats': flat['beats'][:cut] + flat['beats'][cut + 1:]}
+                e2, _ = check(t, body); e2 += off_subject(t['lines'], story['title'], body)
+                if not e2: print(f'  write try {attempt + 1}: too long, line {cut + 1} left out to fit: {flat["lines"][cut]}'); flat, errs = t, []
+        last = {'title': flat['title'], 'lines': [dict(b, say=l) for l, b in zip(flat['lines'], flat['beats'])]} if errs else None
         print(f'  write try {attempt + 1} ({who}): {"ok" if not errs else str(len(errs)) + " problems"}')
         for e in errs[:14]: print('    ' + e)
         if not errs: break
