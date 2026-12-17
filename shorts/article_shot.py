@@ -35,16 +35,38 @@ function hide(){
 var wrapped=false, firstW=null, lastW=null, figM=null, VW=%d;
 function wrap(){   // Dec 16: each word of the sentence gets its own marker, painted one view below the word by the page itself,
   hide();          // so a late font or picture that moves the text moves the markers with it (measuring once went stale)
-  var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n, full='', map=[], sp=true;
-  while(n=w.nextNode()){
-   var p=n.parentElement; if(!p)continue; var t=p.tagName; if(t=='SCRIPT'||t=='STYLE'||t=='NOSCRIPT'||t=='TEXTAREA')continue;
-   if(!p.offsetParent) continue;
-   var s=n.nodeValue;
-   for(var k=0;k<s.length;k++){var c=s[k]; if(/\s/.test(c)){ if(!sp){full+=' '; map.push([n,k]); sp=true;} } else { full+=norm(c); map.push([n,k]); sp=false; } }
+  var full, map;
+  function collect(all){
+   var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n, sp=true; full=''; map=[];
+   while(n=w.nextNode()){
+    var p=n.parentElement; if(!p)continue; var t=p.tagName; if(t=='SCRIPT'||t=='STYLE'||t=='NOSCRIPT'||t=='TEXTAREA'||t=='TEMPLATE')continue;
+    if(!all&&!p.offsetParent) continue;
+    var s=n.nodeValue;
+    for(var k=0;k<s.length;k++){var c=s[k]; if(/\s/.test(c)){ if(!sp){full+=' '; map.push([n,k]); sp=true;} } else { full+=norm(c); map.push([n,k]); sp=false; } }
+   }
   }
   var tg=''; for(var k=0;k<TARGET.length;k++){var c=TARGET[k]; tg+=/\s/.test(c)?' ':norm(c);} tg=tg.replace(/ +/g,' ').trim();
-  var at=full.indexOf(tg), len=tg.length;
-  if(at<0){ var h=tg.slice(0,Math.min(70,tg.length)); at=full.indexOf(h); len=h.length; }
+  var at, len;
+  function find(){ at=full.indexOf(tg); len=tg.length;
+   if(at<0){ var h=tg.slice(0,Math.min(70,tg.length)); at=full.indexOf(h); len=h.length; } }
+  collect(false); find(); var hiddenText=false;
+  if(at<0&&tg){ collect(true); find(); hiddenText=true; }
+  if(at>=0&&tg){   // Dec 17: the Google blog keeps its article in a part only its own script shows (or fades in); show it
+   {
+    var seen=[];
+    for(var k=at;k<at+len;k++){ var e=map[k][0].parentElement; if(seen.indexOf(e)>=0)continue; seen.push(e);
+     for(;e&&e!==document.body;e=e.parentElement){ var cs=getComputedStyle(e);
+      if(e.hasAttribute('hidden')) e.removeAttribute('hidden');
+      if(e.getAttribute('aria-hidden')=='true') e.removeAttribute('aria-hidden');
+      if(cs.display=='none') e.style.setProperty('display','block','important');
+      if(cs.visibility=='hidden') e.style.setProperty('visibility','visible','important');
+      if(cs.opacity=='0') e.style.setProperty('opacity','1','important');
+      if(cs.maxHeight!='none'&&parseFloat(cs.maxHeight)<50) e.style.setProperty('max-height','none','important');
+      if(cs.height=='0px') e.style.setProperty('height','auto','important');
+      if(cs.transform&&cs.transform!='none'&&e.hasAttribute('data-reveal-animation')) e.style.setProperty('transform','none','important'); } }
+    if(hiddenText){ collect(false); find(); }
+   }
+  }
   if(at<0||!tg){ if(PHOTO){ pOnly=true; return true; } document.title='SV_NOTFOUND'; return false; }
   var segs=[], i0=at, j=0;          // [node, start, end, word number], one per text node a word touches
   for(var k=at;k<=at+len;k++){
