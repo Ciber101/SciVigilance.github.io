@@ -1,0 +1,38 @@
+"""An article page's own paragraphs, for every script that reads articles (site writer, summaries, shorts).
+Leaves out scripts, menus, headers, footers, side boxes, figures and forms, and (Dec 17) a site's own AI-written
+summary box (the Google blog's "Read AI-generated summary"), which is not the article and is not checked."""
+import re
+
+SUMMARY_BOX = re.compile(r'ai[-_]?summar|summary[-_]?(?:dropdown|copy)|key[-_]?takeaway|tldr', re.I)
+
+
+def paragraphs(h):
+    """The article's paragraphs, leaving out what scripts, menus and boxes hold, and (Dec 17) a site's own
+    AI-written summary box (the Google blog's 'Read AI-generated summary'), which is not the article."""
+    from html.parser import HTMLParser
+    VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
+    SKIP = {'script', 'style', 'nav', 'footer', 'header', 'aside', 'figure', 'form', 'noscript', 'template'}
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True); self.st = []; self.out = []; self.cur = None
+        def handle_starttag(self, tag, attrs):
+            if tag in VOID: return
+            a = dict(attrs); bad = tag in SKIP or bool(SUMMARY_BOX.search((a.get('class') or '') + ' ' + (a.get('id') or '')))
+            self.st.append((tag, bad))
+            if tag == 'p' and self.cur is None and not any(b for _, b in self.st): self.cur = []
+        def handle_endtag(self, tag):
+            if tag in VOID: return
+            while self.st:
+                t, _ = self.st.pop()
+                if t == 'p' and self.cur is not None and not any(x == 'p' for x, _ in self.st):
+                    self.out.append(re.sub(r'\s+', ' ', ''.join(self.cur)).strip()); self.cur = None
+                if t == tag: break
+        def handle_data(self, d):
+            if self.cur is not None: self.cur.append(d)
+    q = P()
+    try: q.feed(h); q.close()
+    except Exception: pass
+    return q.out
+
+

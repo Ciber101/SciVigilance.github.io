@@ -13,6 +13,7 @@ as fallback) only turns source text into plain sentences. Guards, same spirit as
   - blocklisted terms / urls (data/blocklist.json) are never written
 If writing fails, the previous files are kept as they are."""
 import argparse, concurrent.futures, datetime, html, json, os, re, sys, time, urllib.request
+import pagetext  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sv_llm
@@ -59,8 +60,7 @@ def page_text(url, limit):
         h = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read(1500000).decode('utf8', 'ignore')
     except Exception:
         return ''
-    h = re.sub(r'<(script|style|nav|footer|header|aside|figure|form)[^>]*>.*?</\1>', ' ', h, flags=re.S | re.I)
-    ps = [html.unescape(re.sub(r'<[^>]+>', ' ', p)) for p in re.findall(r'<p[^>]*>(.*?)</p>', h, re.S | re.I)]
+    ps = pagetext.paragraphs(h)   # Dec 17: a site's AI summary box is left out
     ps = [re.sub(r'\s+', ' ', p).strip() for p in ps]
     ps = [p for p in ps if len(p) > 80 and not BOILER.search(p)]
     return ' '.join(ps)[:limit]
@@ -89,8 +89,7 @@ def page_info(url, limit):
     except Exception:
         return {'desc': '', 'body': ''}
     desc = _meta_desc(h)
-    h = re.sub(r'<(script|style|nav|footer|header|aside|figure|form)[^>]*>.*?</\1>', ' ', h, flags=re.S | re.I)
-    ps = [html.unescape(re.sub(r'<[^>]+>', ' ', p)) for p in re.findall(r'<p[^>]*>(.*?)</p>', h, re.S | re.I)]
+    ps = pagetext.paragraphs(h)   # Dec 17: a site's AI summary box is left out
     ps = [re.sub(r'\s+', ' ', p).strip() for p in ps]
     return {'desc': desc, 'body': ' '.join(p for p in ps if len(p) > 80 and not BOILER.search(p))[:limit]}
 

@@ -2,7 +2,8 @@
 """On-site explainers for news cards. Local CPU model (Qwen2.5-3B-Instruct Q4, llama.cpp) on the box.
 Cache: data/summaries.json keyed by article URL; only new items are summarized; stale entries pruned.
 Outputs with long verbatim overlap (>=10 consecutive words) with the source text are rejected (no explainer)."""
-import json, os, re, sys, html, time, urllib.request
+import json, os, re, sys, time, urllib.request
+import pagetext  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'data'); OUT = os.path.join(DATA, 'summaries.json')
 MODEL = os.environ.get('SV_LLM', '/workspace/llm/m3.gguf')
@@ -15,8 +16,7 @@ def page_text(url):
         h = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15).read(800000).decode('utf8', 'ignore')
     except Exception:
         return ''
-    h = re.sub(r'<(script|style|nav|footer|header|aside|figure)[^>]*>.*?</\1>', ' ', h, flags=re.S | re.I)
-    ps = [html.unescape(re.sub(r'<[^>]+>', ' ', p)) for p in re.findall(r'<p[^>]*>(.*?)</p>', h, re.S | re.I)]
+    ps = pagetext.paragraphs(h)   # Dec 17: a site's AI summary box is left out
     ps = [re.sub(r'\s+', ' ', p).strip() for p in ps]
     ps = [p for p in ps if len(p) > 80 and not BOILER.search(p)]
     return ' '.join(ps)[:2200]

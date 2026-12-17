@@ -33,7 +33,7 @@ import datetime, hashlib, html, json, math, os, random, re, shutil, subprocess, 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 os.environ.setdefault('SV_JOB', 'shorts-writer')
-import sv_llm, writer  # noqa: E402
+import pagetext, sv_llm, writer  # noqa: E402
 sys.path.insert(0, HERE)
 import subject as S  # noqa: E402
 
@@ -1290,37 +1290,7 @@ JUNK = re.compile(r'newsletter|terms (?:&|and) conditions|privacy policy|sign ?u
                   r'find out more|get .{0,20}access|join the club', re.I)   # the site's own boxes, not the article (v8)
 
 
-SUMMARY_BOX = re.compile(r'ai[-_]?summar|summary[-_]?(?:dropdown|copy)|key[-_]?takeaway|tldr', re.I)
-
-
-def page_paragraphs(h):
-    """The article's paragraphs, leaving out what scripts, menus and boxes hold, and (Dec 17) a site's own
-    AI-written summary box (the Google blog's 'Read AI-generated summary'), which is not the article."""
-    from html.parser import HTMLParser
-    VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
-    SKIP = {'script', 'style', 'nav', 'footer', 'header', 'aside', 'figure', 'form', 'noscript', 'template'}
-
-    class P(HTMLParser):
-        def __init__(self):
-            super().__init__(convert_charrefs=True); self.st = []; self.out = []; self.cur = None
-        def handle_starttag(self, tag, attrs):
-            if tag in VOID: return
-            a = dict(attrs); bad = tag in SKIP or bool(SUMMARY_BOX.search((a.get('class') or '') + ' ' + (a.get('id') or '')))
-            self.st.append((tag, bad))
-            if tag == 'p' and self.cur is None and not any(b for _, b in self.st): self.cur = []
-        def handle_endtag(self, tag):
-            if tag in VOID: return
-            while self.st:
-                t, _ = self.st.pop()
-                if t == 'p' and self.cur is not None and not any(x == 'p' for x, _ in self.st):
-                    self.out.append(re.sub(r'\s+', ' ', ''.join(self.cur)).strip()); self.cur = None
-                if t == tag: break
-        def handle_data(self, d):
-            if self.cur is not None: self.cur.append(d)
-    q = P()
-    try: q.feed(h); q.close()
-    except Exception: pass
-    return q.out
+page_paragraphs = pagetext.paragraphs
 
 
 def page_sentences(h):
