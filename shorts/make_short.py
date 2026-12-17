@@ -41,7 +41,7 @@ HOME = os.path.expanduser('~')
 SHORTS_DIR = os.environ.get('SV_SHORTS_DIR', os.path.join(HOME, 'ShortsRender'))
 VOICE_DIR = os.environ.get('SV_VOICE_DIR', os.path.join(SHORTS_DIR, 'voicetest'))
 USED = os.path.join(ROOT, 'work', 'shorts_used.json')
-UA = {'User-Agent': 'SciVigilShorts/1.0 (science news shorts; contact via site)'}
+UA = {'User-Agent': 'SciVigilShorts/1.1 (https://scivigilance.github.io; science news shorts) python-urllib'}
 STEPS = ['pick', 'media', 'rank', 'write', 'place', 'voice', 'shots', 'mix', 'render', 'review']
 SLOT_FILES = {'space': ['science_stories.json', 'top_stories.json'], 'ai': ['ai_stories.json', 'top_stories.json'],
               'robots': ['robot_stories.json', 'top_stories.json']}
@@ -61,18 +61,33 @@ def jsave(p, o): json.dump(o, open(p, 'w', encoding='utf-8'), ensure_ascii=False
 
 
 def get(url, timeout=30, binary=False):
-    """Fetch, with two more tries after a busy reply (Wikimedia and SVS answer 429 or 5xx when busy)."""
+    """Fetch, with more tries after a busy reply (Wikimedia and SVS answer 429 or 5xx when busy). Wikimedia files are
+    paced a second apart: render 35 (Dec 16) lost Roman's own pictures and its 360 animation to 429s in a row."""
     import time, urllib.error
     url = re.sub(r'[^\x00-\x7f]', lambda c: urllib.parse.quote(c.group()), url)   # 'California’s' in a file name
-    for n in range(3):
+    wm = 'wikimedia.org' in (urllib.parse.urlparse(url).hostname or '')
+    for n in range(5 if wm else 3):
+        if wm:
+            gap = 1.2 - (time.time() - get.last); get.last = time.time()
+            if gap > 0: time.sleep(gap)
         try:
             r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read()
             return r if binary else r.decode('utf-8', 'ignore')
         except urllib.error.HTTPError as e:
-            if e.code not in (429, 500, 502, 503, 504) or n == 2: raise
+            if e.code not in (429, 500, 502, 503, 504) or n == (4 if wm else 2): raise
+            ra = e.headers.get('Retry-After', '') if e.headers else ''
+            time.sleep(min(60, int(ra)) if ra.isdigit() else 5 + 10 * n); continue
         except (urllib.error.URLError, TimeoutError, ConnectionError):
-            if n == 2: raise
+            if n == (4 if wm else 2): raise
         time.sleep(3 + 7 * n)
+
+
+get.last = 0.0
+
+
+def why(e):
+    """'HTTPError 429' rather than just 'HTTPError', so a failed download says what refused it."""
+    return f"{type(e).__name__}{' ' + str(e.code) if getattr(e, 'code', None) else ''}"
 
 
 # Every picture and clip a short used is kept here, so a later story on the same subject still finds it on a day
@@ -579,12 +594,12 @@ def nasa_asset(m):
 
 def commons_search(q, video=False, n=6, svg=False):
     api = ('https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20'
-           '&prop=imageinfo&iiprop=url|extmetadata|size|mime' + ('' if video else '&iiurlwidth=2400') +
+           '&prop=imageinfo&iiprop=url|extmetadata|size|mime' + ('' if video else '&iiurlwidth=1920') +
            '&gsrsearch=' + urllib.parse.quote(q + (' filetype:video' if video else ' filetype:bitmap')))
     import time; time.sleep(0.7)   # Wikimedia answers 429 to many searches in a row
     try: pages = json.loads(get(api)).get('query', {}).get('pages', {})
     except Exception as e:
-        print(f'    Commons search failed ({type(e).__name__}): {q}'); return []
+        print(f'    Commons search failed ({why(e)}): {q}'); return []
     out = []
     for p in sorted(pages.values(), key=lambda p: p.get('index', 99)):
         ii = (p.get('imageinfo') or [{}])[0]; em = ii.get('extmetadata', {})
@@ -592,7 +607,7 @@ def commons_search(q, video=False, n=6, svg=False):
         if not OK_LIC.match(lic) or ii.get('width', 0) < 1000 and not (svg and 'svg' in ii.get('mime', '')): continue
         if video and ii.get('size', 0) > 250e6: continue
         if not video and 'jpeg' not in ii.get('mime', '') and 'png' not in ii.get('mime', '') and not (svg and 'svg' in ii.get('mime', '')): continue
-        out.append({'url': ii.get('url') if video else (ii.get('thumburl') or ii['url']),
+        out.append({'url': ii.get('url') if video else (ii.get('thumburl') or ii['url']), 'orig': ii.get('url'),
                     'title': p['title'].replace('File:', '').rsplit('.', 1)[0].replace('_', ' '),
                     'desc': clean_html(em.get('ImageDescription', {}).get('value', ''))[:600],
                     'kw': clean_html(em.get('Categories', {}).get('value', '')).replace('|', ' '),
@@ -719,7 +734,7 @@ EVENT = re.compile(r'\b(arrival|arrives|arrived|media day|encapsulat\w*|ceremony
 # people at an event, read from a title only: a Commons category ('American Astronomical Society') is no event (Dec 16:
 # these words in the categories threw out Roman's own 360 and beauty pass animations)
 EVENT_T = re.compile(r'\b(celebrat\w*|first light viewing|viewing party|watch party|AGU|symposium|conference|town hall|'
-                     r'plaque|ceremony|signing)\b', re.I)
+                     r'plaque|ceremony|signing|photo op|comic ?con|galaxycon|fan expo|convention|expo)\b', re.I)
 PEOPLE_DESC = re.compile(r'\b(attendees?|audience|speaks|spoke|presents|presented|presentation|panelists?|looks? on|'
                          r'watch(es|ed)? as|guests?|employees?|crowd|applau\w*|poses?|posing)\b', re.I)
 NOT_CLIPS = re.compile(r'\b(interview|lecture|talk|talks|webinar|q ?& ?a|show|episode|podcast|live|livestream|broadcast|'
@@ -729,6 +744,7 @@ COMMON = set('sun earth moon space star stars sky planet planets rocket satellit
 
 def fetch_image(m, path, keep_text=False):
     urls = [m['url']] if m.get('url') else (nasa_assets(m)[:3] if m.get('src') == 'nasa' else [])
+    if m.get('orig') and m['orig'] not in urls and urls: urls.append(m['orig'])   # the full file when the thumbnail is refused
     if not urls: return None
     lf = os.path.join(LIB, m['file']) if m.get('file') else ''
     size, url = None, urls[0]
@@ -736,7 +752,7 @@ def fetch_image(m, path, keep_text=False):
         try: size = save_img(open(lf, 'rb').read() if lf and os.path.exists(lf) else get(url, 60, True), path); break
         except Exception as e: err = e
     else:
-        print(f"    could not download ({type(err).__name__}): {clip(m.get('title', ''), 60)}"); return None
+        print(f"    could not download ({why(err)}): {clip(m.get('title', ''), 60)}"); return None
     if not size: return None
     from PIL import Image
     import textcheck
@@ -750,12 +766,21 @@ def fetch_video(m, path):
     url = m.get('url') or (nasa_asset(m) if m.get('src') == 'nasa' else None)
     if not url: return None
     lf = os.path.join(LIB, m['file']) if m.get('file') else ''
-    try:
-        data = open(lf, 'rb').read() if lf and os.path.exists(lf) else get(url, 240, True)
-        if len(data) > 250e6: return None
-        open(path, 'wb').write(data); w, h, dur = probe(path)
+    svs = re.search(r'\bSVS ?(\d{4,6})\b', m.get('title', '') + ' ' + (m.get('desc') or ''))
+    tries = [url] + ([u for u in svs_movies(svs.group(1)) if u != url] if svs else [])
+    data, err = None, None
+    for u in tries:   # Commons copies of NASA animations fail on busy days; the SVS original is the same animation
+        try:
+            data = open(lf, 'rb').read() if lf and os.path.exists(lf) else get(u, 240, True)
+            if len(data) > 250e6: data = None; continue
+            url = u; break
+        except Exception as e: err = e
+    if not data:
+        if err: print(f"    could not download clip ({why(err)}): {clip(m.get('title', ''), 60)}")
+        return None
+    try: open(path, 'wb').write(data); w, h, dur = probe(path)
     except Exception as e:
-        print(f"    could not download clip ({type(e).__name__}): {clip(m.get('title', ''), 60)}"); return None
+        print(f"    could not read clip ({why(e)}): {clip(m.get('title', ''), 60)}"); return None
     if w < 960 or dur < 3:
         print(f"    clip too small or short ({w}px, {dur:.0f} s): {clip(m.get('title', ''), 60)}"); os.remove(path); return None
     import textcheck
@@ -771,6 +796,9 @@ def gov(url):
     return h.endswith('.gov') or h.endswith('.mil')
 
 
+SPACEY = re.compile(r"\b(telescopes?|space|spacecraft|NASA|Goddard|JPL|galax\w*|nebula\w*|stars?|stellar|clusters?|NGC|LEDA|Abell|"
+                    r"planet\w*|exoplanet\w*|orbit\w*|astronom\w*|astrophys\w*|cosmic|cosmos|universe|survey|imaged|infrared|"
+                    r"satellites?|Lagrange|L2|supernova\w*|black holes?|dark (matter|energy))\b", re.I)
 NASA_CREDIT = re.compile(r"\b(NASA|Goddard|JPL|Caltech/IPAC|STScI)\b")
 NOT_PD_CREDIT = re.compile(r"\b(Getty|Shutterstock|AFP|Reuters|AP Photo|Alamy|Future|ESO|ESA|CSA|JAXA|SpaceX|Blue Origin|"
                            r"Roscosmos|CNSA|CC BY|Wikimedia|Tesla|Boston Dynamics|Figure|Unitree)\b", re.I)
@@ -859,6 +887,23 @@ def nasa_recent(q, year, n=24):
                         'license': 'Public domain', 'video': False, 'src': 'nasa', 'own': True, 'date': meta.get('date_created', '')[:10]})
     out.sort(key=lambda m: m['date'], reverse=True)
     return out[:n]
+
+
+def svs_movies(sid):
+    """The mp4 files of one SVS page, 1920 wide first (4K files can pass 250 MB)."""
+    try: d = json.loads(get(f'https://svs.gsfc.nasa.gov/api/{sid}', 30))
+    except Exception: return []
+    files = []
+
+    def walk(x):
+        if isinstance(x, dict):
+            u = x.get('url')
+            if isinstance(u, str) and u.lower().endswith('.mp4'): files.append((u, int(x.get('width') or 0)))
+            for v in x.values(): walk(v)
+        elif isinstance(x, list):
+            for v in x: walk(v)
+    walk(d)
+    return [u for u, w in sorted(files, key=lambda f: (abs(f[1] - 1920), -f[1])) if w >= 960][:3]
 
 
 def svs_search(q, n=4):
@@ -984,6 +1029,14 @@ def media(job, slot, story):
     for m in hits: uniq.setdefault(m.get('href') or m.get('url'), m)
     hits = list(uniq.values())
     yr = datetime.date.today().year
+    if slot == 'space' and main_need and all(len(ph) == 1 for ph in main_need):
+        # a one-word name ('Roman') also names other things: render 35 showed a Holy Roman Empire war flag. A file that
+        # names it with nothing about space (telescope, galaxy, NASA) in its title, caption or categories is not it.
+        keep = [m for m in hits if not S.has(main_need, m.get('title', '')) or m.get('own') or
+                SPACEY.search(' '.join((m.get('title', ''), m.get('desc') or '', m.get('kw', ''))))]
+        for m in hits:
+            if m not in keep: print(f"    not this {first}: {clip(m.get('title', ''), 60)}")
+        hits = keep
 
     def seen_by_main(m):
         """A picture the story's main subject took (Roman's Fornax A), not a picture of it: its title names the subject and
