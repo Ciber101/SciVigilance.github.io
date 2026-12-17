@@ -213,6 +213,9 @@ NUMWORDS = set('zero oh one two three four five six seven eight nine ten eleven 
                'eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion'.split())
 
 
+def rs_money(ref): return any(w in ('dollar', 'dollars', 'cent', 'cents') for w in ref)
+
+
 def compare(ref, hyp, proper=()):
     """Every word counts. ref: written words; hyp: heard words, plain or (word, start, end). Returns
     (match 0-1, words said wrong or missing or added, {word: heard right}, {ref index: (start, end)}).
@@ -221,6 +224,10 @@ def compare(ref, hyp, proper=()):
     if not any(ref[i] == 'to' and ref[i - 1] in NUMWORDS and ref[i + 1] in NUMWORDS for i in range(1, len(ref) - 1)):
         # Dec 17 (v16): Whisper wrote '1214' as '1200-14', read back as 'to'; a 'to' between numbers the line never has
         hyp = [x for i, x in enumerate(hyp) if not (x[0] == 'to' and 0 < i < len(hyp) - 1 and hyp[i - 1][0] in NUMWORDS and hyp[i + 1][0] in NUMWORDS)]
+    if not rs_money(ref):
+        # Dec 17 (v43): Whisper wrote '321 billion' as '$321 billion' in all 8 takes, read back as an added 'dollars'
+        # after the number; the voice never says a money word the line doesn't have
+        hyp = [x for i, x in enumerate(hyp) if not (x[0] in ('dollar', 'dollars') and i > 0 and hyp[i - 1][0] in NUMWORDS)]
     WHERE.clear(); rs = set(ref); joined = []; i = 0
     while i < len(hyp):  # Whisper joins or splits compounds ("web page" / "webpage")
         if i + 1 < len(hyp) and hyp[i][0] + hyp[i + 1][0] in rs and hyp[i][0] not in rs:
