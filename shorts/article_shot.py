@@ -128,6 +128,10 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
   var hc=document.querySelectorAll('div,aside,section,p');   // a 'Verified human-written by ...' or 'Made by humans' card
   for(var i=0;i<hc.length;i++){ var e=hc[i]; if(e.querySelector('sv-w')) continue; var t=(e.innerText||'').trim();
    if(t.length<400&&/verified human[- ]written|made by humans|human-written by/i.test(t)) e.style.setProperty('display','none','important'); }
+  var ft=document.querySelectorAll('footer,nav,[role=contentinfo],[role=navigation],div,ul,section');   // Dec 17 (v19): the site footer (copyright, year archive links)
+  for(var i=0;i<ft.length;i++){ var e=ft[i]; if(e.querySelector('sv-w')) continue; var t=(e.innerText||'').trim(), tg=e.tagName;
+   var ys=0, as=e.querySelectorAll('a'); for(var k=0;k<as.length;k++) if(/^(19|20)\d\d$/.test((as[k].innerText||'').trim())) ys++;
+   if(/^(FOOTER|NAV)$/.test(tg)||/^(contentinfo|navigation)$/.test(e.getAttribute('role')||'')||(t.length<1500&&!e.querySelector('img,picture,figure')&&(ys>=5||(/\u00a9|copyright/i.test(t)&&as.length>=3)))) e.style.setProperty('display','none','important'); }
   var sb=document.querySelectorAll('[class*=ai-summary],[id*=ai-summary],[class*=ai_summary]');   // a site's AI-written summary box
   for(var i=0;i<sb.length;i++) if(!sb[i].querySelector('sv-w')) sb[i].style.setProperty('display','none','important');
   var o=document.querySelectorAll('figure button,figure [role=button],figure [class*=expand],figure [class*=lightbox],figure [class*=fullscreen],figure [class*=enlarge],figure [class*=zoom]');   // the photo's own expand icon
