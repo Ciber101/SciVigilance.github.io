@@ -1596,6 +1596,19 @@ def assign_sentences(job, story, says):
     return out
 
 
+def own_clause(txt, say, boxes):
+    """Dec 17 (v17): 'co-founded by Arsalan Mousavian, Clemens Eppner, and Christopher Xie; Mousavian and Eppner worked
+    together at Nvidia ...': the line says only the first part, and the underline ran on through the second. Of a
+    sentence in parts (;), only the parts the line says are underlined."""
+    parts = re.split(r'(?<=;)\s+', txt)
+    if len(parts) < 2 or len(boxes) != len(txt.split()): return boxes
+    sw, spans, j = stems(say), [], 0
+    for p_ in parts:
+        m_ = len(p_.split()); st = stems(p_); spans.append((j, j + m_, len(st & sw) >= max(2, 0.3 * len(st)))); j += m_
+    if all(x[2] for x in spans) or not any(x[2] for x in spans): return boxes
+    return [b if any(a_ <= q < b_ and ok for a_, b_, ok in spans) else None for q, b in enumerate(boxes)]
+
+
 def split_at(txt, say_a, say_b):
     """Where the second of two lines that share one sentence starts in it: after the last word only the first line
     says, at the first word only the second says."""
@@ -1743,6 +1756,11 @@ def shots(job, slot, meta, creds):
             return True
         a = article_shot(job, story, say, art_used, want.get(i), caption=i == 0 and not loose, loose=loose)
         if not a: return False
+        if i == 0 and want.get(0) and a['text'] != want[0]:   # Dec 17 (v17): line 1 shows the lead photo, so the sentence kept for
+            rest = {k: lines[k].get('text', '') for k in range(1, n) if (show[k] or {}).get('kind') == 'a'}   # it is free: line 8
+            want.clear(); want.update(assign_sentences(job, story, rest))   # got a weak one while line 1's matched it
+        if a['boxes'] and not k:
+            a['boxes'] = own_clause(a['text'], say, a['boxes'])
         sh.append([t0, 'article', a['img'], a['boxes'], round(max(0.0, w_[0][1] - t0), 2), round(max(0.5, w_[-1][2] - t0), 2), a['source'], a['date'], a.get('fig')])
         labels.append([t0, t1, ''])
         plan.append({'line': i + 1, 'kind': 'article', 'key': None, 'about': about or 'the article', 'source': a['source'], 'text': a['text'],

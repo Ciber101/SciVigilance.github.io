@@ -578,6 +578,35 @@ def _no_gap(path, im, y0, ya, sc):
     return y0
 
 
+def source_pill(d, s):
+    src, date = (s[6] if len(s) > 6 else '') or '', s[7] if len(s) > 7 else ''
+    pill = '  ·  '.join(x for x in (src.upper(), nice_date(date)) if x)
+    if pill:
+        pf = font('bold', 30); tw = d.textlength(pill, font=pf)
+        d.rounded_rectangle((36, 30, 36 + tw + 48, 84), 27, fill=(*ORANGE, 255))
+        d.text((60, 57), pill, font=pf, fill=(*WHITE, 255), anchor='lm')
+
+
+def photo_frame(im, fig, s):
+    """The article's own photo alone (its caption wasn't text on the page): the photo whole, held still, on a soft
+    blurred copy of itself, with the source pill. Nothing of the page around it (share bar, header strip)."""
+    key = ('photo', id(im), tuple(fig))
+    if key not in _ART:
+        x0, y0, x1, y1 = (int(round(v)) for v in fig)
+        ph = im.crop((x0 + 2, y0 + 2, x1 - 2, y1 - 2)); pw, phh = ph.size
+        top = 100
+        f = min(MEDIA_W / pw, (MEDIA_H - top) / phh); nw, nh = int(pw * f), int(phh * f)
+        c = max(MEDIA_W / pw, MEDIA_H / phh)
+        bg = ph.resize((int(pw * c) + 1, int(phh * c) + 1), Image.BILINEAR)
+        bg = bg.crop(((bg.width - MEDIA_W) // 2, (bg.height - MEDIA_H) // 2, (bg.width - MEDIA_W) // 2 + MEDIA_W,
+                      (bg.height - MEDIA_H) // 2 + MEDIA_H)).filter(ImageFilter.GaussianBlur(28))
+        bg = Image.fromarray((np.asarray(bg).astype(np.float32) * 0.45).astype(np.uint8))
+        bg.paste(ph.resize((nw, nh), Image.LANCZOS), ((MEDIA_W - nw) // 2, top + (MEDIA_H - top - nh) // 2))
+        _ART[key] = bg.convert('RGBA')
+    fg = _ART[key].copy(); source_pill(ImageDraw.Draw(fg), s)
+    return card(page(), np.asarray(fg.convert('RGB')).astype(np.float32), MEDIA_Y)
+
+
 def article_frame(job, s, t):
     """s = [t, 'article', picture, word boxes, a0, a1, source, date, photo box]: the real article page (article_shot.py), with a thin
     orange underline drawn under the article's sentence while the line is said (Tommy, Dec 16)."""
@@ -594,6 +623,7 @@ def article_frame(job, s, t):
         if lines and abs(lines[-1][2] - b[3]) < 6 and b[0] > lines[-1][0]: lines[-1][1] = b[2]
         else: lines.append([b[0], b[2], b[3]])
     fig = s[8] if len(s) > 8 and s[8] else None
+    if not bx and fig: return photo_frame(im, fig, s)   # Dec 17 (v17): the photo alone showed the page's share bar under it
     ya, yb = (bx[0][1], bx[-1][3]) if bx else (fig[3] + 20, fig[3] + 60)   # the photo alone (its caption wasn't text)
     top = 0.30 * wh                                                    # where the sentence starts in the view
     pill = 150 / sc                                                    # the top of the view fades out under the source pill
