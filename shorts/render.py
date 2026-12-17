@@ -590,13 +590,14 @@ def article_frame(job, s, t):
         ys = ya + (yb - ya - wh * 0.62) * (q * q * (3 - 2 * q))
         y0 = ys - top
     if not bx: y0 = fig[1] - pill; still = False                       # the photo alone: it holds still under the pill
-    elif fig and fig[3] <= ya:                                         # Dec 17: the article's own photo above the sentence
+    elif fig and fig[3] <= ya + 12:                                    # Dec 17: the article's own photo above the sentence (its caption
+        # right under it: the photo's box runs a few pixels past the photo, so the caption's top can sit inside it)
         yf = fig[1] - pill; still = False
         if yb + 40 - yf <= wh: y0 = yf                                 # both fit: the page holds still, photo and sentence
         else:                                                          # they don't: the photo first, then a smooth scroll
             e = min(1.0, max(0.0, (t - 1.0) / 1.2))                    # down to the sentence, a second into the line
             y0 = yf + (max(yf, y0) - yf) * e * e * (3 - 2 * e)
-    elif fig and fig[1] >= yb and yb - ya <= wh * 0.62:               # the photo just below: the sentence a little higher,
+    elif fig and fig[1] >= yb - 12 and yb - ya <= wh * 0.62:               # the photo just below: the sentence a little higher,
         y1 = fig[3] + 10 - wh                                          # and where both don't fit, the view follows the pen
         if y1 <= ya - pill - 10: y0 = max(y0, y1); bottom = fig[3] + 10   # down so the photo comes in as the sentence is read
         else:
