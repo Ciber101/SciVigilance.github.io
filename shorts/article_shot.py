@@ -108,6 +108,8 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
   for(var i=0;i<c.length;i++){ var e=c[i]; if(e.querySelector('sv-w')||e.tagName=='SV-W') continue;
    var t=(e.innerText||e.textContent||'').trim(); if(t.length>1500) continue;
    if(JUNK.test(t)) e.style.setProperty('display','none','important'); }
+  var sb=document.querySelectorAll('[class*=ai-summary],[id*=ai-summary],[class*=ai_summary]');   // a site's AI-written summary box
+  for(var i=0;i<sb.length;i++) if(!sb[i].querySelector('sv-w')) sb[i].style.setProperty('display','none','important');
   var o=document.querySelectorAll('figure button,figure [role=button],figure [class*=expand],figure [class*=lightbox],figure [class*=fullscreen],figure [class*=enlarge],figure [class*=zoom]');   // the photo's own expand icon
   for(var i=0;i<o.length;i++) if(!o[i].querySelector('img,sv-w')&&o[i].tagName!='IMG') o[i].style.setProperty('display','none','important');
 }

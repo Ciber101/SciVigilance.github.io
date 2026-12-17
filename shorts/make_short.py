@@ -1290,25 +1290,63 @@ JUNK = re.compile(r'newsletter|terms (?:&|and) conditions|privacy policy|sign ?u
                   r'find out more|get .{0,20}access|join the club', re.I)   # the site's own boxes, not the article (v8)
 
 
+SUMMARY_BOX = re.compile(r'ai[-_]?summar|summary[-_]?(?:dropdown|copy)|key[-_]?takeaway|tldr', re.I)
+
+
+def page_paragraphs(h):
+    """The article's paragraphs, leaving out what scripts, menus and boxes hold, and (Dec 17) a site's own
+    AI-written summary box (the Google blog's 'Read AI-generated summary'), which is not the article."""
+    from html.parser import HTMLParser
+    VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
+    SKIP = {'script', 'style', 'nav', 'footer', 'header', 'aside', 'figure', 'form', 'noscript', 'template'}
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True); self.st = []; self.out = []; self.cur = None
+        def handle_starttag(self, tag, attrs):
+            if tag in VOID: return
+            a = dict(attrs); bad = tag in SKIP or bool(SUMMARY_BOX.search((a.get('class') or '') + ' ' + (a.get('id') or '')))
+            self.st.append((tag, bad))
+            if tag == 'p' and self.cur is None and not any(b for _, b in self.st): self.cur = []
+        def handle_endtag(self, tag):
+            if tag in VOID: return
+            while self.st:
+                t, _ = self.st.pop()
+                if t == 'p' and self.cur is not None and not any(x == 'p' for x, _ in self.st):
+                    self.out.append(re.sub(r'\s+', ' ', ''.join(self.cur)).strip()); self.cur = None
+                if t == tag: break
+        def handle_data(self, d):
+            if self.cur is not None: self.cur.append(d)
+    q = P()
+    try: q.feed(h); q.close()
+    except Exception: pass
+    return q.out
+
+
+def page_sentences(h):
+    ps = page_paragraphs(h)
+    return [(x.strip(), k) for k, p_ in enumerate(ps) if len(p_) > 60 and not JUNK.search(p_)
+            for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
+
+
 def article_pages(job, story):
     """The story's source articles: their pages (kept in art/) and their sentences, for the article shots."""
     d = jload(os.path.join(job, 'art', 'pages.json'))
     if d is not None and all('para' in x for x in d):
-        for x in d:   # pages read before Dec 17 still hold the site's newsletter lines
-            keep = [k for k, t in enumerate(x['sentences']) if not JUNK.search(t)]
-            x['sentences'] = [x['sentences'][k] for k in keep]; x['para'] = [x['para'][k] for k in keep]
+        for x in d:   # pages read before Dec 17 still hold the site's newsletter lines or AI summary box: read again
+            if x.get('v', 1) < 2:
+                try: sp_ = page_sentences(open(os.path.join(job, 'art', x['file']), encoding='utf-8').read())
+                except OSError: sp_ = [(t, k) for t, k in zip(x['sentences'], x['para']) if not JUNK.search(t)]
+                x['sentences'] = [a for a, _ in sp_]; x['para'] = [k for _, k in sp_]; x['v'] = 2
         return d
     os.makedirs(os.path.join(job, 'art'), exist_ok=True); d = []
     for n, s_ in enumerate(story.get('sources', [])[:3]):
         try: h = get(s_['url'], timeout=25)
         except Exception as e: print(f"    article page not read ({s_.get('name')}): {e}"); continue
         fp = os.path.join(job, 'art', f'page{n}.html'); open(fp, 'w', encoding='utf-8').write(h)
-        hh = re.sub(r'<(script|style|nav|footer|header|aside|figure|form)[^>]*>.*?</\1>', ' ', h, flags=re.S | re.I)
-        ps = [re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', p_))).strip() for p_ in re.findall(r'<p[^>]*>(.*?)</p>', hh, re.S | re.I)]
-        sp_ = [(x.strip(), k) for k, p_ in enumerate(ps) if len(p_) > 60 and not JUNK.search(p_)
-               for x in writer.sentences(p_) if 6 <= len(x.split()) <= 45]
+        sp_ = page_sentences(h)
         d.append({'url': s_['url'], 'name': s_.get('name', ''), 'date': s_.get('date') or story.get('date', ''), 'file': f'page{n}.html',
-                  'sentences': [x for x, _ in sp_], 'para': [k for _, k in sp_]})
+                  'sentences': [x for x, _ in sp_], 'para': [k for _, k in sp_], 'v': 2})
     jsave(os.path.join(job, 'art', 'pages.json'), d)
     return d
 
@@ -1317,7 +1355,12 @@ ART_SKIP = {'the', 'and', 'that', 'this', 'with', 'from', 'for', 'are', 'was', '
             'says', 'say', 'wrote', 'nasa', 'roman', 'telescope', 'space', 'about', 'into', 'than', 'also', 'which', 'what', 'more'}
 
 
-def stems(s): return {re.sub(r'(ing|ed|es|e|s)$', '', w) for w in words(s) if w not in ART_SKIP}   # dance, dancing: danc
+IRREG = {'sped': 'speed', 'led': 'lead', 'ran': 'run', 'won': 'win', 'built': 'build', 'made': 'make', 'found': 'find',
+         'grew': 'grow', 'flew': 'fly', 'took': 'take', 'gave': 'give', 'sent': 'send', 'began': 'begin', 'simulator': 'simulat',
+         'simulators': 'simulat', 'simulation': 'simulat', 'simulations': 'simulat'}
+
+
+def stems(s): return {re.sub(r'(ing|ed|es|e|s)$', '', IRREG.get(w, w)) for w in words(s) if w not in ART_SKIP}   # dance, dancing: danc
 
 
 def captions(job, pg):
@@ -1345,8 +1388,11 @@ def art_cands(job, story, say, floor=0.9):
     df = {}
     for x in allsent:
         for w in stems(x): df[w] = df.get(w, 0) + 1
-    known = words(say) | words(story.get('title', ''))
-    cands = []
+    known = words(say) | words(story.get('title', ''))   # Dec 17: and names the script itself says on other lines
+    sc_ = jload(os.path.join(job, 'script.json')) or {}
+    for ln in sc_.get('lines') or []: known |= words(ln if isinstance(ln, str) else (ln.get('text') or ''))
+    nums = lambda t: {x.replace(',', '').rstrip('.') for x in re.findall(r'\d[\d,.]*\d|\d', t)} - {'1', '2', '3'}
+    ln_nums = nums(say); cands = []
     for pg in pages:
         ss, pa = pg['sentences'], pg.get('para') or []
         for j, snt in enumerate(ss):
@@ -1356,6 +1402,7 @@ def art_cands(job, story, say, floor=0.9):
                 com = lw & stems(txt)
                 if len(com) < 2: continue
                 sc = sum(1 / df.get(w, 1) ** 0.5 for w in com)
+                sc += len(ln_nums & nums(txt))   # Dec 17: the line's own figures (10,000) pick its sentence
                 sc -= 0.8 * sum(1 for e in entities(txt) if not (words(e) & known))
                 if sc > floor: cands.append((round(sc, 2), -len(txt.split()), pg, txt, len(com)))
     cands.sort(key=lambda c: (c[0], c[1]), reverse=True)

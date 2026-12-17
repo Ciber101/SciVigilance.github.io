@@ -200,7 +200,9 @@ def autocheck(job, vid, total, lines, shots, plan, gaps, last_word, rep):
     if not 45 <= total <= 66: P.append(f'length {total:.1f} s')
     for i, v in enumerate(rep or []):
         if v and (v.get('wrong') or v.get('question_tone')): P.append(f"line {i + 1}: voice {'said ' + str(v['wrong']) + ' wrong' if v.get('wrong') else 'sounds like a question'}")
-    for ln in lines:
+    checked = {v.get('line') for v in rep or [] if v}   # Dec 17: a line every word of which passed the voice check is
+    for ln in lines:                                   # fine; a low overall score there is a name heard as two words
+        if ln.get('text') in checked: continue
         if abs(float(ln.get('match') or 1) - 1) > 0.15: P.append(f"line: the voice does not match the script: {ln['text'][:60]}")
     # 6. facts: numbers from the source, no opinions
     src = (json.load(open(os.path.join(job, 'source.json'), encoding='utf-8')) if os.path.exists(os.path.join(job, 'source.json')) else {}).get('body', '')
