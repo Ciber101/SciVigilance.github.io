@@ -920,7 +920,18 @@ def fetch_image(m, path, keep_text=False):
     import textcheck
     if textcheck.has_text(Image.open(path), strict=True):  # big title text too ('GIANT COSMIC CAT SPOTTED!')
         if keep_text: m['text'] = True; m['url'] = url; return size  # a labeled diagram of the place (L1 to L5) is kept
-        print(f"    skipped (shows text): {clip(m['title'], 60)}"); os.remove(path); return None
+        print(f"    skipped (shows text): {clip(m['title'], 60)}")
+        try:   # Dec 17 (v18): a small copy with the text lines found, for the review pack (were they really text?)
+            from PIL import ImageDraw
+            sk = os.path.join(os.path.dirname(os.path.dirname(path)), 'text_skipped'); os.makedirs(sk, exist_ok=True)
+            im = Image.open(path).convert('RGB'); f = 640 / im.width; im = im.resize((640, max(8, round(im.height * f))))
+            d = ImageDraw.Draw(im)
+            for y0, y1, x0, x1 in textcheck.text_lines(im, big=True): d.rectangle([x0, y0, x1, y1], outline=(255, 0, 0), width=2)
+            im.thumbnail((360, 360)); n_ = len(os.listdir(sk))
+            nm = re.sub(r'[^\w ]+', '', m['title'])[:50]
+            if n_ < 60: im.save(os.path.join(sk, f'{n_:02d} {nm}.jpg'), quality=70)
+        except Exception: pass
+        os.remove(path); return None
     m['url'] = url; return size
 
 
@@ -1138,7 +1149,7 @@ def story_subjects(story, body):
     named = sorted(count, key=lambda k: (gen(k), k not in tk, -count[k]))
     subs = [{'about': name[k], 'need': S.ent_key(name[k]) + ([short_of[k]] if k in short_of and not set(short_of[k]) <= GENERIC_NAME else []),
              'kind': 'named', 'q': [name[k]]}
-            for k in named if k in tk or count[k] >= 2 or S.OBJ_END.search(name[k])][:7]
+            for k in named if (k in tk or count[k] >= 2 or S.OBJ_END.search(name[k])) and not (gen(k) and not gen(named[0]))][:7]
     tt = S.tok(re.sub(r'\btip of the iceberg\b|\bon the moon about\b|\bstorm of\b|\bwave of\b', ' ', full, flags=re.I))  # idioms
     th = [(S.SCI[i], ph, sum(tuple(tt[j:j + len(ph)]) == ph for j in range(len(tt) - len(ph) + 1))) for i, ph in enumerate(S.SCI_T)]
     th = [t for t in th if t[2]]
@@ -1183,7 +1194,7 @@ def media(job, slot, story):
     the subject; anything showing text is dropped, except a diagram of the story's place (L2) whose title names it."""
     src = source_text(job, story); subs = story_subjects(story, src['body'])
     print('  subjects: ' + '; '.join(f"{x['about']} ({x['kind']})" for x in subs))
-    for d_ in ('img', 'vid'):
+    for d_ in ('img', 'vid', 'text_skipped'):
         shutil.rmtree(os.path.join(job, d_), ignore_errors=True); os.makedirs(os.path.join(job, d_))
     first = subs[0]['about'] if subs else ''
     main_need = subs[0]['need'] if subs else ()

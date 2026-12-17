@@ -122,6 +122,8 @@ def push_review(name, job, out, steps=()):
     for f in ['voice_report.json', 'plan.json', 'storyboard.jpg', 'shots.json', 'timing.json', 'lines.json', 'credits.json',
               'rank.json', 'script.json', 'pronounce_review.json', 'meta.json', 'source.json', 'story.json']:  # the job's own files are always the newest
         if os.path.exists(os.path.join(job, f)): shutil.copy(os.path.join(job, f), dst)
+    sk = os.path.join(job, 'text_skipped')
+    if os.path.isdir(sk): shutil.copytree(sk, os.path.join(dst, 'text_skipped'), dirs_exist_ok=True)   # pictures dropped for text
     art = os.path.join(job, 'art')
     if os.path.isdir(art):   # the article page shots and where their words are, for the frame check
         os.makedirs(os.path.join(dst, 'art'), exist_ok=True)
