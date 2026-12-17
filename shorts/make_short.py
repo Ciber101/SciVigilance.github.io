@@ -116,6 +116,11 @@ def words(s): return set(re.findall(r'[a-z0-9]{3,}', s.lower()))
 
 
 # ------------------------------------------------------------------ pick
+ROUNDUP = re.compile(r'video[- ]friday|round[- ]?up|\bweekly\b|this[- ]week[- ]in|\bdigest\b|newsletter|\btop[- ]\d+\b|best[- ]of|'
+                     r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b', re.I)
+OUTLET = re.compile(r'\b(senior editor|editor[- ]in[- ]chief|columnist|column|readers|subscrib\w+|newsletter|podcast|webinar)\b', re.I)
+
+
 def pick(job, slot):
     used = jload(USED, [])
     old = [x.get('title', '') for x in (jload(os.path.join(ROOT, 'data', 'shorts.json'), {}) or {}).get('shorts', [])]
@@ -128,6 +133,8 @@ def pick(job, slot):
     for f in SLOT_FILES[slot]:
         for s in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []):
             if s.get('tag') not in SLOT_TAGS[slot]: continue
+            if ROUNDUP.search(s.get('title', '') + ' ' + s.get('url', '') + ' ' + ' '.join(x.get('url', '') for x in s.get('sources', []) or [])):
+                continue   # Dec 17: a weekly video roundup gave a script about the column, its editor and an events calendar
             w = words(s['title'])
             if any(len(w & o) / max(1, len(w)) > 0.5 for o in seen): continue
             rank = (s.get('date', ''), 1 if slot == 'space' and s.get('tag') == 'Space' else 0)
@@ -345,6 +352,7 @@ def check(out, source):
             errs.append(f'line {i + 1} ends on a bare number; say what it counts as the source does: {l}')
         if re.match(r'(Or|And|But|Nor|Because|Which)\b', l):   # Dec 17: 'Or may be impossible, because ...' is half a sentence
             errs.append(f'line {i + 1} starts with "{l.split()[0]}", so it is only part of a sentence; make each line one whole sentence with its own subject: {l}')
+        if OUTLET.search(l): errs.append(f'line {i + 1} is about the publication ("{OUTLET.search(l).group(0)}"), not the story; tell the story itself: {l}')
         if BACKREF.match(l): errs.append(f'line {i + 1} points back to an earlier line ("{BACKREF.match(l).group(0)}"); each line must make sense alone: {l}')
         for ph in dropped_hedges(l, source): errs.append(f'line {i + 1} drops the source\'s hedge: the source says "{ph}": {l}')
     dist = [i + 1 for i, l in enumerate(lines) if DIST.search(l)]
