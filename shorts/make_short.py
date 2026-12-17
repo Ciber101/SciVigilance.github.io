@@ -1262,7 +1262,7 @@ def story_subjects(story, body):
             subs.append({'about': e, 'need': S.ent_key(e), 'kind': 'named', 'q': [e]}); have.add(S.ent_key(e)[0])
     # Dec 17 (v19): 'Python' (the language) found snake photos and 'Ultra' found other clips: a one-word name that is
     # also a plain word, and not in the title, is no subject to find pictures of
-    tt = S.tok(re.sub(r'\btip of the iceberg\b|\bon the moon about\b|\bstorm of\b|\bwave of\b', ' ', full, flags=re.I))  # idioms
+    tt = S.tok(re.sub(r'\btip of the iceberg\b|\bon the moon about\b|\bstorm of\b|\bwave of\b|\bchip(?:s|ped|ping)? (?:away|in)\b|\bchip off\b|\brocket(?:s|ed|ing) (?:up|to)\b', ' ', full, flags=re.I))  # idioms; v28: 'chip away at'
     th = [(S.SCI[i], ph, sum(tuple(tt[j:j + len(ph)]) == ph for j in range(len(tt) - len(ph) + 1))) for i, ph in enumerate(S.SCI_T)]
     th = [t for t in th if t[2]]
     # Dec 17 (v20): 'a rescue operator could ... extract an earthquake victim' made earthquake a subject
