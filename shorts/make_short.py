@@ -1293,6 +1293,24 @@ def usable(job, creds):
     rk = (jload(os.path.join(job, 'rank.json')) or {}).get('scores', {})
     st = jload(os.path.join(job, 'story.json')) or {}
     told = st.get('title', '') + ' ' + (jload(os.path.join(job, 'source.json')) or {}).get('body', '')
+    # Dec 17 (v28): 'Hubble Reveals the Darker Side of Star Formation' (the Northern Coalsack) showed Hubble's Carina
+    # Nebula, its dark matter map and a field of stars from the galactic bulge. On a story about one thing a telescope
+    # saw, another thing it saw, or a named nebula or galaxy the story never names, is not a picture of the story.
+    TEL = r'\b(Hubble|Webb|JWST|Chandra|Euclid|Spitzer|Roman|Rubin|telescope|observatory)\b'
+    named = [x for x in (story_subjects(st, told[len(st.get('title', '')):]) if st.get('title') else []) if x['kind'] == 'named']
+    targets = [x for x in named if not re.search(TEL, x['about'], re.I) and not set(S.tok(x['about'])) <= GENERIC_NAME]
+    seen_story = bool(targets and re.search(TEL, st.get('title', ''), re.I) and S.SEEN.search(st.get('title', '')))
+    def other_seen(m):
+        t = m.get('title', ''); d1 = re.split(r'(?<=[.!?])\s+', (m.get('desc') or '').strip())[0] if m.get('desc') else ''
+        hit = lambda: any(S.has(x['need'], t + ' ' + d1) for x in targets)
+        mine_ = not seen_story and named and S.has(named[0]['need'], t)   # Roman's own first images on a story about Roman
+        for o in re.findall(r"\b((?:[A-Z][\w'-]+ ){1,3}(?:Nebula|Galaxy|Cluster|Pillars)|NGC \d+|IC \d+|M ?\d{1,3}(?= )|Messier \d+)\b", t):
+            o = re.sub(r'^(?:(?:The|A|An|Galaxy|Nebula|Star|Globular|Open|Dwarf|Spiral|Elliptical) )+', '', o)
+            if o in ('Nebula', 'Galaxy', 'Cluster', 'Pillars') or mine_: continue
+            if not re.search(r'\b' + re.escape(o.split()[0]) + r'\b', told, re.I) and not hit(): return o
+        if seen_story and re.search(TEL, t, re.I) and (S.SEEN.search(t) or re.search(r'\b(images?|stars?|galax\w*|nebula\w*|clusters?|dark matter|view)\b', t, re.I)) and not hit():
+            return 'another thing the telescope saw'
+        return None
     out = []
     for k, m in enumerate(creds):
         r = rk.get(m['key'])
@@ -1302,6 +1320,8 @@ def usable(job, creds):
         if empty_look(job, m): continue   # reads as a dark screen in the card
         ob = S.other_body(m['title'], told, m.get('desc', ''))   # Dec 17 (v8): 'Deimos Over Mars' showed for a line about Didymos
         if ob: print(f"    not used (shows {ob}, which the story doesn't name): {clip(m['title'], 60)}"); continue
+        os_ = other_seen(m)
+        if os_: print(f"    not used (shows {os_}, not the story's subject): {clip(m['title'], 60)}"); continue
         if m.get('text') or (c >= CLIP_MIN and c > r.get('neg', 0) + CLIP_MARGIN): out.append(m)
         else: print(f"    not used (looks like '{r.get('neg_what')}' {m['neg']} more than its title {m['self']}): {clip(m['title'], 60)}")
     return out
