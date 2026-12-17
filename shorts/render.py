@@ -525,7 +525,7 @@ _ART = {}
 
 
 def article_frame(job, s, t):
-    """s = [t, 'article', picture, word boxes, a0, a1, source, date]: the real article page (article_shot.py), with a thin
+    """s = [t, 'article', picture, word boxes, a0, a1, source, date, photo box]: the real article page (article_shot.py), with a thin
     orange underline drawn under the article's sentence while the line is said (Tommy, Dec 16)."""
     path = s[2] if os.path.isabs(s[2]) else job.p(s[2])
     if path not in _ART:
@@ -543,11 +543,21 @@ def article_frame(job, s, t):
         else: lines.append([b[0], b[2], b[3]])
     ya, yb = bx[0][1], bx[-1][3]
     top = 0.30 * wh                                                    # where the sentence starts in the view
+    fig = s[8] if len(s) > 8 and s[8] else None
+    pill = 150 / sc                                                    # the top of the view fades out under the source pill
     if yb - ya <= wh * 0.62:
         y0 = ya - top
     else:                                                              # a long passage: the view follows the pen down
         ys = ya + (yb - ya - wh * 0.62) * (q * q * (3 - 2 * q))
         y0 = ys - top
+    if fig and fig[3] <= ya:                                           # Dec 17: the article's own photo above the sentence
+        yf = fig[1] - pill
+        if yb + 40 - yf <= wh: y0 = yf                                 # both fit: the page holds still, photo and sentence
+        else:                                                          # they don't: the photo first, then a smooth scroll
+            e = min(1.0, max(0.0, (t - 1.0) / 1.2))                    # down to the sentence, a second into the line
+            y0 = yf + (max(yf, y0) - yf) * e * e * (3 - 2 * e)
+    elif fig and fig[1] >= yb and yb - ya <= wh * 0.62:               # the photo just below: the sentence a little higher
+        y0 = min(ya - pill - 10, max(y0, fig[3] + 10 - wh))
     y0 = min(max(y0, 0.0), max(0.0, ih - wh))
     bx_ = (0.0, y0, float(iw), min(float(ih), y0 + wh))
     fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=_cl(im, bx_)).convert('RGBA')

@@ -1318,14 +1318,21 @@ def article_shot(job, story, say, used):
                 hit = len(lw & stems(txt))
                 if hit >= 2: cands.append(((hit, -len(txt.split())), pg, txt))
     cands.sort(key=lambda c: c[0], reverse=True)
-    for sc, pg, txt in cands[:3]:
-        rel = os.path.join('art', f'shot{len(used) + 1}.jpg')
+    # Dec 17: a sentence next to one of the article's own photos is taken over a slightly better match without one, so
+    # a robot or AI story shows its subject (no free pictures exist of those) inside the article shot.
+    got = None
+    for n, (sc, pg, txt) in enumerate(cands[:4]):
+        if got and (sc[0] < got[0][0] - 1 or n >= 3): break
+        rel = os.path.join('art', f'shot{len(used) + 1}' + (f'_{n}' if n else '') + '.jpg')
         r = A.capture(pg['url'], open(os.path.join(job, 'art', pg['file']), encoding='utf-8').read(), txt, os.path.join(job, rel))
         if not r: continue
-        used.append(txt)
-        print(f"    article shot for: {clip(say, 50)} -> {clip(txt, 70)} ({sc[0]} words in common)")
-        return {'img': rel.replace('\\', '/'), 'boxes': r['boxes'], 'text': txt, 'source': pg['name'], 'date': pg['date']}
-    return None
+        if r.get('fig') or not got: got = (sc, pg, txt, rel, r)
+        if r.get('fig'): break
+    if not got: return None
+    sc, pg, txt, rel, r = got
+    used.append(txt)
+    print(f"    article shot for: {clip(say, 50)} -> {clip(txt, 70)} ({sc[0]} words in common{', with its photo' if r.get('fig') else ''})")
+    return {'img': rel.replace('\\', '/'), 'boxes': r['boxes'], 'fig': r.get('fig'), 'text': txt, 'source': pg['name'], 'date': pg['date']}
 
 
 HOLD_MAX = 7.0  # seconds one still photo may stay on screen across lines; then a closer view of it (a second shot)
@@ -1450,10 +1457,10 @@ def shots(job, slot, meta, creds):
         w_ = lines[i].get('words') or [[None, t0, t1]]
         a = article_shot(job, story, say, art_used)
         if not a: return False
-        sh.append([t0, 'article', a['img'], a['boxes'], round(max(0.0, w_[0][1] - t0), 2), round(max(0.5, w_[-1][2] - t0), 2), a['source'], a['date']])
+        sh.append([t0, 'article', a['img'], a['boxes'], round(max(0.0, w_[0][1] - t0), 2), round(max(0.5, w_[-1][2] - t0), 2), a['source'], a['date'], a.get('fig')])
         labels.append([t0, t1, ''])
         plan.append({'line': i + 1, 'kind': 'article', 'key': None, 'about': about or 'the article', 'source': a['source'],
-                     'shows': f"{a['source']} article page: {a['text']}", 'match': True})
+                     'shows': f"{a['source']} article page{' with its photo' if a.get('fig') else ''}: {a['text']}", 'match': True})
         return True
 
     for i in range(n):

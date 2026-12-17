@@ -32,7 +32,7 @@ function hide(){
   for(var i=0;i<dl.length;i++) dl[i].style.setProperty('display','none','important');
   document.documentElement.style.setProperty('overflow','visible','important'); document.body.style.setProperty('overflow','visible','important');
 }
-var wrapped=false, firstW=null;
+var wrapped=false, firstW=null, lastW=null, figM=null, VW=%d;
 function wrap(){   // Dec 16: each word of the sentence gets its own marker, painted one view below the word by the page itself,
   hide();          // so a late font or picture that moves the text moves the markers with it (measuring once went stale)
   var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n, full='', map=[], sp=true;
@@ -70,7 +70,7 @@ function wrap(){   // Dec 16: each word of the sentence gets its own marker, pai
     if(cs.contain&&cs.contain!='none') e.style.setProperty('contain','none','important');
    }
   }
-  firstW=ws[0]; return true;
+  firstW=ws[0]; lastW=ws[ws.length-1]; return true;
 }
 function tidy(){   // players, ads and empty boxes (pictures the site's own script would have filled) read as dark blocks
   var q=document.querySelectorAll('iframe,video,object,embed,[class*=jwplayer],[class*=player],[class*=advert],[id*=advert],[class*=ad-slot],[class*=dfp],[class*=taboola],[class*=outbrain]');
@@ -87,8 +87,21 @@ function measure(){
   tidy();
   var root=document.documentElement;
   root.style.transform='none'; void root.offsetHeight;
-  var r=firstW.getBoundingClientRect(), rr=root.getBoundingClientRect();
-  root.style.transform='translateY('+(-(r.top-rr.top-AT))+'px)';
+  var r=firstW.getBoundingClientRect(), rr=root.getBoundingClientRect(), ft=r.top-rr.top;
+  var lw=lastW.getBoundingClientRect(), fb=lw.bottom-rr.top, fig=null, best=1e9;
+  // Dec 17: the article's own photo next to the sentence (robots and AI have no free pictures of their own), so the
+  // shot can show the photo with the underlined sentence. Nearest large picture just above the sentence, else just below.
+  var im=document.querySelectorAll('img');
+  for(var i=0;i<im.length;i++){ var e=im[i]; if(!e.complete||e.naturalWidth<300||e.naturalHeight<180) continue;
+   var b=e.getBoundingClientRect(); if(b.width<VW*0.6||b.height<150||b.height>VW*1.4) continue;
+   var t=b.top-rr.top, bo=b.bottom-rr.top, d=(bo<=ft+2)?ft-bo:(t>=fb-2?(t-fb)+150:1e9);
+   if(d<=(bo<=ft+2?380:330)&&d<best){best=d; fig=[b.left-rr.left,t,b.width,b.height];} }
+  if(!figM){ figM=document.createElement('sv-f'); root.appendChild(figM); }
+  var sh=ft-AT;
+  if(fig){ figM.setAttribute('style','position:absolute !important;display:block !important;margin:0 !important;padding:0 !important;border:0 !important;z-index:2147483647 !important;left:'+(fig[0]+2)+'px !important;top:'+(fig[1]+2+VH)+'px !important;width:'+(fig[2]-4)+'px !important;height:'+(fig[3]-4)+'px !important;background:rgb(7,251,5) !important');
+   if(fig[1]<ft) sh=fig[1]-100; }
+  else figM.setAttribute('style','display:none !important');
+  root.style.transform='translateY('+(-sh)+'px)';
   document.title='SV_OK';
  }catch(e){ document.title='SV_ERR '+e; }
 }
@@ -119,12 +132,13 @@ def local_page(url, page, sentence):
     h = re.sub(r'\s(data-src|data-lazy-src)=', ' src=', h, flags=re.I)   # lazy pictures that need the site's script
     base = f'<base href="{_html.escape(url, quote=True)}"><meta name="viewport" content="width=device-width,initial-scale=1">'
     h = re.sub(r'<head\b[^>]*>', lambda m: m.group(0) + base, h, count=1, flags=re.I) if re.search(r'<head\b', h, re.I) else base + h
-    js = '<script>' + JS % (json.dumps(sentence), VIEW_H, AT) + '</script>'
+    js = '<script>' + JS % (json.dumps(sentence), VIEW_H, AT, VIEW_W) + '</script>'
     return re.sub(r'</body\s*>', lambda m: js + '</body>', h, count=1, flags=re.I) if re.search(r'</body', h, re.I) else h + js
 
 
 def capture(url, page, sentence, out_jpg, timeout=60):
-    """Returns {'img': out_jpg, 'boxes': [[x0, y0, x1, y1] or None per word], 'w', 'h'} in picture pixels, or None."""
+    """Returns {'img': out_jpg, 'boxes': [[x0, y0, x1, y1] or None per word], 'fig': the article's photo next to the
+    sentence [x0, y0, x1, y1] or None, 'w', 'h'} in picture pixels, or None."""
     import numpy as np
     from PIL import Image
     b = browser()
@@ -154,8 +168,11 @@ def capture(url, page, sentence, out_jpg, timeout=60):
         got = [x for x in boxes if x]
         if len(got) < max(3, 0.6 * words): print(f'    article shot: sentence found for {len(got)} of {words} words'); return None
         if np.asarray(top, np.float32).std() < 12: print('    article shot: page came out blank'); return None
+        fm = mk & (bot[..., 2] == 5); fig = None
+        if fm.sum() > 2000:
+            ys, xs = np.nonzero(fm); fig = [int(xs.min()) - 4, int(ys.min()) - 4, int(xs.max()) + 5, int(ys.max()) + 5]
         Image.fromarray(top).save(out_jpg, quality=92)
-        return {'img': out_jpg, 'boxes': boxes, 'w': int(top.shape[1]), 'h': int(top.shape[0])}
+        return {'img': out_jpg, 'boxes': boxes, 'fig': fig, 'w': int(top.shape[1]), 'h': int(top.shape[0])}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
