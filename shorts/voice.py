@@ -172,6 +172,22 @@ def same_word(r, h):
     return not name_of(r) and len(k) >= 2 and k == sound_key(h) and difflib.SequenceMatcher(None, r, h).ratio() >= 0.6
 
 
+_DIG = {w: str(i) for i, w in enumerate('zero one two three four five six seven eight nine'.split())} | {'oh': '0'}
+_TEENS = 'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+_TENS = {w: 10 * (i + 2) for i, w in enumerate('twenty thirty forty fifty sixty seventy eighty ninety'.split())}
+
+
+def _num(ws):
+    """A number from 0 to 99 said as words ('ten', 'twenty nine', 'oh five'), or None."""
+    ws = list(ws)
+    if len(ws) == 1:
+        w = ws[0]
+        return int(_DIG[w]) if w in _DIG else _TEENS.index(w) + 10 if w in _TEENS else _TENS.get(w)
+    if len(ws) == 2 and ws[0] in _TENS and ws[1] in _DIG and ws[1] not in ('zero', 'oh'): return _TENS[ws[0]] + int(_DIG[ws[1]])
+    if len(ws) == 2 and ws[0] == 'oh' and ws[1] in _DIG: return int(_DIG[ws[1]])
+    return None
+
+
 def same_span(r, h, proper=()):
     """Several words against several: only the same letters split another way (web page / webpage), or one
     listed or unknown name that Whisper wrote as two words. Never a long stretch that is merely similar."""
@@ -180,6 +196,10 @@ def same_span(r, h, proper=()):
     if len(r) == 1 and r[0].removesuffix("'s") in AUTO and any(similar(v, hj) for v in vj(r[0])): return True   # 'heer uh'
     if name_of(j) or (len(r) == 1 and not lexicon.in_cmu(r[0])):
         return similar(j, hj) or any(similar(v, hj) for v in vj(j))
+    if len(r) == len(h) >= 2 and all(len(x) == 1 for x in h) and [w[0] for w in r] == list(h): return True   # Dec 17 (v22): 'Eastern Standard Time' written EST
+    if h and h[0] == 'point' and 1 < len(h) <= 3 and _num(r) is not None and all(x in _DIG for x in h[1:]) \
+            and int(''.join(_DIG[x] for x in h[1:])) == _num(r):   # Dec 17 (v22): 'at one ten' written '1.10'
+        return True
     if proper and len(r) == len(h) and all(w in proper for w in r):   # a person's name: 'Ros Shinkle' heard 'Rose Schinkel'
         return all(same_word(a, b) or (sound_key(a) == sound_key(b) and len(sound_key(a)) >= 2 and
                                         difflib.SequenceMatcher(None, a, b).ratio() >= 0.6) for a, b in zip(r, h))
