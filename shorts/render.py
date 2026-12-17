@@ -522,6 +522,46 @@ def quote_panel(s):
 
 
 _ART = {}
+_INK = {}
+
+
+def _text_lines(path, im):
+    """Runs of rows holding text (or anything) on the article picture, [top, bottom], and the usual height of a line."""
+    if path not in _INK:
+        g = np.asarray(im.convert('L'), np.int16)
+        bg = np.median(g[:, :8], 1, keepdims=True)                     # the page's own color, row by row, from its left edge
+        ink = (np.abs(g - bg) > 40).sum(1) > max(3, g.shape[1] // 300)
+        runs, y = [], 0
+        while y < len(ink):
+            if ink[y]:
+                y1 = y
+                while y1 + 1 < len(ink) and ink[y1 + 1]: y1 += 1
+                runs.append((y, y1)); y = y1 + 1
+            else: y += 1
+        hs = [b - a + 1 for a, b in runs if b - a >= 4]
+        _INK[path] = (runs, float(np.median(hs)) if hs else 0.0)
+    return _INK[path]
+
+
+def _no_cut(path, im, y0, ya, bottom, sc, wh):
+    """Dec 17: a page heading cut in half under the source pill looked broken. When the view holds still and a line taller
+    than the body text runs across the fade at the top, the view moves up to show the heading whole, or else down to hide it,
+    keeping the sentence (and anything below that must show, down to bottom) in view."""
+    runs, med = _text_lines(path, im)
+    if not med: return y0
+    f0, f1 = 67 / sc, 180 / sc                                        # the fade at the top: solid to f0, clear from f1
+    for go in (-1, 1):
+        y = y0
+        for _ in range(4):                                             # a heading's lines come one after another
+            cut = [(a, b) for a, b in runs if 1.3 * med < b - a + 1 <= 5 * med and b >= y + f0 and a <= y + f1]
+            if not cut: break
+            y = cut[0][0] - f1 - 6 if go < 0 else cut[-1][1] - f0 + 2
+        else: continue
+        if y == y0: return y0
+        if y < 0: continue
+        if go < 0 and bottom <= y + wh: return y
+        if go > 0 and ya - 10 >= y + f1: return y
+    return y0
 
 
 def article_frame(job, s, t):
@@ -543,27 +583,30 @@ def article_frame(job, s, t):
     ya, yb = (bx[0][1], bx[-1][3]) if bx else (fig[3] + 20, fig[3] + 60)   # the photo alone (its caption wasn't text)
     top = 0.30 * wh                                                    # where the sentence starts in the view
     pill = 150 / sc                                                    # the top of the view fades out under the source pill
-    if yb - ya <= wh * 0.62:
+    still, bottom = yb - ya <= wh * 0.62, yb + 30                     # still: the view holds still through the line
+    if still:
         y0 = ya - top
     else:                                                              # a long passage: the view follows the pen down
         ys = ya + (yb - ya - wh * 0.62) * (q * q * (3 - 2 * q))
         y0 = ys - top
-    if not bx: y0 = fig[1] - pill                                      # the photo alone: it holds still under the pill
+    if not bx: y0 = fig[1] - pill; still = False                       # the photo alone: it holds still under the pill
     elif fig and fig[3] <= ya:                                         # Dec 17: the article's own photo above the sentence
-        yf = fig[1] - pill
+        yf = fig[1] - pill; still = False
         if yb + 40 - yf <= wh: y0 = yf                                 # both fit: the page holds still, photo and sentence
         else:                                                          # they don't: the photo first, then a smooth scroll
             e = min(1.0, max(0.0, (t - 1.0) / 1.2))                    # down to the sentence, a second into the line
             y0 = yf + (max(yf, y0) - yf) * e * e * (3 - 2 * e)
     elif fig and fig[1] >= yb and yb - ya <= wh * 0.62:               # the photo just below: the sentence a little higher,
         y1 = fig[3] + 10 - wh                                          # and where both don't fit, the view follows the pen
-        if y1 <= ya - pill - 10: y0 = max(y0, y1)                      # down so the photo comes in as the sentence is read
+        if y1 <= ya - pill - 10: y0 = max(y0, y1); bottom = fig[3] + 10   # down so the photo comes in as the sentence is read
         else:
+            still = False
             # Dec 17: one even scroll from the sentence to the photo, paced with the pen so the line being underlined
             # stays in view (following the pen line by line made the view jump when the pen moved down a line)
             y_end = min(y1, (lines[-1][2] if lines else yb) - pill - 25)
             y0 = y0 + (max(y0, y_end) - y0) * q
     y0 = min(max(y0, 0.0), max(0.0, ih - wh))
+    if still and bx: y0 = min(max(_no_cut(path, im, y0, ya, bottom, sc, wh), 0.0), max(0.0, ih - wh))
     bx_ = (0.0, y0, float(iw), min(float(ih), y0 + wh))
     fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=_cl(im, bx_)).convert('RGBA')
     _e = np.asarray(fg.convert('RGB')); _e = np.concatenate([_e[:, :8], _e[:, -8:]], 1)
