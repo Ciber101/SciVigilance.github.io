@@ -298,6 +298,8 @@ VIEW = re.compile(r"\b(should|must|ought|need(?:s|ed)? to|important|importance|m
 
 # A sentence where the writers say what they hope for, not what happened
 WISH = re.compile(r"\b(?:we|I)(?:'re|'m| are| am)? (?:so |very |really )?(?:excited|hop(?:e|ing)|look(?:ing)? forward|eager|wish|dream|envision|imagine)\b|"
+                  r"\b(?:we|I) (?:firmly |strongly )?(?:believe|think|predict|anticipate|are confident|am confident|bet)\b|"   # v34: 'We believe that 2027 will be the year'
+
                   r"\b(?:we|I) (?:want|would like|aim|plan) to\b|\ba future (?:with|where|in which)\b|\bwe (?:can|could) (?:imagine|picture)\b", re.I)
 
 
@@ -517,7 +519,7 @@ def check(out, source, outlets=()):
         lw = words(l.lower()) - STOP     # 'Fitter's group is working toward a richer variety of sound': a hope told as a fact
         best = max(((len(lw & (words(s.lower()) - STOP)), s) for s in writer.sentences(source)), default=(0, ''))
         if best[0] >= 4 and WISH.search(best[1]):
-            errs.append(f'line {i + 1} states a view (the source only hopes or wishes this: "{clip(best[1], 120)}"), facts only: {l}')
+            errs.append(f'line {i + 1} states a view (the source only hopes, believes or predicts this: "{clip(best[1], 120)}"), facts only: {l}')
     dn = {}   # Dec 17 (v14): 12 billion light-years away and 570 light-years apart are two facts; the same distance twice is the repeat
     for i, l in enumerate(lines):
         for m in DIST.finditer(l): dn.setdefault(re.sub(r'[\s,]+', ' ', m.group(0).lower()).strip(), set()).add(i + 1)
@@ -746,6 +748,11 @@ def trim_to_fit(lines):
     best = None
     for i in range(1, len(lines) - 1):
         if LEAN.match(lines[i + 1].strip()): continue
+        # Dec 17 (v34): 'frontier firms rank in the top 10%' was cut, and the next line's 'The frontier gap' then meant
+        # nothing. A line that brings in a word the next lines use is not cut.
+        cw = lambda l: {w for w in re.findall(r"[a-z][a-z'-]{4,}", l.lower()) if w not in STOP}
+        if (cw(lines[i]) & (cw(lines[i + 1]) | (cw(lines[i + 2]) if i + 2 < len(lines) else set()))) - set().union(set(), *[cw(x) for x in lines[:i]]):
+            continue
         rest = lines[:i] + lines[i + 1:]
         cut = sy - spoken_syllables(rest)
         if spoken_syllables(rest) <= MAX_SYLLABLES and 118 <= nw(rest) <= 152 and (best is None or cut < best[0]): best = (cut, i)
