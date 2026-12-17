@@ -1464,7 +1464,10 @@ def concept_hits(title, say):
 
 def diagram(m):
     """A labeled diagram: kept for its labels, or any picture of a Lagrange point (the NOIRLab L1 to L5 chart)."""
-    return bool(m.get('text') or (not m.get('video') and S.PLACE.search(m.get('title', ''))))
+    return bool(m.get('text') or (not m.get('video') and (S.PLACE.search(m.get('title', '')) or FIG.search(m.get('title', '')))))
+
+
+FIG = re.compile(r'\b(?:fig\.?|figure)\s*\d|\bet al\b', re.I)   # a figure from a paper, labels and all (v8: 'Dimorphos rays, Fig 5')
 
 
 def card_dark(f, trim=True):
@@ -1683,16 +1686,19 @@ def shots(job, slot, meta, creds):
         labels.append([t0, t1, short_credit(m)])
         plan.append({'line': i + 1, 'kind': sh[-1][1], 'key': m['key'], 'about': sub['about'], 'shows': clip(no_ids(m['title']), 90),
                      'match': True, 'src': m.get('src'), 'clip_self': m.get('self'), 'not_this': m.get('neg'), 'at': at})
-        if not m.get('video') and not diagram(m) and t1 - t0 > HOLD_MAX:   # a long line on one still (Dec 16: 8.6 s on one picture):
+        if not m.get('video') and t1 - t0 > HOLD_MAX and not (diagram(m) and not any(   # a long line on one still (Dec 16: 8.6 s):
+                not c.get('video') and c is not m and not uses.get(c['key'], 0) and not empty_look(job, c) for c in cands)):
             mid = round(t0 + (t1 - t0) / 2, 2)                              # a second picture of the same thing, else a closer view
             two = next((c for c in cands if c is not m and not c.get('video') and not uses.get(c['key'], 0) and not empty_look(job, c)
                         and not alike(c['title'], m['title'])), None)
-            if two:
-                uses[two['key']] = 1; sh.append([mid, 'fit', two['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)])
+            if two:   # a diagram gets a second picture or stays whole: a closer view of a labeled figure cut its labels (v8)
+                uses[two['key']] = 1
+                sh.append([mid, 'fit', two['key'], 1.0, 1.0, 1] if diagram(two) else [mid, 'fit', two['key'], 1.0, round(1.035 + rnd.uniform(0, 0.01), 3)])
                 labels[-1][1] = mid; labels.append([mid, t1, short_credit(two)])
-            else:
+            elif not diagram(m):
                 sh.append([mid, 'fit', m['key'], 1.24, round(1.28 + rnd.uniform(0, 0.01), 3)])
-            plan[-1]['split'] = [mid, (two or m)['key'], clip(no_ids((two or m)['title']), 90) + ('' if two else ' (closer view)')]
+            if two or not diagram(m):
+                plan[-1]['split'] = [mid, (two or m)['key'], clip(no_ids((two or m)['title']), 90) + ('' if two else ' (closer view)')]
     for p_ in plan:
         print(f"  {p_['line']}: {p_['kind']} {p_.get('key') or ''} | about {p_['about']} | shows {clip(p_['shows'], 80)}"
               + ('' if p_['match'] else '   DOES NOT MATCH'))

@@ -126,7 +126,7 @@ def push_review(name, job, out, steps=()):
     if os.path.isdir(art):   # the article page shots and where their words are, for the frame check
         os.makedirs(os.path.join(dst, 'art'), exist_ok=True)
         for f in os.listdir(art):
-            if f.endswith(('.jpg', '.json')): shutil.copy(os.path.join(art, f), os.path.join(dst, 'art'))
+            if f.endswith(('.jpg', '.json', '.html')): shutil.copy(os.path.join(art, f), os.path.join(dst, 'art'))   # pages too, to check crops
     open(os.path.join(dst, 'run_output.txt'), 'w', encoding='utf-8').write(out[-200000:])
     git(['add', '-A', name], REVIEW_REPO)
     c, o = git(['-c', 'user.name=Ciber101', '-c', 'user.email=Ciber101@users.noreply.github.com', 'commit', '-q', '-m',
