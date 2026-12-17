@@ -114,7 +114,7 @@ def log_usage(name, model, secs, out):
           f"{row['output_tokens']} out tokens, ${row['cost_usd']}", file=sys.stderr, flush=True)
 
 
-def claude_text(system, user, name='call', timeout=1500, read_dir=None, model=None):
+def claude_text(system, user, name='call', timeout=600, read_dir=None, model=None):
     """One headless Claude Code call. read_dir: a folder Claude may Read files in (pictures to look at); otherwise
     no tools. Returns the answer text; usage goes to work/claude_usage.jsonl."""
     exe = find_claude()
@@ -149,7 +149,7 @@ def claude_text(system, user, name='call', timeout=1500, read_dir=None, model=No
     return out.get('result') or ''
 
 
-def claude_json(system, user, timeout=1500, name='call', read_dir=None, model=None):
+def claude_json(system, user, timeout=600, name='call', read_dir=None, model=None):
     return extract_json(claude_text(system, user, name, timeout, read_dir, model))
 
 

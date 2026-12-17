@@ -807,13 +807,15 @@ def write(job, story, creds):
     outs = [x['name'] for x in srcs if x.get('name') and x['name'].lower() not in body.lower()]   # a site the story itself never names
     user = (f"STORY: {story['title']}\nDATE: {story.get('date', '')}\nSOURCES: {', '.join(s['name'] for s in srcs)}\n\n"
             f"SOURCE TEXT:\n{body[:14000]}")
-    errs, flat, last = [], {'lines': []}, None
+    errs, flat, last, fails = [], {'lines': []}, None, 0
     for attempt in range(4):
         u = user + ('' if not errs else (('\n\nYOUR LAST ANSWER (edit it; keep the lines that passed):\n' + json.dumps(last, ensure_ascii=False))
                                          if last else '') + '\n\nYOUR LAST ANSWER FAILED THESE CHECKS, FIX THEM:\n- ' + '\n- '.join(errs[:14]))
         try: out, who = sv_llm.ask_json('short_script', SYSTEM, u, writer=WRITER)
         except Exception as e:   # Dec 16: the local model's engine crashed mid answer once; the next try works
-            print(f'  write try {attempt + 1}: the model stopped ({str(e)[:120]}), trying again'); errs = errs or ['no answer']
+            print(f'  write try {attempt + 1}: the model stopped ({str(e)[:160]}), trying again', flush=True); errs = errs or ['no answer']
+            fails += 1
+            if fails >= 2 and not last: raise sv_llm.LLMError(f'the writer did not answer twice: {str(e)[:200]}')   # Claude not reachable: not the story's fault
             import time; time.sleep(20); continue
         out = out or {}
         rows = [r for r in out.get('lines', []) if isinstance(r, dict) and str(r.get('say', '')).strip()]
