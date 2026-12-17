@@ -350,14 +350,23 @@ def off_subject(lines, title, body):
             f"main subject; keep at most one line on them and spend the rest on the main subject"]
 
 
-MAX_SYLLABLES = 290   # Dec 17 tests, voice with the outro: 259 syllables ran 53.8 s, 290 ran 57.9 s, 296 ran 59.2 s, 307 ran 62.6 s
+MAX_SYLLABLES = 305   # Dec 17 (v16): weighted for names and numbers (see spoken_syllables); was 290 plain. Dec 17 tests, voice with the outro: 259 syllables ran 53.8 s, 290 ran 57.9 s, 296 ran 59.2 s, 307 ran 62.6 s
+
+
+SAY_NUM = set('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen '
+              'nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion trillion point'.split())
 
 
 def spoken_syllables(lines):
-    """Syllables as the voice says the lines: numbers, codes and spelled letters written out (each letter one)."""
+    """How long the lines take to say, in syllables as the voice says them (numbers, codes and spelled letters written
+    out, each letter one), plus what slows the voice down: 2 for each brand or code name in capitals (DeepSeek, NGINX)
+    and 0.4 for each number word. Dec 17 tests: plain text ran 5.5 syllables a second; v16, with 65 number words and
+    9 brand names, ran 4.8, and 296 plain syllables took 61.7 s."""
     t = tts_normalize.normalize(' '.join(lines), [], respell=False).lower()
-    return sum(max(1, len(re.findall(r'[aeiouy]+', w[:-1] if len(w) > 2 and w.endswith('e') and not w.endswith('le') else w)))
-               for w in re.findall(r"[a-z]+", t))
+    ws = re.findall(r"[a-z]+", t)
+    sy = sum(max(1, len(re.findall(r'[aeiouy]+', w[:-1] if len(w) > 2 and w.endswith('e') and not w.endswith('le') else w))) for w in ws)
+    caps = len(re.findall(r'\b[A-Z][a-z]*[A-Z]\w*|\b[A-Z]{2,}\b', ' '.join(lines)))
+    return round(sy + 2 * caps + 0.4 * sum(w in SAY_NUM for w in ws))
 
 
 def check(out, source):

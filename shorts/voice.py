@@ -160,6 +160,7 @@ def same_word(r, h):
     written down as heard, or, only for a name not in the CMU dictionary, a near spelling or the same sounds spelled
     another way (Dec 16: 'Ros Shinkle' was heard as 'Rose Schinkel' in all 8 takes and the short stopped)."""
     if r == h or lexicon.same_sound(r, h) or h in vj(r): return True
+    if r == 'v' and h == 'version': return True   # Dec 17 (v16): 'V four point one' written 'version 4.1'
     if lexicon.in_cmu(r): return False
     if similar(r, h) or any(similar(v, h) for v in vj(r)): return True
     k = sound_key(r)
@@ -185,11 +186,18 @@ def same_span(r, h, proper=()):
 WHERE = {}
 
 
+NUMWORDS = set('zero oh one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen '
+               'eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion'.split())
+
+
 def compare(ref, hyp, proper=()):
     """Every word counts. ref: written words; hyp: heard words, plain or (word, start, end). Returns
     (match 0-1, words said wrong or missing or added, {word: heard right}, {ref index: (start, end)}).
     proper: the text's capitalized names (not first words), which may sound alike and be spelled another way."""
     hyp = [x if isinstance(x, tuple) else (x, None, None) for x in hyp]
+    if not any(ref[i] == 'to' and ref[i - 1] in NUMWORDS and ref[i + 1] in NUMWORDS for i in range(1, len(ref) - 1)):
+        # Dec 17 (v16): Whisper wrote '1214' as '1200-14', read back as 'to'; a 'to' between numbers the line never has
+        hyp = [x for i, x in enumerate(hyp) if not (x[0] == 'to' and 0 < i < len(hyp) - 1 and hyp[i - 1][0] in NUMWORDS and hyp[i + 1][0] in NUMWORDS)]
     WHERE.clear(); rs = set(ref); joined = []; i = 0
     while i < len(hyp):  # Whisper joins or splits compounds ("web page" / "webpage")
         if i + 1 < len(hyp) and hyp[i][0] + hyp[i + 1][0] in rs and hyp[i][0] not in rs:
