@@ -715,8 +715,11 @@ CLIP_MIN = float(os.environ.get('SV_CLIP_MIN', 0.20))     # how much a picture m
 CLIP_MARGIN = float(os.environ.get('SV_CLIP_MARGIN', 0.03))  # ... and more than like any "not this" prompt
 EVENT = re.compile(r'\b(arrival|arrives|arrived|media day|encapsulat\w*|ceremony|promo|promos|trailer|teaser|unboxing|'
                    r'shipping|shipped|transport\w*|truck|offload\w*|briefing|panel|award\w*|visit\w*|tour|reception|'
-                   r'ribbon|groundbreaking|signing|exhibit\w*|booth|open house|parade|rally|celebrat\w*|first light viewing|'
-                   r'viewing party|watch party|AGU|AAS|symposium|conference|town hall)\b', re.I)
+                   r'ribbon|groundbreaking|signing|exhibit\w*|booth|open house|parade|rally)\b', re.I)
+# people at an event, read from a title only: a Commons category ('American Astronomical Society') is no event (Dec 16:
+# these words in the categories threw out Roman's own 360 and beauty pass animations)
+EVENT_T = re.compile(r'\b(celebrat\w*|first light viewing|viewing party|watch party|AGU|symposium|conference|town hall|'
+                     r'plaque|ceremony|signing)\b', re.I)
 PEOPLE_DESC = re.compile(r'\b(attendees?|audience|speaks|spoke|presents|presented|presentation|panelists?|looks? on|'
                          r'watch(es|ed)? as|guests?|employees?|crowd|applau\w*|poses?|posing)\b', re.I)
 NOT_CLIPS = re.compile(r'\b(interview|lecture|talk|talks|webinar|q ?& ?a|show|episode|podcast|live|livestream|broadcast|'
@@ -846,7 +849,8 @@ def nasa_recent(q, year, n=24):
         except Exception: break
         for it in d.get('collection', {}).get('items', []):
             meta = (it.get('data') or [{}])[0]
-            if not meta.get('nasa_id') or S.STAGE.search(meta.get('title', '')) or EVENT.search(meta.get('title', '')): continue
+            t_ = meta.get('title', '')
+            if not meta.get('nasa_id') or S.STAGE.search(t_) or EVENT.search(t_) or EVENT_T.search(t_): continue
             if PEOPLE_DESC.search(clean_html(meta.get('description', ''))[:400]): continue   # people at an event, not the images
             out.append({'href': it.get('href'), 'title': meta.get('title', ''), 'desc': clean_html(meta.get('description', ''))[:600],
                         'kw': ' '.join(meta.get('keywords') or []), 'credit': (meta.get('center') or 'NASA').replace('JPL', 'NASA/JPL'),
@@ -983,7 +987,7 @@ def media(job, slot, story):
         """A picture the story's main subject took (Roman's Fornax A), not a picture of it: its title names the subject and
         what it saw (a galaxy, NGC 1316, 'image', 'first light'), and it is no launch, assembly or event photo."""
         t = m.get('title', '')
-        if not main_need or not S.has(main_need, t) or S.STAGE.search(t) or EVENT.search(t) or NOT_PICTURES.search(t): return False
+        if not main_need or not S.has(main_need, t) or S.STAGE.search(t) or EVENT.search(t) or EVENT_T.search(t) or NOT_PICTURES.search(t): return False
         if PEOPLE_DESC.search((m.get('desc') or '')[:400]) or words(t) & PEOPLE: return False
         return bool(S.SEEN.search(t) or re.search(r'\b(images?|first light|view|galax\w*|nebula\w*|clusters?|stars?|NGC|deep field)\b', t, re.I)
                     or any(S.has([ph], t) for ph in S.SCI_T))
@@ -1003,7 +1007,7 @@ def media(job, slot, story):
             if not S.has(x['need'], t): continue
             if x['kind'] == 'place' and S.PLACE.search(t) and re.search(r'\b(diagram|graphic|chart|illustration|map)\b', t, re.I): return x
             if NOT_PICTURES.search(t) or NOT_PICTURES.search(m.get('kw', '')): return None
-            if words(t) & PEOPLE or EVENT.search(tk): return None
+            if words(t) & PEOPLE or EVENT.search(tk) or EVENT_T.search(t): return None
             if m.get('video') and (NOT_CLIPS.search(t) or any(int(y) < yr - 8 for y in re.findall(r'\b(?:19|20)\d\d\b', t))): return None
             return x
         return None

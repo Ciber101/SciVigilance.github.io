@@ -34,7 +34,7 @@ SCI = ['dark matter', 'dark energy', 'galaxy cluster', 'black hole', 'neutron st
        'fossil', 'dinosaur', 'whale', 'zircon', 'crystal', 'humanoid', 'drone', 'datacenter', 'chip', 'processor', 'reactor',
        'laser', 'microscope', 'rover', 'lander', 'rocket', 'booster', 'capsule', 'spacesuit', 'astronaut', 'satellite']
 # a picture of a stage of a thing's life (launch, testing) only fits a line about that stage
-STAGE = re.compile(r'\b(launch\w*|lift ?off|liftoff|ready for launch|assembl\w*|integrat\w*|test\w*|clean ?room|construct\w*|'
+STAGE = re.compile(r'\b(launch\w*|pre-?launch\w*|lift ?off|liftoff|ready for launch|assembl\w*|integrat\w*|test\w*|clean ?room|construct\w*|'
                    r'shipping|shipped|arriv\w*|fairing|encapsulat\w*|mock ?up|model|stacking|stacked|rollout|roll out)\b', re.I)
 
 
