@@ -1,93 +1,93 @@
 {
- "updated": "2026-12-15T13:20:00-08:00",
- "updated_pt": "Dec 15, 2026, 1:20 PM PT",
+ "updated": "2026-12-17T09:04:00-08:00",
+ "updated_pt": "Dec 17, 2026, 9:04 AM PT",
  "stories": [
   {
-   "title": "Google shares case studies of Gemini models used for quantum proofs, protein structures and simulation",
+   "title": "Google releases Gemini Decision 2, a multimodal model that scores fixed options",
    "tag": "AI",
-   "date": "2026-12-15",
+   "date": "2026-12-17",
    "paragraphs": [
-    "Google says Gemini models in its Antigravity agent platform are being used by researchers in quantum physics, enzyme engineering and simulation software. The company has shared new case studies of those workflows and is expanding access, with more than 10,000 researchers taking part in a free-of-charge access pilot. Google states the tools help labs finish large computer simulations in days instead of weeks.",
-    "Working with Gemini in Antigravity, Stanford physicist and visiting Google DeepMind researcher Professor Patrick Hayden established that an explicit family of 3D local quantum models withstand both thermal noise and small imperfections, and formally verified the proof in Lean 4. Google says the result, shared as a preprint ahead of peer review, showed for the first time that passive 3D quantum memory is mathematically possible.",
-    "Before results and ground-truth structures were released at the end of November, Google ran an autonomous swarm of Gemini agents on challenging CASP17 targets. Across 15 CASP17 targets with newly released experimental structures, the company says Gemini lifted average 3D accuracy when using AlphaFold 3 from 0.66 to 0.84, and doubled the number of targets with near-experimental predictions from 5 to 10."
-   ],
-   "sources": [
-    {
-     "name": "Google AI",
-     "url": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/",
-     "date": "2026-12-15"
-    }
-   ],
-   "image": {
-    "url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/accelerating-science__header__1.max-600x600.format-webp.webp",
-    "credit": "Google AI",
-    "alt": "Google shares case studies of Gemini models used for quantum proofs, protein structures and simulation"
-   }
-  },
-  {
-   "title": "DeepSeek-V4.1-Flash-1214 adds parallel tool calls and computer use",
-   "tag": "AI",
-   "date": "2026-12-14",
-   "paragraphs": [
-    "MarkTechPost reports that DeepSeek has released DeepSeek-V4.1-Flash-1214, a multimodal Mixture-of-Experts model built for coding agents and computer use. It builds on V4.1-Flash and V4.1-Flash-1017, and the API model ID stays deepseek-flash. The design keeps a causal encoder-decoder in which 20 encoder layers feed 20 decoder layers, activating 8B parameters per token in prefill and 16B in decode.",
-    "Each Mixture-of-Experts layer has 1 shared and 384 routed experts, with 6 routed per token, and a 196B-parameter Engram memory adds sparse n-gram lookups. FP4 KV caching brings the global cache to 890 bytes per token. DeepSeek says the main change in this release is parallel tool calling, which lets the model request several independent tool calls in one round trip.",
-    "DeepSeek's Pareto chart shows wall-clock time on Terminal-Bench 4.1 at Max effort falling from roughly 1.45 hours to roughly 0.97 hours, a figure the site reads from the chart rather than from text. MarkTechPost notes the model trails Kimi K3.1 Pro at 68.2 and Claude Opus 5.5 at 66.4 on Terminal-Bench 4.1, with all figures self-reported by DeepSeek. Context is 1M tokens and max output is 384K."
+    "Google has released Gemini Decision 2, a decision model that scores fixed options instead of writing text. It reads text, images, audio, video and PDFs, and returns a probability for each predefined answer that code can branch on. The model generates zero output tokens, and Google says the API has already scored more than 30 billion decisions.",
+    "Users send one shared input plus typed questions, and the model scores every option in a single pass. A request can carry up to 1,000 questions, and the questions never attend to each other. Google says YouTube uses it to judge content quality signals and Google Shopping uses it to select offers. Pricing is $0.10 per 1M input tokens and $0 for output, the same as Decision 1.",
+    "MarkTechPost reports that the model leads 9 of 12 rows in Google's own table, with those figures self-reported apart from the Artificial Analysis rows. Liquid wins RewardBench 2 at 85.5% against 84.0% and When2Call at 92.9% against 91.8%, and Perplexity wins Amazon ESCI at 62.8% against 61.6%. The model is live in Google AI Studio through the v1beta Decisions API, and Google Cloud serves it in Preview."
    ],
    "sources": [
     {
      "name": "MarkTechPost",
-     "url": "https://www.marktechpost.com/2026/12/14/deepseek-v4-1-flash-1214-computer-use/",
-     "date": "2026-12-14"
+     "url": "https://www.marktechpost.com/2026/12/16/google-gemini-decision-2-multimodal-decision-model/",
+     "date": "2026-12-17"
     }
    ],
    "image": {
-    "url": "https://www.marktechpost.com/wp-content/uploads/2026/12/WP-BLOG-BANNER-1902-2-scaled.png",
+    "url": "https://www.marktechpost.com/wp-content/uploads/2026/12/WP-BLOG-BANNER-1908-2-1-scaled.png",
     "credit": "MarkTechPost",
-    "alt": "DeepSeek-V4.1-Flash-1214 adds parallel tool calls and computer use"
+    "alt": "Google releases Gemini Decision 2, a multimodal model that scores fixed options"
    }
   },
   {
-   "title": "OpenAI says a model can customize exploits for the live target it is attacking",
+   "title": "Perplexity releases Hydra 1 Flash, a 321B open-weight model for web research",
    "tag": "AI",
-   "date": "2026-12-15",
+   "date": "2026-12-17",
    "paragraphs": [
-    "OpenAI describes a new exploitation technique it calls dynamic weird machine programming, in which a model customizes its payload and exploit techniques for the live target, for example by taking different actions based on disclosed heap memory contents. In the company's tests against an NGINX HTTP/2 vulnerability, GPT-6 Cyber achieved code execution in every trial under conditions where a conventional exploit consistently failed.",
-    "OpenAI says writing a reliable exploit has historically taken weeks or months of expert human time, or may be impossible because modelling remote target state is too complex. With this approach, a model-in-the-loop exploit can customize the payload as it assesses the runtime state of the target, which the company says can change the realistic exploitability of a given vulnerability.",
-    "The company recommends that defenders incorporate AI-assisted testing into vulnerability triage and revise CVSS scores where the evidence indicates higher exploitability. It says the Japanese security research firm Ikotas Labs shared an NGINX HTTP/2 vulnerability it found using Codex, along with a working remote code execution exploit and proposed fixes. OpenAI says it is evaluating how best to share this exploitability context with defenders."
+    "Perplexity has released Hydra 1 Flash, an open-weight model for web research. It is a 321B mixture-of-experts model built on Z.ai's GLM-5.3-Flash, with the base frozen and rank-32 LoRA adapters trained with reinforcement learning only. The published weights have those adapters merged in.",
+    "According to MarkTechPost, the final run used 1,000 NVIDIA GB300 GPUs for about 5 days, covering about 212B trained tokens and up to 12,000 live-web sandboxes. Each agent, called a peer, writes short programs that search, fetch and filter pages, shares a workspace and messages the others asynchronously, while Peer 0 splits the work and submits the final answer.",
+    "Vals AI measured $0.09 per legal research task. Perplexity calls Hydra the top open-weight model on the legal test, but MarkTechPost notes the margin is thin, since GLM 5.3 scores 55.29%, inside Hydra's plus or minus 3.45 point error range. On Perplexity's own WANDR benchmark, a single Hydra agent matches Claude Opus 5.5 at under a fifth of its cost, while GPT-6.2 Sol still has the highest single-agent score. Self-hosted FP8 files total about 328 GB."
    ],
    "sources": [
     {
-     "name": "OpenAI",
-     "url": "https://openai.com/index/dynamic-weird-machine-programming",
+     "name": "MarkTechPost",
+     "url": "https://www.marktechpost.com/2026/12/17/perplexity-releases-hydra-1-flash-a-321b-open-weight-research-model/",
+     "date": "2026-12-17"
+    }
+   ],
+   "image": {
+    "url": "https://www.marktechpost.com/wp-content/uploads/2026/12/WP-BLOG-BANNER-1908-6-scaled.png",
+    "credit": "MarkTechPost",
+    "alt": "Perplexity releases Hydra 1 Flash, a 321B open-weight model for web research"
+   }
+  },
+  {
+   "title": "Google DeepMind announces Gemini Live 1 and a full-duplex model, Gemini Live Duplex 1",
+   "tag": "AI",
+   "date": "2026-12-16",
+   "paragraphs": [
+    "Google DeepMind has announced Gemini Live 1 and Gemini Live Duplex 1, built on a shared foundation from its Gemini 4 Live model. Both use warmer, more natural voices and understand real-time video and screen input. Gemini Live Duplex 1 is described as a full-duplex model that can see, listen and talk at once, while Gemini Live 1 upgrades the production engine for global scale.",
+    "The company says Gemini Live Duplex 1 debuts at #1 overall on the Artificial Analysis Speech-to-Speech Index, with Gemini Live 1 climbing to #3, and that both lead on Hume's Real World VoiceEQ leaderboard. Duplex 1 leads Full-Duplex-Bench v1.5 with an 88.4% average, which measures interruptions, listening cues and background speech. Implicit context caching is supported on both models with a 95% discount on cached input tokens.",
+    "DeepMind also introduces LiveAV-Bench, a benchmark for real-time audio and video conversation together, testing turn-taking and interruption handling while video streams, real-time visual Q&A, screen understanding and avoiding visual hallucinations. Both models can be tried in Google AI Studio and built with through the Live Interactions API, and Gemini Live 1 is available in the Gemini app on mobile."
+   ],
+   "sources": [
+    {
+     "name": "Google DeepMind",
+     "url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+     "date": "2026-12-16"
+    }
+   ],
+   "image": {
+    "url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini-live-duplex-1-and-gemini-live-1-bundle.width-1300_xoCI79j.png",
+    "credit": "Google DeepMind",
+    "alt": "Google DeepMind announces Gemini Live 1 and a full-duplex model, Gemini Live Duplex 1"
+   }
+  },
+  {
+   "title": "Google DeepMind says Gemini 4 is being used by scientists across several fields",
+   "tag": "AI",
+   "date": "2026-12-15",
+   "paragraphs": [
+    "Google DeepMind says Gemini models in Google Antigravity, its AI agent platform, are being used by researchers in quantum computing, open-source simulation software, protein structure prediction, engineering and design, with more than 10,000 researchers taking part in a free-of-charge access pilot. The company says the first researchers to use agentic workflows came from computational fields, where coding agents write analysis scripts and run simulations.",
+    "Working with Gemini in Antigravity, Stanford physicist and visiting Google DeepMind researcher Professor Patrick Hayden established that an explicit family of 3D local quantum models withstand thermal noise and small imperfections, and formally verified the proof in Lean 4. The company says the preprint, shared ahead of peer review, showed for the first time that passive 3D quantum memory is mathematically possible.",
+    "For protein structure, DeepMind ran an autonomous swarm of Gemini agents on CASP17 targets before results and ground-truth structures were released at the end of November. Across 15 CASP17 targets with newly released experimental structures, it says Gemini lifted average 3D accuracy, measured as TM-score, when using AlphaFold 3 from 0.66 to 0.84, doubling targets with near-experimental predictions from 5 to 10. The team also designed and experimentally tested more than 800 enzymes across three reactions."
+   ],
+   "sources": [
+    {
+     "name": "Google DeepMind",
+     "url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
      "date": "2026-12-15"
     }
    ],
    "image": {
-    "url": "https://images.ctfassets.net/kftzwdyauwt9/6d9tdxmDBdbL2DutOYBSfU/3283c238f891d74f56a0124f12097157/dynamic-weird-machine-programming-social.png?w=1600&h=900&fit=fill",
-    "credit": "OpenAI",
-    "alt": "OpenAI says a model can customize exploits for the live target it is attacking"
-   }
-  },
-  {
-   "title": "Simon Willison tests GPT-6.3 Astra on video and 3D work",
-   "tag": "AI",
-   "date": "2026-12-13",
-   "paragraphs": [
-    "Simon Willison writes that OpenAI's new GPT-6.3 Astra had been generally available for about 48 hours when he began testing it. Running a prompt in the ChatGPT iOS app in a fresh Work session using GPT-6.3 Astra Ultra, he found the model produced animated video and 3D work through code rather than through a video model.",
-    "According to Willison's account, Astra first used the image_gen tool to create six reference images, each a triptych of three panels, and then wrote a custom animation engine in C++ for a 30-second video. The build used 1,635 lines of C++, 660 lines of Python and 158 lines of JavaScript, which he published in a GitHub repository.",
-    "Willison says the audio narration was created with CMU's Flite speech synthesis engine driven by Python ctypes, the score was composed in Python using FluidSynth and the TimGM6mb.sf2 sound font, and captions were rendered by a type.js Node script. He also notes that OpenAI retired its Sora video model earlier this year, and that the ChatGPT memory feature added notes about pelicans on bicycles to the conversation."
-   ],
-   "sources": [
-    {
-     "name": "Simon Willison",
-     "url": "https://simonwillison.net/2026/Dec/13/astra-is-a-beast/",
-     "date": "2026-12-13"
-    }
-   ],
-   "image": {
-    "url": "https://static.simonwillison.net/static/2026/triptych.jpg",
-    "credit": "Simon Willison",
-    "alt": "Simon Willison tests GPT-6.3 Astra on video and 3D work"
+    "url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/accelerating-science__header__16x9.width-1300.png",
+    "credit": "Google DeepMind",
+    "alt": "Google DeepMind says Gemini 4 is being used by scientists across several fields"
    }
   }
  ]

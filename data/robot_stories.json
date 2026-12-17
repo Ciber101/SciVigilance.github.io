@@ -1,15 +1,59 @@
 {
- "updated": "2026-12-15T13:20:00-08:00",
- "updated_pt": "Dec 15, 2026, 1:20 PM PT",
+ "updated": "2026-12-17T09:04:00-08:00",
+ "updated_pt": "Dec 17, 2026, 9:04 AM PT",
  "stories": [
   {
-   "title": "Tuesday Labs positions its small humanoid Voxel as a home assistant priced at $20,000",
+   "title": "Humanoid robot plays table tennis using only onboard cameras, researchers say",
+   "tag": "Robots",
+   "date": "2026-12-16",
+   "paragraphs": [
+    "Researchers at the University of Hong Kong and the Chinese embodied AI company Kinetix say they have built SMASH, a humanoid system that plays table tennis using only the robot's onboard cameras. Earlier robotic ping-pong machines required complex and expensive external motion capture systems to track the ball, the robot and the opponent, said Junli Ren, a Ph.D. student at the university's Multimedia Laboratory and the project lead. Ren told IEEE Spectrum this is the first work to achieve that.",
+    "The team used the Unitree G1 humanoid with a head-mounted stereo camera that tracks the ball at 60 hertz, and an onboard Nvidia Jetson Orin computer module. Ren said the perception-to-action loop runs with sub-20-millisecond end-to-end latency, with ball detection and 3D localization at 16.7 ms per frame and ego-localization at 8.3 ms. The camera setup costs less than $2,500, while fitted motion capture rooms use cameras that typically cost tens of thousands of dollars.",
+    "To make the robot play like a human, the researchers hired a professional player and recorded 20 hours of motion capture data, collecting 400 motion samples used to train the algorithm. Ren said the robot is ready for a casual opponent but not for elite-level players, and that the team is now working on detecting the spin of the incoming ball and returning strikes with unpredictable spin of its own."
+   ],
+   "sources": [
+    {
+     "name": "IEEE Spectrum",
+     "url": "https://spectrum.ieee.org/ping-pong-humanoid-robot",
+     "date": "2026-12-16"
+    }
+   ],
+   "image": {
+    "url": "https://spectrum.ieee.org/media-library/a-humanoid-robot-with-several-head-mounted-cameras-holding-a-ping-pong-paddle-in-its-hand.jpg?id=68888098&width=980",
+    "credit": "IEEE Spectrum",
+    "alt": "Humanoid robot plays table tennis using only onboard cameras, researchers say"
+   }
+  },
+  {
+   "title": "Hyprlabs says its Roobot delivery vehicle can carry packages on public roads",
+   "tag": "Robots",
+   "date": "2026-12-17",
+   "paragraphs": [
+    "San Francisco-based Hyprlabs is developing an autonomous delivery vehicle it calls the Roobot, which the company says is the first commercial transformer. It looks like a stocky scooter with much larger wheels and a shorter steering column, but it is not meant to be ridden. It has an extendable clamp at the top to hold packages, light-up ears, a speaker system, and it can fold itself down into the wheels for storage.",
+    "Hyprlabs says the Roobot can enter and exit restaurants, unlike most cargo robots restricted to sidewalks, carry payloads of up to 22 lb (10 kg), and roll on public roads for up to 10 hours on a full charge. The company plans to charge restaurants and small businesses a flat 10% of the order value, so customers pay no delivery fee and tips go to the businesses.",
+    "The company says the carbon fiber wheels are pressed by an 850-ton press and, with foam inside and rubber outside, cannot be punctured like regular tires. Three shock absorbers, two of them actively cambered, give six degrees of freedom and let the robot stand passively without spending energy. A single camera in the head provides a 120-degree field of view. Founder Tim Kentley-Klay previously co-founded the robotaxi company Zoox."
+   ],
+   "sources": [
+    {
+     "name": "New Atlas",
+     "url": "https://newatlas.com/robotics/transforming-robot-courier-hyprlabs-roobot/",
+     "date": "2026-12-17"
+    }
+   ],
+   "image": {
+    "url": "https://assets.newatlas.com/dims4/default/df7fe49/2147483647/strip/true/crop/1200x800+0+0/resize/1200x800!/format/webp/quality/85/?url=https%3A%2F%2Fnewatlas-brightspot.s3.ap-southeast-2.amazonaws.com%2F8d%2F21%2Fdafc7b4f4fc2941a2e95b2e2c9e5%2Fthese-shrunken-segways-are-actually-delivery-robots-from-sf-based-hyprlabs.jpg",
+    "credit": "New Atlas",
+    "alt": "Hyprlabs says its Roobot delivery vehicle can carry packages on public roads"
+   }
+  },
+  {
+   "title": "Tuesday Labs positions small humanoid Voxel as a home assistant at $20,000",
    "tag": "Robots",
    "date": "2026-12-15",
    "paragraphs": [
-    "Tuesday Labs has built a small humanoid robot named Voxel that the startup positions as a domestic assistant. Its first job will be tidying homes, the kind of pick and place work that robotic arms do in logistics centers. The company says the robot is not ready for that work yet. Chief executive Ros Shinkle has prioritized the robot's ability to emote in various ways, including dancing, offering fist bumps and standing around looking quizzical.",
-    "Tuesday hired a Pixar animator to develop the robot's motions, and the robot has an orange plastic shell. At a public demonstration outside San Francisco's Ferry Building, passersby touched the teleoperated robot, fist bumped it and took pictures. Shinkle previously worked as an engineer at Boston Dynamics, where she said she was frustrated by people anthropomorphizing the robots she programmed. She decided to lean into that reaction rather than resist it.",
-    "The article points to Figure AI's experiments with humanoid robots doing tasks in homes, where the task performed best, making a bed, was completed just 67% of the time. Sunday, a robotics startup founded by Tony Zhao, began in-home beta testing this month with about 20 homes and reported that its robots folded 1,860 garments across 121 assigned tasks, almost always without teleoperator control. Voxel costs $20,000 for delivery in 2028, and beta tests are planned in employee homes in the middle of next year."
+    "Tuesday Labs, a startup headquartered in New York City, has built a small humanoid named Voxel that it positions as a domestic assistant. Chief executive Ros Shinkle says the robot's first job will be tidying homes, the kind of pick-and-place work robotic arms do in logistics centers, but that it is not ready for that work yet. The company hired a Pixar animator to develop the robot's motions, which include dancing and fist bumps.",
+    "TechCrunch reported that at a public demonstration outside San Francisco's Ferry Building, passersby reacted to the teleoperated robot, wanting to touch it and take pictures with it. Shinkle said she looks for people making bids for the robot's attention. Beta tests will begin in employee homes in the middle of next year, and the robot is offered for $20,000 with delivery in 2028.",
+    "The article notes that home robots are still limited. Figure AI reported that its humanoid completed the task of making a bed just 67% of the time, and the robotics startup Sunday has deployed its robots in about 20 homes, folding 1,860 garments across 121 assigned tasks. Shinkle said Tuesday works with physical AI models from frontier labs and wants to build evaluations that make that software work in the field."
    ],
    "sources": [
     {
@@ -21,71 +65,29 @@
    "image": {
     "url": "https://techcrunch.com/wp-content/uploads/2026/12/IMG_2412-rotated.jpg?resize=900,1200",
     "credit": "TechCrunch",
-    "alt": "Tuesday Labs positions its small humanoid Voxel as a home assistant priced at $20,000"
+    "alt": "Tuesday Labs positions small humanoid Voxel as a home assistant at $20,000"
    }
   },
   {
-   "title": "TARSBOT robots enter production lines at an Aptiv smart factory",
+   "title": "Agility Robotics expects $183 million in 2026 expenses with negligible revenue",
    "tag": "Robots",
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "paragraphs": [
-    "TARS Robotics says its A-Series industrial embodied AI robots have entered operation in real production-line environments at an Aptiv smart factory. Under the collaboration, Aptiv expects to complete the deployment of 100 units by the end of this year. The company says the robots will cover 8 manufacturing process categories and 33 application scenarios, including flexible assembly, coordinated inspection and production management.",
-    "The team led by Dr. Ding Wenchao, TARS Robotics' co-founder and chief scientist, developed AWE, or AI World Engine, a foundation model the company describes as trained for the physical world and not only for the information world. The company argues that embodied intelligence will not mature merely by attaching a large language model to a robot, and says the model must integrate vision, language, touch, proprioception and action.",
-    "TARS Robotics says it has reached cooperation agreements with several industrial customers and expects deployments approaching 10,000 units by 2027. Ding said, \"As data and pretraining improve, evaluation may become the central bottleneck for embodied AI.\" The article notes that public benchmarks for embodied AI are often small, narrow, tied to specific setups and vulnerable to overfitting."
+    "Agility Robotics said in its first public earnings report since it listed on the Nasdaq in November that it expects total expenses of $183 million in 2026, with negligible revenue. Chief financial officer Michael Beer said the company is encouraged by the customer traction it is seeing. Agility reported $300 million in committed orders for Digit, subject to contractual milestones, product features and specifications, and said it signed eight new customer facility deployments in 2026.",
+    "In September the company unveiled Digit 5, which has new legs, upgraded batteries and a more comprehensive safety architecture. Digit has completed more than 80,000 hours of real-world operation in industrial facilities with companies including GXO, Toyota Motor Manufacturing Canada and Schaeffler. Agility announced a pilot with the agricultural equipment provider AGCO that will begin in 2027, and is working with Asylon Robotics on aircraft inspections.",
+    "The company said producing Digit 5 will cost $150,000 at launch, falling to $75,000 at 1,000 units of annualized production and to its target of $30,000 at 10,000 units. Its robot-as-a-service offering is priced at around $100,000 a year, depending on the task and workflow. Agility said it also sees potential in licensing its actuators, safety architecture and cloud-based fleet operations software."
    ],
    "sources": [
     {
-     "name": "IEEE Spectrum",
-     "url": "https://spectrum.ieee.org/tarsbot-embodied-ai-factory-robots",
-     "date": "2026-12-15"
+     "name": "The Robot Report",
+     "url": "https://www.therobotreport.com/agility-robotics-expects-183m-in-expenses-in-2026-with-negligible-revenue/",
+     "date": "2026-12-16"
     }
    ],
    "image": {
-    "url": "https://spectrum.ieee.org/media-library/humanoid-robots-with-multi-jointed-arms-assembling-components-in-a-high-tech-factory.png?id=68721547&width=980",
-    "credit": "IEEE Spectrum",
-    "alt": "TARSBOT robots enter production lines at an Aptiv smart factory"
-   }
-  },
-  {
-   "title": "IEEE Spectrum's video roundup features the biped robot Kangaroo at the beach",
-   "tag": "Robots",
-   "date": "2026-12-11",
-   "paragraphs": [
-    "IEEE Spectrum's weekly Video Friday column features Kangaroo, a biped humanoid robot that went to a beach to test its mobility beyond the controlled environment of a lab. The roundup also highlights a tube-launched drone, which the publication says it would like even more if it could land back in the tube.",
-    "The videos are collected weekly by the robotics team at IEEE Spectrum. The column is written by Evan Ackerman, a senior editor at the publication who has written over 6,000 articles on robotics and technology since 2007. IEEE Spectrum also posts a weekly calendar of upcoming robotics events for the next few months and asks readers to send in their own events."
-   ],
-   "sources": [
-    {
-     "name": "IEEE Spectrum",
-     "url": "https://spectrum.ieee.org/video-friday-pal-robotics-kangaroo",
-     "date": "2026-12-11"
-    }
-   ],
-   "image": {
-    "url": "https://spectrum.ieee.org/media-library/headless-humanoid-robot-balancing-on-a-white-box-platform-on-a-boardwalk-by-a-sunny-seaside-beach.png?id=68906533&width=980",
-    "credit": "IEEE Spectrum",
-    "alt": "IEEE Spectrum's video roundup features the biped robot Kangaroo at the beach"
-   }
-  },
-  {
-   "title": "Robot Talk episode 174 looks at resilient aquatic robots with Nina Mahmoudian",
-   "tag": "Robots",
-   "date": "2026-12-11",
-   "paragraphs": [
-    "Robohub's Robot Talk episode 174 is a conversation between host Claire and Nina Mahmoudian, a professor of mechanical engineering at Purdue University, about enhancing resilience and endurance for robots on long-term missions. Her research integrates machine learning, adaptive control, mission planning and multi-robot coordination to enable resilient, energy-aware autonomy across underwater, surface and aerial systems.",
-    "According to the episode description, her work advances adaptation to changing dynamics and degraded operating conditions, as well as autonomous docking and recovery. She has led research programs to improve mission efficiency and endurance for sustained monitoring and exploration of oceans, lakes and rivers, and the episode discusses that research."
-   ],
-   "sources": [
-    {
-     "name": "Robohub",
-     "url": "https://robohub.org/robot-talk-episode-174-resilient-aquatic-robots-with-nina-mahmoudian/",
-     "date": "2026-12-11"
-    }
-   ],
-   "image": {
-    "url": "https://robohub.org/wp-content/uploads/2026/12/Nina-Mahmoudian_preferred-340x425.jpg",
-    "credit": "Robohub",
-    "alt": "Robot Talk episode 174 looks at resilient aquatic robots with Nina Mahmoudian"
+    "url": "https://www.therobotreport.com/wp-content/uploads/2026/12/Screenshot-2026-12-16-at-4.47.12-PM-1024x393.png",
+    "credit": "The Robot Report",
+    "alt": "Agility Robotics expects $183 million in 2026 expenses with negligible revenue"
    }
   }
  ]
