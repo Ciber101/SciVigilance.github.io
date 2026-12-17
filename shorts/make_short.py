@@ -811,7 +811,9 @@ PERSON_LINE = re.compile(r"\b(said|says|told|tells|announced|announces|stated|wr
 REFER = set('it its they their them this these that those he she his her the_same'.split())
 # pictures that are text or symbols, never shown
 NOT_PICTURES = re.compile(r'\b(slate|logo|logos|insignia|patch|emblem|infographic|graphic|graphics|poster|screenshot|screen shot|'
-                          r'document|letter|chart|diagram|fact sheet|media contact|title card|banner|flyer|brochure|seal)\b', re.I)
+                          r'document|letter|chart|diagram|fact sheet|media contact|title card|banner|flyer|brochure|seal|'
+                          # Dec 17 (v18): 'Magellan Data Superimposed on Pioneer Venus Data' showed as two grey strips on a blur
+                          r'data superimposed|superimposed on|altimetry|radar (?:strips?|swaths?|mosaic)|swaths?|data products?)\b', re.I)
 SENT_START = set('the a an it its this that these those they he she we in on at by for with from after before during under over '
                  'each every both all some most their there here when while once now today also and but or so if as to of '
                  'until since about between among within without through into onto per its than then next later earlier'.split())

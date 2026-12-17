@@ -120,6 +120,14 @@ function tidy(){   // players, ads and empty boxes (pictures the site's own scri
    if(JUNK.test(t)) e.style.setProperty('display','none','important');
    else if(/relevant-terms|post-tags|entry-tags|tag-?list|article-tags/i.test(String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className||''))&&t.length<400) e.style.setProperty('display','none','important');
    else if(t.length<400&&/^(topics|tags|filed under|related topics)\s*(:|\n)|^when you (buy|purchase|shop) (through|via|using) (links|our links)|we may earn (a small |an affiliate )?commission/i.test(t)) e.style.setProperty('display','none','important'); }   // Dec 17 (v17): the page's tag row and affiliate note at the end
+  var hh=document.querySelectorAll('h2,h3,h4,h5,strong,b');   // Dec 17 (v18): 'For More Information' and its links, after the story
+  for(var i=0;i<hh.length;i++){ var e=hh[i]; if(e.querySelector('sv-w')) continue;
+   if(!/^(for more information|more information|further reading|learn more|references|sources|related links|more on this)\s*:?$/i.test((e.innerText||'').trim())) continue;
+   var blk=(e.tagName=='STRONG'||e.tagName=='B')&&e.parentElement&&e.parentElement.tagName=='P'?e.parentElement:e;
+   for(var n=blk;n;n=n.nextElementSibling){ if(n.querySelector&&n.querySelector('sv-w')) break; n.style.setProperty('display','none','important'); } }
+  var hc=document.querySelectorAll('div,aside,section,p');   // a 'Verified human-written by ...' or 'Made by humans' card
+  for(var i=0;i<hc.length;i++){ var e=hc[i]; if(e.querySelector('sv-w')) continue; var t=(e.innerText||'').trim();
+   if(t.length<400&&/verified human[- ]written|made by humans|human-written by/i.test(t)) e.style.setProperty('display','none','important'); }
   var sb=document.querySelectorAll('[class*=ai-summary],[id*=ai-summary],[class*=ai_summary]');   // a site's AI-written summary box
   for(var i=0;i<sb.length;i++) if(!sb[i].querySelector('sv-w')) sb[i].style.setProperty('display','none','important');
   var o=document.querySelectorAll('figure button,figure [role=button],figure [class*=expand],figure [class*=lightbox],figure [class*=fullscreen],figure [class*=enlarge],figure [class*=zoom]');   // the photo's own expand icon
