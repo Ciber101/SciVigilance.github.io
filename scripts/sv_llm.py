@@ -134,7 +134,10 @@ def claude_text(system, user, name='call', timeout=600, read_dir=None, model=Non
     t0 = time.time()
     try:
         r = subprocess.run(cmd, input='INSTRUCTIONS:\n' + system + '\n\nINPUT:\n' + user, capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', timeout=timeout, cwd=read_dir or WORK)
+                           errors='replace', timeout=timeout, cwd=read_dir or WORK,
+                           # Dec 17 (v42): a short's script took 17k output tokens, nearly all thinking, and the plan's
+                           # 5 hour limit ran out; a cap on thinking keeps each call small (SV_CLAUDE_THINK to change it)
+                           env=dict(os.environ, MAX_THINKING_TOKENS=os.environ.get('SV_CLAUDE_THINK', '6000')))
     except subprocess.TimeoutExpired:
         raise LLMError(f'claude ({exe}) timed out after {timeout}s')
     except OSError as e:

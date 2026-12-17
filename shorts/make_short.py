@@ -2116,6 +2116,13 @@ def empty_look(job, m):
     return _EMPTY[k]
 
 
+def pill(job, slot):
+    """The topic pill: the space slot also takes other science stories (v42: an Arctic bacterium showed SPACE)."""
+    if slot != 'space': return TOPIC[slot]
+    st = jload(os.path.join(job, 'story.json'), {}) or {}
+    return 'space' if (st.get('tag') or 'Space') == 'Space' else 'science'
+
+
 def shots(job, slot, meta, creds):
     """One shot per line, from the item the line was written for (meta.json 'show'): the picture or clip whose title
     shows what the line says, or the article quote card. A clip too short for its line gives way to another picture of
@@ -2298,7 +2305,7 @@ def shots(job, slot, meta, creds):
     jsave(os.path.join(job, 'plan.json'), {'lines': [{**p_, 'text': lines[p_['line'] - 1].get('text', ''), 't0': T0[p_['line'] - 1],
                                                      't1': T1[p_['line'] - 1]} for p_ in plan]})
     src = ', '.join(s['name'] for s in (meta.get('sources') or [])[:2])
-    out = {'dur': dur, 'topic': TOPIC[slot], 'source': src, 'shots': sh, 'ovs': ovs, 'labels': labels}
+    out = {'dur': dur, 'topic': pill(job, slot), 'source': src, 'shots': sh, 'ovs': ovs, 'labels': labels}
     if n < len(lines):  # SciVigil end card comes up right after the last story line, before the outro is said
         out['outro'] = round(min(starts[n], lines[n - 1].get('end', starts[n]) + 0.15), 2)
     jsave(os.path.join(job, 'shots.json'), out)
@@ -2335,7 +2342,7 @@ def finish(job, slot, meta, creds):
     for s in srcs: desc.append(f"Source: {s['name']}: {s['url']}")
     who = sorted({re.sub(r'\s+', ' ', c.get('credit') or '') for c in creds if c.get('credit')})
     desc += ['', 'Images: ' + '; '.join(who)[:400], '',
-             {'space': '#space #science #shorts', 'ai': '#AI #tech #shorts', 'robots': '#robotics #robots #shorts'}[slot]]
+             {'space': '#space #science #shorts' if pill(job, slot) == 'space' else '#science #shorts', 'ai': '#AI #tech #shorts', 'robots': '#robotics #robots #shorts'}[slot]]
     open(os.path.join(job, 'desc.txt'), 'w', encoding='utf-8').write('\n'.join(desc))
     used = jload(USED, []); used.append({'title': meta.get('story', ''), 'sources': [{'url': x.get('url')} for x in srcs if isinstance(x, dict)], 'slot': slot, 'job': job, 'date': datetime.date.today().isoformat()})
     os.makedirs(os.path.dirname(USED), exist_ok=True); jsave(USED, used[-300:])
