@@ -293,9 +293,6 @@
  "https://blogs.nvidia.com/blog/investing-when-models-keep-getting-better/": {
   "s": "A post in NVIDIA's Nemotron Labs blog series argues that as AI models improve every few months, a company's most durable competitive assets are its internal evaluations, knowledge, and workflows rather than any particular model. The post suggests that frontier models handle difficult reasoning tasks best, that open models can be adapted to frequent, well-defined tasks, and that many enterprise agents already pair both types."
  },
- "https://www.marktechpost.com/2026/12/13/aleph-alpha-bienenelfe-mini-moe-model/": {
-  "s": "Aleph Alpha released Bienenelfe-Mini, the smallest member of its Bienenelfe model family, a sparse mixture-of-experts language model for English and German with 11.9 billion total parameters and only 0.65 billion active parameters per token. The model runs on a single GPU, carries an Apache 2.0 license with open checkpoints from every training stage, and was pre-trained on approximately 10 trillion tokens. On Aleph Alpha's own evaluation framework, the post-trained model achieves an overall score of 65.5, with 63.0 in English and 68.0 in German."
- },
  "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214": {
   "s": "Image-Text-to-Text model with 763B parameters. Download, explore files and run it on Hugging Face. DeepSeek published a new image text to text model, DeepSeek-V4.1-Flash-1214, on Hugging Face under the mit license.",
   "from": "source"
@@ -321,9 +318,6 @@
  },
  "https://spectrum.ieee.org/video-friday-pal-robotics-kangaroo": {
   "s": "IEEE Spectrum's weekly Video Friday roundup features a biped humanoid robot called Kangaroo testing its mobility on a beach outside a controlled laboratory setting, along with a tube launched drone that the column's editor would like to see land back inside its tube. The roundup also maintains a calendar of upcoming robotics events."
- },
- "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/": {
-  "s": "Google is sharing case studies showing how scientists are using Gemini 4 models within its Google Antigravity platform to accelerate research across fields including quantum physics, enzyme engineering, and simulation software. Agentic workflows built on these tools are helping researchers verify mathematical proofs, improve the accuracy of protein structure predictions, and speed up open-source scientific software so that large computer simulations can finish in days rather than weeks. More than 10,000 researchers have participated in a free-access pilot program, and Google states it is continuing to expand access to the platform."
  },
  "https://www.universetoday.com/articles/carbon-rich-molecules-write-the-rules-of-enceladuss-ocean-floor": {
   "s": "Enceladus has been a focal point of astrobiological research for years. Its liquid subsurface ocean is one of the most likely spots for life off of Earth in the solar system.",
@@ -399,6 +393,22 @@
  },
  "https://simonwillison.net/2026/Dec/15/fly-sprites-datasette-agent/": {
   "s": "Fly.io released Sprites 2.0 today - the upgraded version of their Sprites sandboxing product, which I first wrote about back in January.",
+  "from": "source"
+ },
+ "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/": {
+  "s": "See how Gemini 4 and Google Antigravity are accelerating discovery across quantum physics, protein biology, and scientific simulation. Gemini 4 in Google Antigravity speeds up scientific research across quantum physics, protein design, and simulation.",
+  "from": "source"
+ },
+ "https://deepmind.google/blog/gemini-decision-2-a-frontier-decision-model/": {
+  "s": "Gemini Decision 2: a faster, frontier Decisions API upgrade with big gains in long-context, multimodal, and routing tasks. Google releases Gemini Decision 2, delivering faster multimodal routing, lower latency, and 256K context support.",
+  "from": "source"
+ },
+ "https://www.marktechpost.com/2026/12/15/base-labs-nibbling-inkling-2-small-post-trained-model/": {
+  "s": "Base Labs releases Nibbling, a post-trained Inkling 2 Small using 35% fewer output tokens at near-identical benchmark accuracy. Base Labs has released Nibbling, a post-trained version of Thinking Machines' Inkling 2 Small. It scores 44.5 against 45.0 on 15 unseen benchmarks while using 35% fewer output tokens.",
+  "from": "source"
+ },
+ "https://blog.google/products-and-platforms/products/search/nano-banana-3-search/": {
+  "s": "Create and edit images in Google Search with Nano Banana 3. Enjoy precise step-by-step editing and transparent backgrounds.",
   "from": "source"
  }
 }
