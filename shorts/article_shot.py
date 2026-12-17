@@ -22,7 +22,7 @@ BROWSERS = [os.environ.get('SV_BROWSER', ''),
 
 JS = r"""
 (function(){
-var TARGET=%s, VH=%d, AT=%d, hid=false;
+var TARGET=%s, VH=%d, AT=%d, hid=false, SRC=%s, PHOTO=SRC!==null, pOnly=null;
 function norm(c){c=c.toLowerCase(); if(c=='\u2018'||c=='\u2019')return "'"; if(c=='\u201c'||c=='\u201d')return '"'; if(c=='\u2013'||c=='\u2014')return '-'; return c;}
 function hide(){
   if(hid)return; hid=true;
@@ -45,7 +45,7 @@ function wrap(){   // Dec 16: each word of the sentence gets its own marker, pai
   var tg=''; for(var k=0;k<TARGET.length;k++){var c=TARGET[k]; tg+=/\s/.test(c)?' ':norm(c);} tg=tg.replace(/ +/g,' ').trim();
   var at=full.indexOf(tg), len=tg.length;
   if(at<0){ var h=tg.slice(0,Math.min(70,tg.length)); at=full.indexOf(h); len=h.length; }
-  if(at<0){ document.title='SV_NOTFOUND'; return false; }
+  if(at<0||!tg){ if(PHOTO){ pOnly=true; return true; } document.title='SV_NOTFOUND'; return false; }
   var segs=[], i0=at, j=0;          // [node, start, end, word number], one per text node a word touches
   for(var k=at;k<=at+len;k++){
    if(k==at+len||full[k]==' '){
@@ -87,19 +87,27 @@ function measure(){
   tidy();
   var root=document.documentElement;
   root.style.transform='none'; void root.offsetHeight;
-  var r=firstW.getBoundingClientRect(), rr=root.getBoundingClientRect(), ft=r.top-rr.top;
-  var lw=lastW.getBoundingClientRect(), fb=lw.bottom-rr.top, fig=null, best=1e9;
+  var rr=root.getBoundingClientRect(), fig=null, best=1e9;
+  if(pOnly){   // Dec 17: the caption isn't on the page as text; the photo itself, found by its file name
+   var ims=document.querySelectorAll('img'), pick=null;
+   for(var i=0;i<ims.length;i++){ var e=ims[i], u=(e.currentSrc||e.src||''); if(SRC&&u.indexOf(SRC)<0) continue;
+    if(!e.complete||e.naturalWidth<300) continue; var b=e.getBoundingClientRect(); if(b.width<VW*0.6||b.height<150) continue; pick=e; break; }
+   if(!pick){ document.title='SV_NOPHOTO'; return; }
+   firstW=lastW=pick; }
+  var r=firstW.getBoundingClientRect(), ft=r.top-rr.top;
+  var lw=lastW.getBoundingClientRect(), fb=lw.bottom-rr.top;
+  if(pOnly) fig=[r.left-rr.left,ft,r.width,r.height];
   // Dec 17: the article's own photo next to the sentence (robots and AI have no free pictures of their own), so the
   // shot can show the photo with the underlined sentence. Nearest large picture just above the sentence, else just below.
   var im=document.querySelectorAll('img');
-  for(var i=0;i<im.length;i++){ var e=im[i]; if(!e.complete||e.naturalWidth<300||e.naturalHeight<180) continue;
+  for(var i=0;i<im.length&&!pOnly;i++){ var e=im[i]; if(!e.complete||e.naturalWidth<300||e.naturalHeight<180) continue;
    var b=e.getBoundingClientRect(); if(b.width<VW*0.6||b.height<150||b.height>VW*1.4) continue;
    var t=b.top-rr.top, bo=b.bottom-rr.top, d=(bo<=ft+2)?ft-bo:(t>=fb-2?(t-fb)+150:1e9);
    if(d<=(bo<=ft+2?380:330)&&d<best){best=d; fig=[b.left-rr.left,t,b.width,b.height];} }
   if(!figM){ figM=document.createElement('sv-f'); root.appendChild(figM); }
   var sh=ft-AT;
   if(fig){ figM.setAttribute('style','position:absolute !important;display:block !important;margin:0 !important;padding:0 !important;border:0 !important;z-index:2147483647 !important;left:'+(fig[0]+2)+'px !important;top:'+(fig[1]+2+VH)+'px !important;width:'+(fig[2]-4)+'px !important;height:'+(fig[3]-4)+'px !important;background:rgb(7,251,5) !important');
-   if(fig[1]<ft) sh=fig[1]-100; }
+   if(fig[1]<ft||pOnly) sh=fig[1]-100; }
   else figM.setAttribute('style','display:none !important');
   root.style.transform='translateY('+(-sh)+'px)';
   document.title='SV_OK';
@@ -122,7 +130,7 @@ def browser():
     return next((b for b in BROWSERS if b and os.path.exists(b)), None)
 
 
-def local_page(url, page, sentence):
+def local_page(url, page, sentence, photo=None):
     """The article's own page with its scripts left out, a base address so its styles and pictures load, and the
     measuring script added at the end."""
     h = re.sub(r'<script\b[^>]*>.*?</script\s*>', '', page, flags=re.S | re.I)
@@ -132,13 +140,15 @@ def local_page(url, page, sentence):
     h = re.sub(r'\s(data-src|data-lazy-src)=', ' src=', h, flags=re.I)   # lazy pictures that need the site's script
     base = f'<base href="{_html.escape(url, quote=True)}"><meta name="viewport" content="width=device-width,initial-scale=1">'
     h = re.sub(r'<head\b[^>]*>', lambda m: m.group(0) + base, h, count=1, flags=re.I) if re.search(r'<head\b', h, re.I) else base + h
-    js = '<script>' + JS % (json.dumps(sentence), VIEW_H, AT, VIEW_W) + '</script>'
+    js = '<script>' + JS % (json.dumps(sentence), VIEW_H, AT, json.dumps(photo), VIEW_W) + '</script>'
     return re.sub(r'</body\s*>', lambda m: js + '</body>', h, count=1, flags=re.I) if re.search(r'</body', h, re.I) else h + js
 
 
-def capture(url, page, sentence, out_jpg, timeout=60):
+def capture(url, page, sentence, out_jpg, timeout=60, photo=None):
     """Returns {'img': out_jpg, 'boxes': [[x0, y0, x1, y1] or None per word], 'fig': the article's photo next to the
-    sentence [x0, y0, x1, y1] or None, 'w', 'h'} in picture pixels, or None."""
+    sentence [x0, y0, x1, y1] or None, 'w', 'h'} in picture pixels, or None. photo: the file name of the article's own
+    photo whose caption the sentence is; the photo is shot even when the caption isn't on the page as text (no
+    underline then)."""
     import numpy as np
     from PIL import Image
     b = browser()
@@ -146,7 +156,7 @@ def capture(url, page, sentence, out_jpg, timeout=60):
     tmp = tempfile.mkdtemp(prefix='svart_')
     try:
         hp = os.path.join(tmp, 'page.html'); png = os.path.join(tmp, 'shot.png')
-        open(hp, 'w', encoding='utf-8').write(local_page(url, page, sentence))
+        open(hp, 'w', encoding='utf-8').write(local_page(url, page, sentence, photo))
         cmd = [b, '--headless', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio',
                '--disable-extensions', '--disable-notifications', f'--user-data-dir={os.path.join(tmp, "prof")}', '--force-color-profile=srgb',
                f'--force-device-scale-factor={DPR}', f'--window-size={VIEW_W},{2 * VIEW_H}', '--virtual-time-budget=20000',
@@ -166,11 +176,12 @@ def capture(url, page, sentence, out_jpg, timeout=60):
             if len(xs) < 6: boxes.append(None); continue
             boxes.append([int(xs.min()) - 4, int(ys.min()) - 4, int(xs.max()) + 5, int(ys.max()) + 5])
         got = [x for x in boxes if x]
-        if len(got) < max(3, 0.6 * words): print(f'    article shot: sentence found for {len(got)} of {words} words'); return None
-        if np.asarray(top, np.float32).std() < 12: print('    article shot: page came out blank'); return None
         fm = mk & (bot[..., 2] == 5); fig = None
         if fm.sum() > 2000:
             ys, xs = np.nonzero(fm); fig = [int(xs.min()) - 4, int(ys.min()) - 4, int(xs.max()) + 5, int(ys.max()) + 5]
+        if photo is not None and fig and len(got) < max(3, 0.6 * words): boxes = []   # the photo alone, no underline
+        elif len(got) < max(3, 0.6 * words): print(f'    article shot: sentence found for {len(got)} of {words} words'); return None
+        if np.asarray(top, np.float32).std() < 12: print('    article shot: page came out blank'); return None
         Image.fromarray(top).save(out_jpg, quality=92)
         return {'img': out_jpg, 'boxes': boxes, 'fig': fig, 'w': int(top.shape[1]), 'h': int(top.shape[0])}
     finally:

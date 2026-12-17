@@ -541,26 +541,37 @@ def article_frame(job, s, t):
     for b in bx:
         if lines and abs(lines[-1][2] - b[3]) < 6 and b[0] > lines[-1][0]: lines[-1][1] = b[2]
         else: lines.append([b[0], b[2], b[3]])
-    ya, yb = bx[0][1], bx[-1][3]
-    top = 0.30 * wh                                                    # where the sentence starts in the view
     fig = s[8] if len(s) > 8 and s[8] else None
+    ya, yb = (bx[0][1], bx[-1][3]) if bx else (fig[3] + 20, fig[3] + 60)   # the photo alone (its caption wasn't text)
+    top = 0.30 * wh                                                    # where the sentence starts in the view
     pill = 150 / sc                                                    # the top of the view fades out under the source pill
     if yb - ya <= wh * 0.62:
         y0 = ya - top
     else:                                                              # a long passage: the view follows the pen down
         ys = ya + (yb - ya - wh * 0.62) * (q * q * (3 - 2 * q))
         y0 = ys - top
-    if fig and fig[3] <= ya:                                           # Dec 17: the article's own photo above the sentence
+    if not bx: y0 = fig[1] - pill                                      # the photo alone: it holds still under the pill
+    elif fig and fig[3] <= ya:                                         # Dec 17: the article's own photo above the sentence
         yf = fig[1] - pill
         if yb + 40 - yf <= wh: y0 = yf                                 # both fit: the page holds still, photo and sentence
         else:                                                          # they don't: the photo first, then a smooth scroll
             e = min(1.0, max(0.0, (t - 1.0) / 1.2))                    # down to the sentence, a second into the line
             y0 = yf + (max(yf, y0) - yf) * e * e * (3 - 2 * e)
-    elif fig and fig[1] >= yb and yb - ya <= wh * 0.62:               # the photo just below: the sentence a little higher
-        y0 = min(ya - pill - 10, max(y0, fig[3] + 10 - wh))
+    elif fig and fig[1] >= yb and yb - ya <= wh * 0.62:               # the photo just below: the sentence a little higher,
+        y1 = fig[3] + 10 - wh                                          # and where both don't fit, the view follows the pen
+        if y1 <= ya - pill - 10: y0 = max(y0, y1)                      # down so the photo comes in as the sentence is read
+        else:
+            pen_y, left = ya, q * sum(l[1] - l[0] for l in lines)
+            for l in lines:
+                pen_y = l[2]
+                if left <= l[1] - l[0]: break
+                left -= l[1] - l[0]
+            e = q * q * (3 - 2 * q)
+            y0 = min(y0 + (y1 - y0) * e, pen_y - pill - 25)
     y0 = min(max(y0, 0.0), max(0.0, ih - wh))
     bx_ = (0.0, y0, float(iw), min(float(ih), y0 + wh))
     fg = im.resize((MEDIA_W, MEDIA_H), Image.LANCZOS, box=_cl(im, bx_)).convert('RGBA')
+    pc = tuple(int(v) for v in np.median(np.asarray(fg.convert('RGB'))[:6].reshape(-1, 3), 0))   # the page's own color (before the underline)
     S = 2                                                              # drawn at twice the size, then reduced: smooth edges
     hl = Image.new('RGBA', (MEDIA_W * S, MEDIA_H * S), (0, 0, 0, 0)); d = ImageDraw.Draw(hl)
     th = 4.5 * S
@@ -573,7 +584,6 @@ def article_frame(job, s, t):
         pen -= L
     hl = hl.resize((MEDIA_W, MEDIA_H), Image.LANCZOS)
     fg = Image.alpha_composite(fg, hl)
-    pc = tuple(int(v) for v in np.median(np.asarray(fg.convert('RGB'))[:6].reshape(-1, 3), 0))   # the page's own color
     band = np.zeros((MEDIA_H, MEDIA_W, 4), np.uint8); band[..., :3] = pc
     band[:180, :, 3] = (255 * np.clip(1.6 - np.linspace(0, 1.6, 180), 0, 1))[:, None]   # the page fades out under the source pill (Dec 16: text showed behind it)
     fg = Image.alpha_composite(fg, Image.fromarray(band, 'RGBA')); d = ImageDraw.Draw(fg)

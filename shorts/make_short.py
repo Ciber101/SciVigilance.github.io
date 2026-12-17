@@ -1307,10 +1307,14 @@ def captions(job, pg):
     """The article's own photo captions ('Tuesday Labs' CEO Ros Shinkle with her robot, Voxel.'), credits left off."""
     try: h = open(os.path.join(job, 'art', pg['file']), encoding='utf-8').read()
     except OSError: return []
-    out = []
-    for c in re.findall(r'<figcaption\b[^>]*>(.*?)</figcaption>', h, re.S | re.I):
-        c = re.split(r'\s*(?:Image\s+)?Credits?\s*:|\s*Photo\s*:|\s*Source\s*:', clean_html(c), flags=re.I)[0].strip(' .')
-        if 4 <= len(c.split()) <= 30 and c not in out: out.append(c)
+    out = []   # [caption, the photo's file name]
+    for f in re.findall(r'<figure\b.*?</figure>', h, re.S | re.I):
+        c = re.search(r'<figcaption\b[^>]*>(.*?)</figcaption>', f, re.S | re.I)
+        im = re.search(r'<img\b[^>]*?\ssrc=["\']([^"\']+)', f, re.S | re.I)
+        if not c or not im: continue
+        c = re.split(r'\s*(?:Image\s+)?Credits?\s*:|\s*Photo\s*:|\s*Source\s*:', clean_html(c.group(1)), flags=re.I)[0].strip(' .')
+        fn = re.sub(r'\.\w+$', '', urllib.parse.urlparse(html.unescape(im.group(1))).path.rsplit('/', 1)[-1])
+        if 4 <= len(c.split()) <= 30 and len(fn) >= 5 and c not in [x for x, _ in out]: out.append([c, fn])
     return out
 
 
@@ -1353,22 +1357,23 @@ def article_shot(job, story, say, used, want=None, caption=False):
     if caption:
         keys = words(story.get('title', '')) - STOP
         for pg in article_pages(job, story):
-            for c in captions(job, pg):
-                if words(c) & keys and not any(c in u for u in used): tries.append((None, pg, c, True))
+            for c, fn in captions(job, pg):
+                if words(c) & keys and not any(c in u for u in used): tries.append((None, pg, c, fn))
     best = cands[0][0] if cands else 0
     tries += [(c[0], c[2], c[3], False) for c in cands[:4] if c[0] >= 0.75 * best]
     got = None
     for n, (sc, pg, txt, cap) in enumerate(tries[:5]):
         if got and not cap and n >= 3: break
         rel = os.path.join('art', f'shot{len(used) + 1}' + (f'_{n}' if n else '') + '.jpg')
-        r = A.capture(pg['url'], open(os.path.join(job, 'art', pg['file']), encoding='utf-8').read(), txt, os.path.join(job, rel))
+        r = A.capture(pg['url'], open(os.path.join(job, 'art', pg['file']), encoding='utf-8').read(), txt, os.path.join(job, rel),
+                      photo=cap or None)
         if not r or (cap and not r.get('fig')): continue
         if r.get('fig') or not got: got = (sc, pg, txt, rel, r)
         if r.get('fig'): break
     if not got: return None
     sc, pg, txt, rel, r = got
     used.append(txt)
-    how = 'its photo caption' if sc is None else f'score {sc}' + (', with its photo' if r.get('fig') else '')
+    how = ('its photo and caption' if r['boxes'] else 'its photo, the caption not found as text') if sc is None else f'score {sc}' + (', with its photo' if r.get('fig') else '')
     print(f"    article shot for: {clip(say, 50)} -> {clip(txt, 70)} ({how})")
     return {'img': rel.replace('\\', '/'), 'boxes': r['boxes'], 'fig': r.get('fig'), 'text': txt, 'source': pg['name'], 'date': pg['date']}
 
