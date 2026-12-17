@@ -600,7 +600,7 @@ def run(job):
         if t0 is None: return False
         if 'p' not in ear2: ear2['p'] = phones or Phones(torch)
         got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if t0 - 0.03 <= s0 < t1 + 0.01)
-        ok_ = bool(re.search(r'[ɪiɨ]ː?n', got)) and not re.search(r'[æad]', got)
+        ok_ = bool(re.search(r'[ɪiɨ]ː?n', got)) and not re.search(r'[æɛa]n?d', got)   # 'models in' keeps its d
         print(f'line check: "in" heard as "{h[0]}": sounds /{got}/ ' + ('say in' if ok_ else 'do not say in'), flush=True)
         return ok_
 
@@ -644,7 +644,7 @@ def run(job):
         is_outro = li == outro_i
         text = sc['outro_say'] if is_outro else line
         exag = sc.get('outro_exaggeration', 0.55) if is_outro else sc.get('exaggeration', EXAGGERATION)
-        ref = tokens(text); best = None; fails = {}; afails = {}
+        ref = tokens(text); best = None; fails = {}; afails = {}; soft = {}
         for w in ref:   # a respelling that passed in an earlier short is used from the first take
             k = auto_key(w, text)
             if k and k in learned(): afails[k] = 2
@@ -659,7 +659,11 @@ def run(job):
             print(f'line {li + 1}: kept outro take, match {match:.2f}' + (f' wrong {bad}' if bad else ''), flush=True)
             if not bad and falls: best = ((0, False, -match), a, heard, match, bad, ok)
         for k in range(0 if best else (OUTRO_TAKES if is_outro else TAKES)):
-            said = auto_respelled(respelled(text, fails), afails)
+            base = text   # the short word still lost after 4 takes: a short pause before it ('Gemini, in Antigravity'),
+            for (n, x), c in soft.items():   # so it is not run into the name's last sound
+                if c >= 4:
+                    for K in names()[n]['keys']: base = re.sub(rf"\b({re.escape(K)})\s+({x})\b", r'\1, \2', base)
+            said = auto_respelled(respelled(base, fails), afails)
             spoken = classic_spoken(said)
             parts = []
             for si, sent in enumerate(sentences(spoken)):
@@ -685,9 +689,10 @@ def run(job):
                 if len(r0) == 1 and len(r0[0]) <= 3 and not b.endswith('-> -'):
                     for i, x in enumerate(ref):
                         if x == r0[0]:
-                            near |= {name_of(y) for y in ref[max(0, i - 1):i + 2] if y != x and name_of(y)
+                            near |= {(name_of(y), x) for y in ref[max(0, i - 1):i + 2] if y != x and name_of(y)
                                      and len(names()[name_of(y)]['say']) > 1 and ok.get(y) is not False}
-            for n in near: fails[n] = fails.get(n, 0) + 1
+            for n, x in near:
+                fails[n] = fails.get(n, 0) + 1; soft[(n, x)] = soft.get((n, x), 0) + 1
             rank = (len(bad), not falls, -match)
             if best is None or rank < best[0]: best = (rank, a, heard, match, bad, ok)
             if not bad and falls:
