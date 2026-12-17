@@ -179,12 +179,15 @@ def same_span(r, h, proper=()):
     return False
 
 
+WHERE = {}
+
+
 def compare(ref, hyp, proper=()):
     """Every word counts. ref: written words; hyp: heard words, plain or (word, start, end). Returns
     (match 0-1, words said wrong or missing or added, {word: heard right}, {ref index: (start, end)}).
     proper: the text's capitalized names (not first words), which may sound alike and be spelled another way."""
     hyp = [x if isinstance(x, tuple) else (x, None, None) for x in hyp]
-    rs = set(ref); joined = []; i = 0
+    WHERE.clear(); rs = set(ref); joined = []; i = 0
     while i < len(hyp):  # Whisper joins or splits compounds ("web page" / "webpage")
         if i + 1 < len(hyp) and hyp[i][0] + hyp[i + 1][0] in rs and hyp[i][0] not in rs:
             joined.append((hyp[i][0] + hyp[i + 1][0], hyp[i][1], hyp[i + 1][2])); i += 2
@@ -202,6 +205,7 @@ def compare(ref, hyp, proper=()):
             continue
         for w in r: ok[w] = False
         wrong.append(f"{' '.join(r) or '-'} -> {' '.join(h) or '-'}")
+        if j2 > j1: WHERE[wrong[-1]] = (joined[j1][1], joined[j2 - 1][2])   # when the heard words were said
     return sm.ratio(), wrong, ok, spans
 
 
@@ -592,18 +596,13 @@ def run(job):
         decide: an i-like vowel then n, with no ae vowel and no d, is 'in'."""
         r, h = (x.split() for x in b.split(' -> ', 1))
         if r != ['in'] or h not in (['and'], ['an']): return False
-        hw = [x[0] for x in hyp]
-        for j, w in enumerate(hw):
-            if w != h[0] or hyp[j][1] is None: continue
-            i = next((i for i, x in enumerate(ref) if x == 'in' and (i == 0 or j == 0 or ref[i - 1] == hw[j - 1] or
-                      (i + 1 < len(ref) and j + 1 < len(hw) and ref[i + 1] == hw[j + 1]))), None)
-            if i is None: continue
-            if 'p' not in ear2: ear2['p'] = phones or Phones(torch)
-            got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if hyp[j][1] - 0.03 <= s0 < hyp[j][2] + 0.01)
-            ok_ = bool(re.search(r'[ɪiɨ]ː?n', got)) and not re.search(r'[æad]', got)
-            print(f'    "in" heard as "{h[0]}": sounds /{got}/ ' + ('say in' if ok_ else 'do not say in'), flush=True)
-            return ok_
-        return False
+        t0, t1 = WHERE.get(b, (None, None))
+        if t0 is None: return False
+        if 'p' not in ear2: ear2['p'] = phones or Phones(torch)
+        got = ''.join(STRIP.sub('', p) for p, s0, _ in ear2['p'](a16) if t0 - 0.03 <= s0 < t1 + 0.01)
+        ok_ = bool(re.search(r'[ɪiɨ]ː?n', got)) and not re.search(r'[æad]', got)
+        print(f'    "in" heard as "{h[0]}": sounds /{got}/ ' + ('say in' if ok_ else 'do not say in'), flush=True)
+        return ok_
 
     golden = {}
     if os.path.isdir(GOLDEN):
