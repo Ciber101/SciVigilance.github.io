@@ -206,11 +206,19 @@ def pick(job, slot):
     if os.path.basename(os.path.normpath(job)).startswith('short-test-'):
         for d in os.listdir(par):
             if d.startswith('short-test-') and os.path.join(par, d) != os.path.normpath(job):
-                urls |= {y.get('url') for y in (jload(os.path.join(par, d, 'story.json'), {}) or {}).get('sources', []) or []}
+                # a test whose story the gate threw out didn't use it up; the rejected list below decides
+                thrown = {u for r in (jload(os.path.join(par, d, 'rejected.json'), []) or []) for u in r.get('urls', [])}
+                urls |= {y.get('url') for y in (jload(os.path.join(par, d, 'story.json'), {}) or {}).get('sources', []) or []} - thrown
     for f in SLOT_FILES[slot]:   # the slot's own stories under the site's longer titles
         urls |= {y.get('url') for st in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []) for y in st.get('sources', [])
                  if words(st['title']) and any(len(words(st['title']) & o) / max(1, len(words(st['title']))) > 0.5 for o in seen)}
-    urls |= {u for r in (jload(os.path.join(job, 'rejected.json'), []) or []) + (jload(REJECTED, []) or []) for u in r.get('urls', [])}   # thrown out by the gate
+    # thrown out by the gate: never again in the same job; elsewhere a story gets a second try (Dec 17: v43, v44 and v45
+    # were each thrown out for a fault of the pipeline, fixed the same hour), and is dropped after its second rejection
+    urls |= {u for r in (jload(os.path.join(job, 'rejected.json'), []) or []) for u in r.get('urls', [])}
+    nrej = {}
+    for r in jload(REJECTED, []) or []:
+        for u in set(r.get('urls', [])): nrej[u] = nrej.get(u, 0) + 1
+    urls |= {u for u, k in nrej.items() if k >= 2}
     cands = []
     for f in SLOT_FILES[slot]:
         for s in (jload(os.path.join(ROOT, 'data', f), {}) or {}).get('stories', []):
@@ -1879,6 +1887,24 @@ PHOTO_GENERIC = set('robot robots robotic robotics ai model models new image ima
                     'telescope galaxy black hole holes'.split())
 
 
+def said_part(txt, say, boxes):
+    """Underline only as far as the line goes. Dec 17 (v45): line 1 said the robot plays 'using only onboard cameras', and
+    the underline ran on through the article's 'in a breakthrough demonstration that could pave the way for massive cost
+    reductions', words the short never says. A run of 4 or more words after the last word the line shares is left plain."""
+    st = lambda w: re.sub(r'[^a-z0-9]', '', w.lower())[:5]
+    keys = {st(w) for w in say.split() if len(st(w)) > 2 and st(w) not in STOP}
+    sw = txt.split(); last, gap = None, 0
+    for i, w in enumerate(sw):   # the line's words run in one stretch; 4 content words it doesn't say end that stretch
+        k = st(w)
+        if len(k) <= 2 or k in STOP: continue
+        if k in keys: last, gap = i, 0
+        elif last is not None:
+            gap += 1
+            if gap >= 4: break
+    if last is None or len(sw) - 1 - last < 4 or len(boxes) != len(sw): return boxes
+    return boxes[:last + 1] + [None] * (len(boxes) - last - 1)
+
+
 def article_shot(job, story, say, used, want=None, caption=False, loose=False):
     """The real article page for a line no picture shows: the article's own sentence (or two in a row) that says what
     the line says, shot from its page (article_shot.py), its words underlined as the line is read. None if it can't
@@ -1916,6 +1942,7 @@ def article_shot(job, story, say, used, want=None, caption=False, loose=False):
         if r.get('fig'): break
     if not got: return None
     sc, pg, txt, rel, r = got
+    r['boxes'] = said_part(txt, say, r['boxes'])
     used.append(txt)
     how = ('its photo and caption' if r['boxes'] else 'its photo, the caption not found as text') if sc is None else f'score {sc}' + (', with its photo' if r.get('fig') else '')
     print(f"    article shot for: {clip(say, 50)} -> {clip(txt, 70)} ({how})")
