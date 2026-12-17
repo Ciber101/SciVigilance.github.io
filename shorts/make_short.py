@@ -119,7 +119,7 @@ def words(s): return set(re.findall(r'[a-z0-9]{3,}', s.lower()))
 ROUNDUP = re.compile(r'video[- ]friday|round[- ]?up|\bweekly\b|this[- ]week[- ]in|\bdigest\b|newsletter|\btop[- ]\d+\b|best[- ]of|'
                      r'podcast|webinar|events?[- ]calendar|live[- ]?blog|\bquiz\b|\bepisode[- ]?\d+|\bcall[- ]for\b|\bwebcast\b|\bsale\b|\bdeals?\b|'
                      r'on[- ]this[- ]day|sets? coverage|media advisory|^multimedia:|photo[- ]of[- ]the[- ]day|image[- ]of[- ]the[- ]day', re.I)   # episode N: a podcast's show notes
-OUTLET = re.compile(r'\b(senior editor|editor[- ]in[- ]chief|columnist|column|readers|subscrib\w+|newsletter|podcast|webinar)\b', re.I)
+OUTLET = re.compile(r'\b(senior editor|editor[- ]in[- ]chief|columnist|column|readers|subscrib\w+|newsletter|podcast|webinar|the source|this article|the article|(?:blog|events?|next|this) post)\b(?!-)', re.I)   # Dec 17 (v22): 'The source says more Moon coverage comes next week, with an astronomy events post'
 
 
 # Tommy (Dec 15): science is 'space first and foremost'. Dec 17 (v18): the newest story won and a squid venom paper came
@@ -200,7 +200,7 @@ def pick(job, slot):
 
 # ------------------------------------------------------------------ write
 SYSTEM = """You write the narration for a SciVigil short: a 50 to 57 second vertical news video about one science, space, AI or robotics story.
-Write it like a clear news short: line 1 states the news itself, then how and why it happened, the key numbers, and the last line says what the source says happens next, with its date when the source gives one.
+Write it like a clear news short: line 1 states the news itself, then how and why it happened, the key numbers, and the last line says what happens next for the main subject, with its date when the source gives one. Never mention the source, the article, the website or its next post.
 Use ONLY facts stated in the SOURCE TEXT. Every number, name and date must appear in it. Keep the source's own hedges with its facts: "about 1.5 million km", "could last at least 20 years", "may be" stay as the source has them.
 NO OPINIONS EVER: no hype words (breakthrough, groundbreaking, exciting, huge, incredible, stunning and the like), no predictions, no judgments, no "this matters because". Never use should, must, need to, hope, believe, important or essential, even when the source or a quoted person does: say what was done or found instead. Say what happened, who did it, how, and what the source says comes next.
 Say each fact once: a distance, date or number appears in one line only (give miles and km together in that one line). Each line makes sense heard alone: never start with "The same", "Likewise", "Similarly" or "As with", and never lean on an earlier line's words. After line 1, call the main subject by its short name (Roman, Webb, Hubble). Stay on the main subject: another company, robot or product the source mentions gets one line at most, and only where the source compares it to the main subject.
@@ -864,8 +864,15 @@ def title_ents(body):
     def f(text):
         es = entities(text)
         if not body: return es
-        return [e for e in es if re.search(r'\d|^[A-Z0-9-]{2,}$', e) or
-                re.search(r"[a-z0-9,;:)’'\"“(]\s*" + re.escape(e) + r'(?![\w])', body)]
+        mid = lambda e: re.search(r"[a-z0-9,;:)’'\"“(]\s*" + re.escape(e) + r'(?![\w])', body)
+        out = []
+        for e in es:
+            # Dec 17 (v22): 'Yule Moon Rounds Out 2026' (the headline's year made it a code): the longest start of it
+            # that the source names is the name, 'Yule Moon'
+            if re.search(r'\b(19|20)\d\d$', e) and len(e.split()) > 2:
+                ws = e.split(); e = next((' '.join(ws[:k]) for k in range(len(ws) - 1, 0, -1) if mid(' '.join(ws[:k]))), e)
+            if re.search(r'\d|^[A-Z0-9-]{2,}$', e) or mid(e): out.append(e)
+        return out
     return f
 
 def entities(text):

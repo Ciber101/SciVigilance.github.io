@@ -478,6 +478,7 @@ def classic_spoken(line):
     line = tts_normalize.consonant_code(tts_normalize.fold(line))   # Dec 17 (v18): Mandë, deca-ctx
     # Dec 17: words in brackets were left out in 7 of 8 takes ('16.7 miles (27 kilometers) from'); commas instead
     line = re.sub(r'\s*\(([^()]+)\)\s*([.,;:!?]?)', lambda m: ', ' + m.group(1) + (m.group(2) if m.group(2) in '.!?' and m.group(2) else ', '), line).replace(', ,', ',').strip()
+    line = re.sub(r'(?<![\w:.])\d{1,2}:\d{1,2}(?![\w:])', lambda m: tts_normalize.normalize(m.group(0)), line)   # Dec 17 (v22): '1:10' was said 'one thousand ten'; times and ratios as checked
     line = re.sub(r'\b([A-Z]{2,})/(\d+)\b', r'\1-\2', line)            # Dec 17: HTTP/2 said 'H T T P two', TCP/IP 'TCP IP', never 'or'
     line = re.sub(r'\b([A-Z]{2,})/([A-Z]{2,})\b', r'\1 \2', line)
     line = re.sub(r'(?<![\w.+-])(\d[\d,]*(?:\.\d+)?)[-–](\d[\d,]*(?:\.\d+)?)(?![\w+-]|\.\d)', r'\1 to \2', line)   # 20-30: 'twenty to thirty', as checked

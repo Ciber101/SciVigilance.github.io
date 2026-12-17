@@ -27,7 +27,7 @@ GENERIC = set('nasa esa space agency agencies mission program programme the of a
 ALIAS = {'webb': [('jwst',)], 'jwst': [('webb',)], 'hubble': [('hst',)], 'hst': [('hubble',)],
          'iss': [('international', 'space', 'station')], 'roman': [('wfirst',)]}
 # things you can see, longest first (each a phrase of word stems)
-SCI = ['dark matter', 'dark energy', 'galaxy cluster', 'black hole', 'neutron star', 'solar flare', 'solar wind',
+SCI = ['full moon', 'supermoon', 'lunar eclipse', 'solar eclipse', 'meteor shower', 'dark matter', 'dark energy', 'galaxy cluster', 'black hole', 'neutron star', 'solar flare', 'solar wind',
        'gravitational wave', 'star cluster', 'deep field', 'ice shelf', 'sea ice', 'coral reef', 'data center', 'robot arm',
        'robotic arm', 'nebula', 'galaxy', 'supernova', 'exoplanet', 'quasar', 'pulsar', 'comet', 'asteroid', 'meteor',
        'aurora', 'eclipse', 'crater', 'volcano', 'glacier', 'iceberg', 'hurricane', 'earthquake', 'tsunami', 'wildfire',
