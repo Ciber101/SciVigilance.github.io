@@ -3,7 +3,7 @@ Leaves out scripts, menus, headers, footers, side boxes, figures and forms, and 
 summary box (the Google blog's "Read AI-generated summary"), which is not the article and is not checked."""
 import re
 
-SUMMARY_BOX = re.compile(r'ai[-_]?summar|summary[-_]?(?:dropdown|copy)|key[-_]?takeaway|tldr', re.I)
+SUMMARY_BOX = re.compile(r'ai[-_]?summar|summary[-_]?(?:dropdown|copy)|key[-_]?takeaway|tldr|pull[-_]?quote|pullquote', re.I)   # pull quotes repeat the text
 
 
 def paragraphs(h):

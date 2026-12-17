@@ -47,8 +47,11 @@ function wrap(){   // Dec 16: each word of the sentence gets its own marker, pai
   }
   var tg=''; for(var k=0;k<TARGET.length;k++){var c=TARGET[k]; tg+=/\s/.test(c)?' ':norm(c);} tg=tg.replace(/ +/g,' ').trim();
   var at, len;
-  function find(){ at=full.indexOf(tg); len=tg.length;
-   if(at<0){ var h=tg.slice(0,Math.min(70,tg.length)); at=full.indexOf(h); len=h.length; } }
+  function pull(k){ for(var e=map[k][0].parentElement;e&&e!==document.body;e=e.parentElement){   // a pull quote repeats the text
+    if(/pull-?quote|pullquote/i.test((e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className)||'')) return true; } return false; }
+  function first(x){ var k=full.indexOf(x), f=k; while(k>=0&&pull(k)){ k=full.indexOf(x,k+1); } return k>=0?k:f; }
+  function find(){ at=first(tg); len=tg.length;
+   if(at<0){ var h=tg.slice(0,Math.min(70,tg.length)); at=first(h); len=h.length; } }
   collect(false); find(); var hiddenText=false;
   if(at<0&&tg){ collect(true); find(); hiddenText=true; }
   if(at>=0&&tg){   // Dec 17: the Google blog keeps its article in a part only its own script shows (or fades in); show it

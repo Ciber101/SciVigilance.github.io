@@ -1304,10 +1304,10 @@ def article_pages(job, story):
     d = jload(os.path.join(job, 'art', 'pages.json'))
     if d is not None and all('para' in x for x in d):
         for x in d:   # pages read before Dec 17 still hold the site's newsletter lines or AI summary box: read again
-            if x.get('v', 1) < 2:
+            if x.get('v', 1) < 3:
                 try: sp_ = page_sentences(open(os.path.join(job, 'art', x['file']), encoding='utf-8').read())
                 except OSError: sp_ = [(t, k) for t, k in zip(x['sentences'], x['para']) if not JUNK.search(t)]
-                x['sentences'] = [a for a, _ in sp_]; x['para'] = [k for _, k in sp_]; x['v'] = 2
+                x['sentences'] = [a for a, _ in sp_]; x['para'] = [k for _, k in sp_]; x['v'] = 3
         return d
     os.makedirs(os.path.join(job, 'art'), exist_ok=True); d = []
     for n, s_ in enumerate(story.get('sources', [])[:3]):
@@ -1316,7 +1316,7 @@ def article_pages(job, story):
         fp = os.path.join(job, 'art', f'page{n}.html'); open(fp, 'w', encoding='utf-8').write(h)
         sp_ = page_sentences(h)
         d.append({'url': s_['url'], 'name': s_.get('name', ''), 'date': s_.get('date') or story.get('date', ''), 'file': f'page{n}.html',
-                  'sentences': [x for x, _ in sp_], 'para': [k for _, k in sp_], 'v': 2})
+                  'sentences': [x for x, _ in sp_], 'para': [k for _, k in sp_], 'v': 3})
     jsave(os.path.join(job, 'art', 'pages.json'), d)
     return d
 
