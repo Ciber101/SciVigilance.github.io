@@ -81,6 +81,10 @@ def from_git_history(days=8):
 
 
 # ------------------------------------------------------------------ build
+# links that are not news: a question headline (a take), advice, a call for entries, a customer story (Dec 17 draft)
+NOT_NEWS = re.compile(r"\?\s|\?$|^how to\b|\bcall for\b|\btips\b|/customer-stories/|\bopinion\b|\bwebinar\b|\bpodcast\b|\bepisode\b|\bbest of\b|\bworst\b", re.I)
+
+
 def pick(pool, end):
     start = (end - datetime.timedelta(days=7)).isoformat(); end_s = end.isoformat()
     week = [s for s in pool['stories'].values() if start <= s.get('date', '') <= end_s and s.get('paragraphs')]
@@ -90,9 +94,11 @@ def pick(pool, end):
                    key=lambda s: (s.get('top', False), sec == 'space' and s.get('tag') == 'Space', s.get('date', '')), reverse=True)[:n]
         chosen[sec] = c; used.update(s['title'] for s in c)
     links = {}
+    # Dec 17: a featured story's own article came back in the link list under its site title ('Exomoons found orbiting ...')
+    feat = {str(x.get('url', '')).rstrip('/') for c in chosen.values() for st in c for x in (st.get('sources') or []) if isinstance(x, dict)}
     for sec, *_ in SECTIONS:
         ls = [dict(l, url=u) for u, l in pool['links'].items() if l['sec'] == sec and start <= l.get('date', '') <= end_s
-              and not any(_same(l['title'], t) for t in used)]
+              and not any(_same(l['title'], t) for t in used) and u.rstrip('/') not in feat and not NOT_NEWS.search(l['title'] + ' ' + u)]
         ls.sort(key=lambda l: (bool(l.get('summary')), -l.get('rank', 99), l.get('date', '')), reverse=True)
         out, srcs = [], {}
         for l in ls:
